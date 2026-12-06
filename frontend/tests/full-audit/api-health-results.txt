@@ -1,0 +1,6 @@
+VSW RESTAURANT OS API AUDIT
+Base URL: http://localhost:5000
+
+/health : HTTP 000
+/docs : HTTP 000
+/openapi.json : HTTP 000

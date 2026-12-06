@@ -1,0 +1,531 @@
+]633;E;{   echo "VSW QR RESTAURANT OS"\x3b   echo "===================="\x3b   find frontend/src backend/app -maxdepth 5 -type f 2>/dev/null | sort\x3b   echo ""\x3b   git status --short\x3b } > PROJECT_STRUCTURE.txt;622abe8d-8658-4e6f-9363-1e8d1f8fa4d4]633;CVSW QR RESTAURANT OS
+====================
+backend/app/__init__.py
+backend/app/__pycache__/__init__.cpython-311.pyc
+backend/app/__pycache__/main.cpython-311.pyc
+backend/app/api/__init__.py
+backend/app/api/__pycache__/__init__.cpython-311.pyc
+backend/app/api/v1/__init__.py
+backend/app/api/v1/__pycache__/__init__.cpython-311.pyc
+backend/app/api/v1/__pycache__/router.cpython-311.pyc
+backend/app/api/v1/endpoints/__init__.py
+backend/app/api/v1/endpoints/__pycache__/__init__.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/admin.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/auth.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/health.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/inventory.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/kitchen.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/menu.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/orders.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/payments.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/pos.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/reports.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/restaurants.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/rewards.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/subscriptions.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/tables.cpython-311.pyc
+backend/app/api/v1/endpoints/admin.py
+backend/app/api/v1/endpoints/auth.py
+backend/app/api/v1/endpoints/health.py
+backend/app/api/v1/endpoints/inventory.py
+backend/app/api/v1/endpoints/kitchen.py
+backend/app/api/v1/endpoints/menu.py
+backend/app/api/v1/endpoints/orders.py
+backend/app/api/v1/endpoints/payments.py
+backend/app/api/v1/endpoints/pos.py
+backend/app/api/v1/endpoints/reports.py
+backend/app/api/v1/endpoints/restaurants.py
+backend/app/api/v1/endpoints/rewards.py
+backend/app/api/v1/endpoints/subscriptions.py
+backend/app/api/v1/endpoints/tables.py
+backend/app/api/v1/router.py
+backend/app/core/__init__.py
+backend/app/core/__pycache__/__init__.cpython-311.pyc
+backend/app/core/__pycache__/config.cpython-311.pyc
+backend/app/core/__pycache__/exceptions.cpython-311.pyc
+backend/app/core/config.py
+backend/app/core/exceptions.py
+backend/app/database/__init__.py
+backend/app/database/__pycache__/__init__.cpython-311.pyc
+backend/app/database/__pycache__/session.cpython-311.pyc
+backend/app/database/session.py
+backend/app/integrations/__init__.py
+backend/app/integrations/__pycache__/__init__.cpython-311.pyc
+backend/app/integrations/__pycache__/firebase_auth.cpython-311.pyc
+backend/app/integrations/firebase_auth.py
+backend/app/main.py
+backend/app/middleware/__init__.py
+backend/app/middleware/__pycache__/__init__.cpython-311.pyc
+backend/app/middleware/__pycache__/auth.cpython-311.pyc
+backend/app/middleware/auth.py
+backend/app/models/__init__.py
+backend/app/models/__pycache__/__init__.cpython-311.pyc
+backend/app/models/__pycache__/base.cpython-311.pyc
+backend/app/models/__pycache__/menu.cpython-311.pyc
+backend/app/models/__pycache__/order.cpython-311.pyc
+backend/app/models/__pycache__/payment.cpython-311.pyc
+backend/app/models/__pycache__/restaurant.cpython-311.pyc
+backend/app/models/__pycache__/reward.cpython-311.pyc
+backend/app/models/__pycache__/table.cpython-311.pyc
+backend/app/models/base.py
+backend/app/models/menu.py
+backend/app/models/order.py
+backend/app/models/payment.py
+backend/app/models/restaurant.py
+backend/app/models/reward.py
+backend/app/models/table.py
+backend/app/repositories/__init__.py
+backend/app/repositories/__pycache__/__init__.cpython-311.pyc
+backend/app/repositories/__pycache__/inventory_repo.cpython-311.pyc
+backend/app/repositories/__pycache__/menu_repo.cpython-311.pyc
+backend/app/repositories/__pycache__/order_repo.cpython-311.pyc
+backend/app/repositories/__pycache__/payment_repo.cpython-311.pyc
+backend/app/repositories/__pycache__/restaurant_repo.cpython-311.pyc
+backend/app/repositories/__pycache__/reward_repo.cpython-311.pyc
+backend/app/repositories/__pycache__/table_repo.cpython-311.pyc
+backend/app/repositories/inventory_repo.py
+backend/app/repositories/menu_repo.py
+backend/app/repositories/order_repo.py
+backend/app/repositories/payment_repo.py
+backend/app/repositories/restaurant_repo.py
+backend/app/repositories/reward_repo.py
+backend/app/repositories/table_repo.py
+backend/app/schemas/__init__.py
+backend/app/schemas/__pycache__/__init__.cpython-311.pyc
+backend/app/schemas/__pycache__/admin_reporting.cpython-311.pyc
+backend/app/schemas/__pycache__/auth.cpython-311.pyc
+backend/app/schemas/__pycache__/menu.cpython-311.pyc
+backend/app/schemas/__pycache__/order.cpython-311.pyc
+backend/app/schemas/__pycache__/payment.cpython-311.pyc
+backend/app/schemas/__pycache__/pos_kitchen.cpython-311.pyc
+backend/app/schemas/__pycache__/restaurant.cpython-311.pyc
+backend/app/schemas/__pycache__/rewards_crm.cpython-311.pyc
+backend/app/schemas/__pycache__/table.cpython-311.pyc
+backend/app/schemas/admin_reporting.py
+backend/app/schemas/auth.py
+backend/app/schemas/common.py
+backend/app/schemas/menu.py
+backend/app/schemas/order.py
+backend/app/schemas/payment.py
+backend/app/schemas/pos_kitchen.py
+backend/app/schemas/restaurant.py
+backend/app/schemas/rewards_crm.py
+backend/app/schemas/table.py
+backend/app/services/__init__.py
+backend/app/services/__pycache__/__init__.cpython-311.pyc
+backend/app/services/__pycache__/admin_service.cpython-311.pyc
+backend/app/services/__pycache__/inventory_service.cpython-311.pyc
+backend/app/services/__pycache__/kitchen_service.cpython-311.pyc
+backend/app/services/__pycache__/menu_service.cpython-311.pyc
+backend/app/services/__pycache__/order_service.cpython-311.pyc
+backend/app/services/__pycache__/payment_service.cpython-311.pyc
+backend/app/services/__pycache__/pos_service.cpython-311.pyc
+backend/app/services/__pycache__/reporting_service.cpython-311.pyc
+backend/app/services/__pycache__/restaurant_service.cpython-311.pyc
+backend/app/services/__pycache__/reward_service.cpython-311.pyc
+backend/app/services/__pycache__/table_service.cpython-311.pyc
+backend/app/services/admin_service.py
+backend/app/services/inventory_service.py
+backend/app/services/kitchen_service.py
+backend/app/services/menu_service.py
+backend/app/services/order_service.py
+backend/app/services/payment_service.py
+backend/app/services/pos_service.py
+backend/app/services/reporting_service.py
+backend/app/services/restaurant_service.py
+backend/app/services/reward_service.py
+backend/app/services/table_service.py
+backend/app/tests/test_admin_and_reports.py
+backend/app/tests/test_auth.py
+backend/app/tests/test_database.py
+backend/app/tests/test_foundation.py
+backend/app/tests/test_orders_and_payments.py
+backend/app/tests/test_pos_and_kitchen.py
+backend/app/tests/test_restaurants_and_menu.py
+backend/app/tests/test_rewards_and_inventory.py
+frontend/src/App.tsx
+frontend/src/components/common/DemoEnquiryModal.tsx
+frontend/src/components/common/InstallAppModal.tsx
+frontend/src/components/common/PrintableQRModal.tsx
+frontend/src/components/common/ScanQRModal.tsx
+frontend/src/components/dashboard/OrderHistoryTab.tsx
+frontend/src/components/dashboard/RewardsManager.tsx
+frontend/src/components/layout/Footer.tsx
+frontend/src/components/layout/Navbar.tsx
+frontend/src/components/payment/PhonePeCheckoutModal.tsx
+frontend/src/components/rewards/CustomerWalletModal.tsx
+frontend/src/components/rewards/RewardCheckoutCard.tsx
+frontend/src/context/AuthContext.tsx
+frontend/src/firebase.ts
+frontend/src/index.css
+frontend/src/lib/api.ts
+frontend/src/lib/currency.ts
+frontend/src/lib/demoData.ts
+frontend/src/lib/pricingPlans.ts
+frontend/src/lib/rewards.test.ts
+frontend/src/lib/rewards.ts
+frontend/src/lib/router.tsx
+frontend/src/lib/usePWAInstall.ts
+frontend/src/main.tsx
+frontend/src/pages/app/RestaurantApp.tsx
+frontend/src/pages/auth/LoginPage.tsx
+frontend/src/pages/auth/SignupPage.tsx
+frontend/src/pages/customer/CustomerMenu.tsx
+frontend/src/pages/customer/OrderStatusPage.tsx
+frontend/src/pages/marketing/AboutPage.tsx
+frontend/src/pages/marketing/ContactPage.tsx
+frontend/src/pages/marketing/FeaturesPage.tsx
+frontend/src/pages/marketing/LandingPage.tsx
+frontend/src/pages/marketing/PricingPage.tsx
+frontend/src/types/index.ts
+
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/.gitignore"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/App.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/README.md"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/AdminAuth.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/BranchFormDataBuilder.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/CafeApi.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/DashboardApi.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/LocationApi.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/ProfileApi.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/ReportsApi.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/StaffApi.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/UsersInfoApi.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/client.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/apis/support.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/auth/AuthScreen.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/auth/LoginForm.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/auth/LogoutModal.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/auth/MobileLoginForm.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/branch/BranchForm.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/branch/BranchFormtypes.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/common/Button.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/common/Card.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/common/Drawer.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/common/LoadingSpinner.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/common/Modal.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/common/MultiselectDropdown.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/layout/BottomNav.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/layout/MainLayout.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/components/layout/Sidebar.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/constants.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/context/AuthContext.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/context/BranchContext.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/context/BuildingContext.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/context/CafeContext.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/context/CampusContext.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/context/CityContext.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/context/LocationContext.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/helpers/reportExportHelper.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/index.css"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/index.html"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/index.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/metadata.json"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/package-lock.json"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/package.json"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/AddBranchPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/AddLocationPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/AddVendorPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/BranchesPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/BrandingPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/EditLocationModal.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/ManageUsersPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/OrdersPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/OverviewPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/ProfilePage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/ReportsPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/SettingsPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/TicketsAndFeedback.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/pages/ViewCafesPage.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/public/offo-favicon.png"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/routes/AppRouter.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/routes/ProtectedRoute.tsx"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/tailwind.config.js"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/tsconfig.json"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/types.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/vite-env.d.ts"
+A  "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/admin-frontend/vite.config.ts"
+?? ../../../../../-1.14-windows.xml
+?? ../../../../../.Ld9VirtualBox/
+?? ../../../../../.anaconda/
+?? ../../../../../.android/
+?? ../../../../../.bash_history
+?? ../../../../../.bash_profile
+?? ../../../../../.bashrc
+?? ../../../../../.cache/
+?? ../../../../../.claude.json
+?? ../../../../../.claude/
+?? ../../../../../.conda/
+?? ../../../../../.condarc
+?? ../../../../../.continuum/
+?? ../../../../../.copilot/
+?? ../../../../../.cursor/
+?? ../../../../../.docker/
+?? ../../../../../.dotnet/
+?? ../../../../../.electron-gyp/
+?? ../../../../../.emulator_console_auth_token
+?? ../../../../../.expo/
+?? ../../../../../.gemini/
+?? ../../../../../.gitconfig
+?? ../../../../../.gradle/
+?? ../../../../../.idlerc/
+?? ../../../../../.ipython/
+?? ../../../../../.jupyter/
+?? ../../../../../.keras/
+?? ../../../../../.lesshst
+?? ../../../../../.m2/
+?? ../../../../../.matplotlib/
+?? ../../../../../.node_repl_history
+?? ../../../../../.quokka/
+?? ../../../../../.skiko/
+?? ../../../../../.ssh/
+?? ../../../../../.streamlit/
+?? ../../../../../.viminfo
+?? ../../../../../.vs/
+?? ../../../../../.vscode-shared/
+?? ../../../../../.vscode/
+?? ../../../../../AndroidStudioProjects/
+?? ../../../../../AppData/
+?? ../../../../../Contacts/
+?? ../../../../../CrossDevice/
+?? ../../../../12100.pdf
+?? ../../../../13-04-2026/
+?? "../../../../2026/APP DEVELOPMENT/"
+?? ../../../../2026/BMS_Application.zip
+?? ../../../../2026/BMS_Application/
+?? "../../../../2026/ChatGPT Image Jul 13, 2026, 09_21_13 AM.png"
+?? "../../../../2026/Demo projects/"
+?? "../../../../2026/Desktop application/"
+?? "../../../../2026/Digital Marketing/"
+?? ../../../../2026/EVENTS/
+?? "../../../../2026/Github recoveery code/"
+?? ../../../../2026/Leads/
+?? "../../../../2026/My Agency Docs/"
+?? ../../../../2026/Products/
+?? ../../../../2026/README.md
+?? ../../../../2026/Software/
+?? "../../../../2026/VSW Interns/"
+?? "../../../../2026/VSW OS/"
+?? "../../../../2026/WEB APPLICATION/"
+?? "../../../../2026/Website design/Entrance Exam System Flowchart (Instant Hallticket).pdf"
+?? "../../../../2026/Website design/Luminos Precision technology - Both  Partners.pdf"
+?? "../../../../2026/Website design/Pragnya  Education  and Rural Devlopment Socity/"
+?? "../../../../2026/Website design/akashara coachin center/"
+?? "../../../../2026/Website design/ips/"
+?? "../../../../2026/Website design/skscp/J20K78-2017424920922.pdf"
+?? "../../../../2026/Website design/skscp/WhatsApp Image 2025-11-23 at 3.32.49 PM.jpeg"
+?? "../../../../2026/Website design/skscp/shree-ketaki-sangameshwar-college-of-pharmacy.zip"
+?? "../../../../2026/Website design/skscp/shree-ketaki-sangameshwar-college-of-pharmacy/demo"
+?? "../../../../2026/Website design/vsk-bricks---premium/"
+?? ../../../../2026/agri/
+?? "../../../../2026/ipschool videos and photos/"
+?? "../../../../2026/new clients/"
+?? "../../../../2026/posters 2026/"
+?? "../../../../2026/promotional post/"
+?? ../../../../2026/qutations/
+?? ../../../../2026/vsw/
+?? ../../../../2026/vswdatasolutions/
+?? ../../../../2026/~$VSW_Project_Tracker.xlsx
+?? ../../../../20600.pdf
+?? "../../../../AI Applications/"
+?? ../../../../Antigravity.lnk
+?? "../../../../ChatGPT Image Jul 1, 2026, 01_27_16 PM.png"
+?? "../../../../ChatGPT Image Jul 13, 2026, 09_23_02 AM.png"
+?? ../../../../Desktop.lnk
+?? ../../../../Discord.lnk
+?? "../../../../Docker Desktop.lnk"
+?? ../../../../Firefox.exe
+?? ../../../../GitHub.lnk
+?? "../../../../Google AI Studio.lnk"
+?? "../../../../JJM Mission Bhatambra/"
+?? ../../../../MISReport12_files/
+?? ../../../../OFFO-website--main/
+?? "../../../../OpenClaw Companion.lnk"
+?? ../../../../Raju_Material_Stagewise_Account.xlsx
+?? ../../../../Reports14.pdf
+?? ../../../../Sayed_Hakheem_Material_Account.xlsx
+?? ../../../../VN.lnk
+?? "../../../../VSW Lead Machine.lnk"
+?? ../../../../VSW_AGENCY_TRACKING_FRESH.zip
+?? ../../00_START_HERE/
+?? ../../01_BUSINESS/
+?? ../../02_LEADS_AND_SALES/
+?? ../../03_CLIENTS/
+?? "../../04_PROJECTS/100+ projects HUB/"
+?? ../../04_PROJECTS/PROJECT_MASTER.csv
+?? "../../04_PROJECTS/Resturent APP/"
+?? ../../04_PROJECTS/dairyflow---bulk-dairy-&-event-order-system.zip
+?? ../../04_PROJECTS/dairyflow-app/.vercel/
+?? ../../04_PROJECTS/dairyflow-app/public/
+?? ../../04_PROJECTS/filepay/
+?? ../../04_PROJECTS/google-maps-scraper-main.zip
+?? ../../04_PROJECTS/neoi-home/
+?? ../../04_PROJECTS/offo/
+?? ../../04_PROJECTS/pawfurrs---premium-pet-lifestyle.zip
+?? ../../04_PROJECTS/pawfurrs/
+?? ../../04_PROJECTS/saas/
+?? ../../04_PROJECTS/vsw-ai-lead-generation-agent.zip
+?? ../../04_PROJECTS/vsw-ai-lead-generation-agent/
+?? ../../04_PROJECTS/vsw-hub-main.zip
+?? ../../04_PROJECTS/vsw-hub-main/awesome-public-datasets-master.zip
+?? ../../04_PROJECTS/vsw-hub-main/vsw-ml-hub---production-machine-learning-project-library.zip
+?? ../../04_PROJECTS/vsw-hub-main/vsw-ml-hub---production-machine-learning-project-library/
+?? ../../04_PROJECTS/vsw-logistics/
+?? ../../04_PROJECTS/vsw-ml-hub---production-machine-learning-project-library.zip
+?? ../../04_PROJECTS/vsw_demo--main.zip
+?? ../../04_PROJECTS/vsw_lead/
+?? ../../05_TASKS/
+?? ../../06_PAYMENTS_AND_REVENUE/
+?? ../../07_EXPENSES/
+?? ../../08_TEAM_AND_HR/
+?? ../../09_BDA_TRACKING/
+?? ../../10_MARKETING/
+?? ../../11_PRODUCTS_AND_SAAS/
+?? ../../12_CLIENT_COMMUNICATION/
+?? ../../13_DOCUMENTS/
+?? ../../14_MONTHLY_REPORTS/
+?? ../../15_DASHBOARD/
+?? ../../99_ARCHIVE/
+?? ../../Demos/
+?? ../
+?? ../../../../VSW_Agency_Automation_Dashboard.xlsx
+?? ../../../../VSW_Agency_Control_System.xlsx
+?? ../../../../VSW_Agency_Operating_System_Filled.xlsx
+?? ../../../../VSW_Cold_Call_WhatsApp_Lead_Tracker.xlsx
+?? "../../../../Visual Studio Code.lnk"
+?? "../../../../Zoom Workplace.lnk"
+?? "../../../../active projects/Amka Link/"
+?? "../../../../active projects/Gen Venkat/"
+?? "../../../../active projects/IJbS/"
+?? "../../../../active projects/Neio/"
+?? "../../../../active projects/OFFO/13-08-2026/"
+?? "../../../../active projects/OFFO/15-10-2026/"
+?? "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/.gitignore"
+?? "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/README.md"
+?? "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/backend/"
+?? "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/database/"
+?? "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/frontend/"
+?? "../../../../active projects/OFFO/OFFO-application/Offo-Integration-main/vendor-frontend/"
+?? "../../../../active projects/OFFO/OFFO-application/backend/"
+?? "../../../../active projects/OFFO/OFFO-application/offo-backend-main/"
+?? "../../../../active projects/OFFO/OFFO-website/"
+?? "../../../../active projects/OFFO/old 2026/"
+?? "../../../../active projects/WhatsApp Image 2026-07-21 at 11.41.18 AM.jpeg"
+?? "../../../../active projects/agency_master_tracker.xlsx"
+?? "../../../../active projects/filepay---digital-file-sales-&-secure-delivery-platform.zip"
+?? "../../../../active projects/kannada qz/"
+?? "../../../../active projects/mbrc-&-infrastructure (1).zip"
+?? "../../../../active projects/mbrc-&-infrastructure.zip"
+?? "../../../../active projects/mbrc-Website/"
+?? "../../../../active projects/mbrc-website-premium/"
+?? "../../../../active projects/nagamanikya-m.s.w.-college/"
+?? "../../../../active projects/nk fin/"
+?? "../../../../active projects/nk-stock-solutions/"
+?? "../../../../active projects/restaurant-saas/"
+?? "../../../../active projects/shiuryaawad/"
+?? "../../../../active projects/swagat resturent/"
+?? "../../../../active projects/vidya bhrathi school/"
+?? "../../../../active projects/vidya-bharathi-school-source/"
+?? "../../../../active projects/vsw-data-solutions--main-seo.zip"
+?? "../../../../active projects/vsw-data-solutions--main-seo/"
+?? "../../../../active projects/vsw-data-solutions--main.zip"
+?? "../../../../active projects/vsw-data-solutions--main/.vercel/"
+?? "../../../../active projects/vsw-data-solutions--main/api/"
+?? "../../../../active projects/vsw-data-solutions--main/src/components/seo/GSCConnectModal.tsx.bak"
+?? "../../../../active projects/vsw-data-solutions--main/src/lib/gscAuth.ts"
+?? "../../../../active projects/vsw-data-solutions--main/src/lib/seoApi.ts.bak"
+?? "../../../../active projects/vsw-data-solutions--main/vercel.json"
+?? "../../../../active projects/vsw-target-keywords.csv"
+?? "../../../../active projects/zip projects/"
+?? ../../../../desktop.ini
+?? ../../../../gs.pdf
+?? "../../../../kiran Docs/"
+?? "../../../../new adhar card.pdf"
+?? ../../../../public/
+?? ../../../../ration.pdf
+?? ../../../../vidya-bharati-school-new/
+?? ../../../../vidya-bharati-school/
+?? ../../../../vsw-data-solutions.zip
+?? ../../../../vswds/agencyos-ai.zip
+?? ../../../../vswds/agencyos-ai/
+?? ../../../../vswds/leads/
+?? ../../../../vswds/website/
+?? ../../../../~$Agency_Tracker_Format.xlsx
+?? "../../../../~$Daily  Dairy.xlsx"
+?? ../../../../../Documents/
+?? ../../../../../Downloads/
+?? ../../../../../Favorites/
+?? ../../../../../KIRAN/
+?? ../../../../../Links/
+?? ../../../../../Music/
+?? ../../../../../NTUSER.DAT
+?? ../../../../../NTUSER.DAT{01d9b4a7-fd77-11ef-b3b0-dc8b080d2561}.TM.blf
+?? ../../../../../NTUSER.DAT{01d9b4a7-fd77-11ef-b3b0-dc8b080d2561}.TM.blf.cnpf
+?? ../../../../../NTUSER.DAT{01d9b4a7-fd77-11ef-b3b0-dc8b080d2561}.TMContainer00000000000000000001.regtrans-ms
+?? ../../../../../NTUSER.DAT{01d9b4a7-fd77-11ef-b3b0-dc8b080d2561}.TMContainer00000000000000000001.regtrans-ms.cnpf
+?? ../../../../../NTUSER.DAT{01d9b4a7-fd77-11ef-b3b0-dc8b080d2561}.TMContainer00000000000000000002.regtrans-ms
+?? ../../../../../NTUSER.DAT{01d9b4a7-fd77-11ef-b3b0-dc8b080d2561}.TMContainer00000000000000000002.regtrans-ms.cnpf
+?? ../../../../../OneDrive/
+?? ../../../../../Pictures/
+?? "../../../../../Saved Games/"
+?? ../../../../../Searches/
+?? ../../../../../Sti_Trace.log
+?? ../../../../../Videos/
+?? ../../../../../backend/
+?? ../../../../../cd.db
+?? ../../../../../composer.json
+?? ../../../../../composer.lock
+?? ../../../../../db/
+?? ../../../../../ds_accademy/
+?? ../../../../../edb_languagepack_4.exe
+?? ../../../../../edb_mtk.exe
+?? ../../../../../edb_npgsql.exe
+?? ../../../../../edb_pem_agent.exe
+?? ../../../../../edb_pem_agent.exe-20250825081348
+?? ../../../../../edb_pem_agent.exe-20250825083210
+?? ../../../../../edb_pem_agent.exe-20250825083232
+?? ../../../../../edb_pem_agent_8.exe
+?? ../../../../../edb_pem_server.exe
+?? ../../../../../edb_pem_server.exe-20250825082001
+?? ../../../../../edb_pem_server.exe-20250825083251
+?? ../../../../../edb_pem_server.exe-20250825083747
+?? ../../../../../edb_pem_server_8.exe
+?? ../../../../../edb_pgagent_pg16.exe
+?? ../../../../../edb_pgagent_pg17.exe
+?? ../../../../../edb_pgbouncer.exe
+?? ../../../../../edb_pgjdbc.exe
+?? ../../../../../edb_psqlodbc.exe
+?? ../../../../../edb_psqlodbc.exe-20250823081437
+?? ../../../../../edb_psqlodbc.exe-20250823082925
+?? ../../../../../edb_psqlodbc.exe-20250823082935
+?? ../../../../../edb_psqlodbc.exe-20250825082919
+?? ../../../../../edb_psqlodbc.exe-20250825082930
+?? ../../../../../edb_psqlodbc.exe-20250825084221
+?? ../../../../../edb_psqlodbc.exe-20250825084231
+?? ../../../../../edb_psqlodbc.exe-20250825184350
+?? ../../../../../edb_psqlodbc.exe-20250825184404
+?? ../../../../../edb_psqlodbc.exe-20250825184450
+?? ../../../../../edb_sqlprofiler_pg16.exe
+?? ../../../../../edb_sqlprotect_pg16.exe
+?? ../../../../../edb_xdb_62.exe
+?? ../../../../../edb_xdb_7.exe
+?? ../../../../../env/
+?? ../../../../../ntuser.dat.LOG1
+?? ../../../../../ntuser.dat.LOG2
+?? ../../../../../ntuser.ini
+?? ../../../../../pemhttpd.exe
+?? ../../../../../postgis_3_4_pg16.exe
+?? ../../../../../postgis_3_5_pg16.exe
+?? ../../../../../postgis_3_5_pg17.exe
+?? ../../../../../postgresql_13.exe
+?? ../../../../../postgresql_14.exe
+?? ../../../../../postgresql_15.exe
+?? ../../../../../postgresql_16.exe
+?? ../../../../../postgresql_16.exe-20260120235950
+?? ../../../../../postgresql_17.exe
+?? ../../../../../sahil.java
+?? ../../../../../source/
+?? ../../../../../vendor/
+?? ../../../../../venv/
+?? ../../../../../version
+?? ../../../../../vidya-bharati-school/

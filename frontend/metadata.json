@@ -1,0 +1,6 @@
+{
+  "name": "VSW QR Restaurant OS",
+  "description": "India-ready digital QR menu, table ordering, and kitchen management system for restaurants, cafés, and QSRs by VSW Data Solutions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

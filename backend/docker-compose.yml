@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: vsw-postgres-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vsw_user
+      POSTGRES_PASSWORD: vsw_secure_password
+      POSTGRES_DB: vsw_restaurant_os
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vsw_user -d vsw_restaurant_os"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vsw-fastapi-backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - ENVIRONMENT=production
+      - PORT=8080
+      - DATABASE_URL=postgresql://vsw_user:vsw_secure_password@db:5432/vsw_restaurant_os
+      - ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

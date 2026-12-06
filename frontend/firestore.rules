@@ -1,0 +1,259 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'v1suwagaraj@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isRestaurantOwner(restaurantId) {
+      return isSignedIn() && (
+        isSuperAdmin() ||
+        (exists(/databases/$(database)/documents/restaurants/$(restaurantId)) &&
+         get(/databases/$(database)/documents/restaurants/$(restaurantId)).data.ownerId == request.auth.uid)
+      );
+    }
+
+    // Restaurants
+    match /restaurants/{restaurantId} {
+      allow get: if isValidId(restaurantId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(restaurantId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().currency == 'INR' &&
+        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 100;
+      allow update: if isValidId(restaurantId) && (isSuperAdmin() || existing().ownerId == request.auth.uid);
+      allow delete: if isValidId(restaurantId) && (isSuperAdmin() || existing().ownerId == request.auth.uid);
+    }
+
+    // Categories
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create: if isValidId(categoryId) && isRestaurantOwner(incoming().restaurantId) &&
+        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 100;
+      allow update: if isValidId(categoryId) && isRestaurantOwner(existing().restaurantId) &&
+        incoming().restaurantId == existing().restaurantId;
+      allow delete: if isValidId(categoryId) && isRestaurantOwner(existing().restaurantId);
+    }
+
+    // Menu Items
+    match /menuItems/{menuItemId} {
+      allow get, list: if true;
+      allow create: if isValidId(menuItemId) && isRestaurantOwner(incoming().restaurantId) &&
+        incoming().pricePaise is int && incoming().pricePaise >= 0 &&
+        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 120;
+      allow update: if isValidId(menuItemId) && isRestaurantOwner(existing().restaurantId) &&
+        incoming().restaurantId == existing().restaurantId &&
+        incoming().pricePaise is int && incoming().pricePaise >= 0;
+      allow delete: if isValidId(menuItemId) && isRestaurantOwner(existing().restaurantId);
+    }
+
+    // Tables
+    match /tables/{tableId} {
+      allow get, list: if true;
+      allow create: if isValidId(tableId) && isRestaurantOwner(incoming().restaurantId) &&
+        incoming().tableNumber is string && incoming().tableNumber.size() > 0 &&
+        incoming().qrToken is string && incoming().qrToken.size() >= 8;
+      allow update: if isValidId(tableId) && isRestaurantOwner(existing().restaurantId) &&
+        incoming().restaurantId == existing().restaurantId;
+      allow delete: if isValidId(tableId) && isRestaurantOwner(existing().restaurantId);
+    }
+
+    // Orders
+    match /orders/{orderId} {
+      // Single order reading is permitted if owner/staff OR client has the matching order id
+      allow get: if isValidId(orderId) && (
+        isSignedIn() ||
+        (existing().customerSessionToken is string && existing().customerSessionToken.size() > 0)
+      );
+      // List queries are strictly restricted to authenticated staff/owner to prevent scraping
+      allow list: if isSignedIn();
+      // Public customer can create order with counter_unpaid or phonepe_upi_paid and pending status
+      allow create: if isValidId(orderId) &&
+        incoming().keys().hasAll(['restaurantId', 'tableId', 'tableNumber', 'customerSessionToken', 'subtotalPaise', 'totalPaise', 'status', 'paymentStatus']) &&
+        incoming().status == 'pending' &&
+        (incoming().paymentStatus == 'counter_unpaid' || incoming().paymentStatus == 'phonepe_upi_paid') &&
+        incoming().subtotalPaise is int && incoming().subtotalPaise >= 0 &&
+        incoming().totalPaise is int && incoming().totalPaise >= 0;
+      // Status updates require restaurant owner or staff, OR customer recording phonepe_upi_paid
+      allow update: if isValidId(orderId) && (
+        (isRestaurantOwner(existing().restaurantId) &&
+         incoming().restaurantId == existing().restaurantId &&
+         incoming().tableId == existing().tableId) ||
+        (existing().customerSessionToken == incoming().customerSessionToken &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'paymentMethod', 'upiTransactionId', 'updatedAt', 'coinsCredited', 'coinsEarned']) &&
+         incoming().paymentStatus == 'phonepe_upi_paid')
+      );
+      allow delete: if isValidId(orderId) && isSuperAdmin();
+    }
+
+    // Demo Enquiries from Public Website
+    match /demoEnquiries/{enquiryId} {
+      allow get, list: if isSuperAdmin();
+      allow create: if isValidId(enquiryId) &&
+        incoming().keys().hasAll(['restaurantName', 'contactName', 'phone', 'city', 'consentGiven', 'status']) &&
+        incoming().status == 'new' &&
+        incoming().consentGiven == true &&
+        incoming().restaurantName is string && incoming().restaurantName.size() > 0 &&
+        incoming().contactName is string && incoming().contactName.size() > 0 &&
+        incoming().phone is string && incoming().phone.size() >= 10;
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // Restaurant Members / Roles (RBAC)
+    match /restaurantMembers/{memberId} {
+      allow read: if isSignedIn();
+      allow create: if isSuperAdmin() ||
+        (isSignedIn() && incoming().userId == request.auth.uid && incoming().role != 'super_admin') ||
+        (incoming().restaurantId is string && isRestaurantOwner(incoming().restaurantId) && incoming().role != 'super_admin');
+      allow update: if isSuperAdmin() ||
+        (existing().restaurantId is string && isRestaurantOwner(existing().restaurantId) && incoming().role != 'super_admin');
+      allow delete: if isSuperAdmin() ||
+        (existing().restaurantId is string && isRestaurantOwner(existing().restaurantId));
+    }
+
+    // Reward Configs
+    match /rewardConfigs/{restaurantId} {
+      allow get: if isValidId(restaurantId);
+      allow list: if isSignedIn();
+      allow write: if isValidId(restaurantId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+    }
+
+    // Customer Wallets
+    match /customerWallets/{walletId} {
+      allow get: if isValidId(walletId);
+      allow list: if isSignedIn();
+      allow create, update: if isValidId(walletId) &&
+        (isSuperAdmin() || isSignedIn() || (incoming().availableCoins is int && incoming().availableCoins >= 0));
+      allow delete: if isValidId(walletId) && isSuperAdmin();
+    }
+
+    // Reward Transactions (Auditable Ledger)
+    match /rewardTransactions/{txId} {
+      allow get: if isValidId(txId);
+      allow list: if isSignedIn();
+      allow create: if isValidId(txId) &&
+        incoming().keys().hasAll(['restaurantId', 'customerPhone', 'type', 'coins', 'balanceAfter']) &&
+        incoming().type in ['EARN', 'REDEEM', 'REFUND_REVERSAL', 'EXPIRY_ADJUSTMENT'];
+      allow update, delete: if isSuperAdmin();
+    }
+    // Subscriptions
+    match /subscriptions/{restaurantId} {
+      allow get: if isValidId(restaurantId);
+      allow list: if isSignedIn();
+      allow write: if isValidId(restaurantId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+    }
+
+    // Branches
+    match /branches/{branchId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(branchId) && isRestaurantOwner(incoming().restaurantId) &&
+        incoming().name is string && incoming().name.size() > 0;
+      allow update: if isValidId(branchId) && isRestaurantOwner(existing().restaurantId) &&
+        incoming().restaurantId == existing().restaurantId;
+      allow delete: if isValidId(branchId) && isRestaurantOwner(existing().restaurantId);
+    }
+
+    // Waiters
+    match /waiters/{waiterId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(waiterId) && isRestaurantOwner(incoming().restaurantId) &&
+        incoming().name is string && incoming().name.size() > 0;
+      allow update: if isValidId(waiterId) && isRestaurantOwner(existing().restaurantId) &&
+        incoming().restaurantId == existing().restaurantId;
+      allow delete: if isValidId(waiterId) && isRestaurantOwner(existing().restaurantId);
+    }
+
+    // Inventory Categories
+    match /inventoryCategories/{categoryId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(categoryId) && isRestaurantOwner(incoming().restaurantId) &&
+        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 100;
+      allow update: if isValidId(categoryId) && isRestaurantOwner(existing().restaurantId) &&
+        incoming().restaurantId == existing().restaurantId &&
+        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 100;
+      allow delete: if isValidId(categoryId) && isRestaurantOwner(existing().restaurantId);
+    }
+
+    // Inventory Raw Materials
+    match /inventoryMaterials/{materialId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(materialId) && isRestaurantOwner(incoming().restaurantId) &&
+        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 120 &&
+        incoming().sku is string && incoming().sku.size() > 0 && incoming().sku.size() <= 40;
+      allow update: if isValidId(materialId) && isRestaurantOwner(existing().restaurantId) &&
+        incoming().restaurantId == existing().restaurantId &&
+        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 120;
+      allow delete: if isValidId(materialId) && isRestaurantOwner(existing().restaurantId);
+    }
+
+    // Inventory Adjustments Audit Ledger
+    match /inventoryAdjustments/{adjustmentId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(adjustmentId) && isRestaurantOwner(incoming().restaurantId) &&
+        incoming().quantity is number && incoming().quantity >= 0 &&
+        incoming().adjustmentType in ['STOCK_IN', 'STOCK_OUT', 'WASTAGE', 'AUDIT'];
+      allow update, delete: if isValidId(adjustmentId) && isSuperAdmin();
+    }
+
+    function isValidInventoryBill(data) {
+      return data.keys().hasAll([
+          'restaurantId', 'billNumber', 'billDate', 'supplierName',
+          'entryMode', 'totalItems', 'totalQuantity', 'subtotalPaise',
+          'extraChargesPaise', 'discountPaise', 'grandTotalPaise',
+          'tallyStatus', 'paymentStatus', 'stockUpdated', 'items'
+        ]) &&
+        data.restaurantId is string && data.restaurantId.size() > 0 && data.restaurantId.size() <= 128 &&
+        data.billNumber is string && data.billNumber.size() > 0 && data.billNumber.size() <= 60 &&
+        data.billDate is string && data.billDate.size() > 0 && data.billDate.size() <= 40 &&
+        data.supplierName is string && data.supplierName.size() <= 120 &&
+        data.entryMode in ['automatic', 'manual', 'mixed'] &&
+        data.totalItems is number && data.totalItems >= 1 &&
+        data.totalQuantity is number && data.totalQuantity >= 0 &&
+        data.subtotalPaise is int && data.subtotalPaise >= 0 &&
+        data.extraChargesPaise is int && data.extraChargesPaise >= 0 &&
+        data.discountPaise is int && data.discountPaise >= 0 &&
+        data.grandTotalPaise is int && data.grandTotalPaise >= 0 &&
+        data.tallyStatus in ['matched', 'mismatch', 'unchecked'] &&
+        data.paymentStatus in ['paid', 'unpaid'] &&
+        data.stockUpdated is bool &&
+        data.items is list && data.items.size() > 0 && data.items.size() <= 100 &&
+        data.items[0] is map;
+    }
+
+    // Inventory Purchase Bills & Tally Checklist
+    match /inventoryBills/{billId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(billId) && isRestaurantOwner(incoming().restaurantId) &&
+        isValidInventoryBill(incoming());
+      allow update: if isValidId(billId) && isRestaurantOwner(existing().restaurantId) &&
+        incoming().restaurantId == existing().restaurantId &&
+        isValidInventoryBill(incoming());
+      allow delete: if isValidId(billId) && isRestaurantOwner(existing().restaurantId);
+    }
+  }
+}

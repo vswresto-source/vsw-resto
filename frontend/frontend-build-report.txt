@@ -1,0 +1,26 @@
+npm notice run react-example@0.0.0 build
+npm notice run vite build
+[36mvite v8.3.5 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 1747 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/registerSW.js                  0.13 kB
+dist/manifest.webmanifest           0.53 kB
+dist/index.html                     2.34 kB │ gzip:   0.96 kB
+dist/assets/index-3P0KaMLA.css     98.49 kB │ gzip:  14.77 kB
+dist/assets/index-BdAdOEVd.js   1,437.10 kB │ gzip: 375.18 kB
+
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 1.75s[39m
+
+PWA v2.0.0
+mode      generateSW
+precache  9 entries (1502.03 KiB)
+files generated
+  dist/sw.js
+  dist/workbox-9c191d2f.js
