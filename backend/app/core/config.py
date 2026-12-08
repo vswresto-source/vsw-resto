@@ -120,7 +120,7 @@ VSW QR Restaurant OS
 Supports Pydantic Settings with a standard-library fallback.
 
 Production configuration:
-- Vercel frontend: https://qrresto-gamma.vercel.app
+- Vercel frontend: https://vsw-resto.vercel.app
 - Render backend: https://vsw-resto.onrender.com
 - Database: PostgreSQL
 """
@@ -136,7 +136,7 @@ DEFAULT_ALLOWED_ORIGINS = [
     "http://127.0.0.1:3000",
 ]
 
-PRODUCTION_ORIGIN = "https://qrresto-gamma.vercel.app"
+PRODUCTION_ORIGIN = "https://vsw-resto.vercel.app"
 
 
 def parse_allowed_origins(value) -> List[str]:
