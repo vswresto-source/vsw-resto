@@ -3,6 +3,17 @@ Model exports for SQLAlchemy 2. Ensures all tables are registered with Base.meta
 """
 
 from app.models.base import BaseModelMixin, TenantScopedMixin
+
+from app.models.auth import (
+    User,
+    UserSession,
+    Role,
+    Permission,
+    RolePermission,
+    AuditLog,
+    PlatformSetting,
+)
+
 from app.models.restaurant import Restaurant, Branch, RestaurantMember
 from app.models.menu import MenuCategory, MenuItem
 from app.models.table import RestaurantTable
@@ -41,6 +52,13 @@ from app.models.inventory import (
 __all__ = [
     "BaseModelMixin",
     "TenantScopedMixin",
+    "PlatformSetting",
+    "AuditLog",
+    "RolePermission",
+    "Permission",
+    "Role",
+    "UserSession",
+    "User",
     "Restaurant",
     "Branch",
     "RestaurantMember",

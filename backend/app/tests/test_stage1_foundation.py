@@ -22,7 +22,7 @@ from app.core.config import Settings, settings
 from app.core.exceptions import UnauthorizedException
 from app.core.security import limiter
 from app.database.session import SessionLocal
-from app.integrations.firebase_auth import TEST_MOCK_TOKENS, verify_firebase_id_token
+from app.integrations.firebase_auth import MOCK_TOKENS, verify_firebase_id_token
 from app.main import app
 from app.models.auth import AuditLog, User, UserSession
 from app.models.restaurant import Restaurant, RestaurantMember, RestaurantSetting
@@ -50,6 +50,7 @@ class TestStage1SecureFoundation(unittest.TestCase):
             "ENVIRONMENT": "test",
             "ALLOW_MOCK_AUTH": "true",
             "TEST_DATABASE_URL": db_url,
+             "DATABASE_URL": db_url,
         }
         try:
             res_up = subprocess.run(
@@ -166,7 +167,7 @@ class TestStage1SecureFoundation(unittest.TestCase):
     def test_auth_verify_session_persistence_and_logout_revocation(self):
         """Verify /auth/verify persists DB user+session+audit and /auth/logout revokes the token."""
         temp_token = "mock-session-revocation-check"
-        TEST_MOCK_TOKENS[temp_token] = {
+        MOCK_TOKENS[temp_token] = {
             "uid": "usr_session_check_01",
             "email": "session.check@vsw.in",
             "email_verified": True,
@@ -218,12 +219,12 @@ class TestStage1SecureFoundation(unittest.TestCase):
             )
             self.assertEqual(revoked_me.status_code, 401)
         finally:
-            TEST_MOCK_TOKENS.pop(temp_token, None)
+            MOCK_TOKENS.pop(temp_token, None)
 
     def test_fresh_user_has_zero_demo_restaurants(self):
         """Fresh authenticated user must see an empty restaurant list, never demo fallback data."""
         fresh_token = "mock-fresh-empty-user"
-        TEST_MOCK_TOKENS[fresh_token] = {
+        MOCK_TOKENS[fresh_token] = {
             "uid": "usr_brand_new_01",
             "email": "brand.new@kitchen.in",
             "email_verified": True,
@@ -246,7 +247,7 @@ class TestStage1SecureFoundation(unittest.TestCase):
             self.assertEqual(r2.status_code, 200)
             self.assertEqual(r2.json(), [])
         finally:
-            TEST_MOCK_TOKENS.pop(fresh_token, None)
+            MOCK_TOKENS.pop(fresh_token, None)
 
     def test_onboarding_persistence_tenant_branch_and_rbac_isolation(self):
         """
@@ -255,7 +256,7 @@ class TestStage1SecureFoundation(unittest.TestCase):
         """
         owner_a_token = "mock-owner-tenant-a"
         manager_b_token = "mock-branch-manager-a"
-        TEST_MOCK_TOKENS[owner_a_token] = {
+        MOCK_TOKENS[owner_a_token] = {
             "uid": "usr_owner_alpha",
             "email": "alpha@spicegarden.in",
             "email_verified": True,
@@ -363,7 +364,7 @@ class TestStage1SecureFoundation(unittest.TestCase):
             finally:
                 db.close()
 
-            TEST_MOCK_TOKENS[manager_b_token] = {
+            MOCK_TOKENS[manager_b_token] = {
                 "uid": "usr_alpha_mgr_b1",
                 "email": "mgr.b1@spicegarden.in",
                 "email_verified": True,
@@ -386,8 +387,8 @@ class TestStage1SecureFoundation(unittest.TestCase):
             )
             self.assertEqual(blocked_b2.status_code, 403)
         finally:
-            TEST_MOCK_TOKENS.pop(owner_a_token, None)
-            TEST_MOCK_TOKENS.pop(manager_b_token, None)
+            MOCK_TOKENS.pop(owner_a_token, None)
+            MOCK_TOKENS.pop(manager_b_token, None)
 
     def test_rate_limiting_and_request_id_header(self):
         """Verify X-Request-Id header and 429 RATE_LIMIT_EXCEEDED enforcement on /auth/verify."""

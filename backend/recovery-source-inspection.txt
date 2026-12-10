@@ -1,0 +1,4976 @@
+========== CONFIGURATION ==========
+# """
+# Core application settings and environment configuration.
+# Supports Pydantic Settings when installed, with a reliable standard library fallback.
+# """
+
+# import os
+# from typing import List
+
+# try:
+#     from pydantic_settings import BaseSettings
+#     from pydantic import Field
+
+#     class Settings(BaseSettings):
+#         ENVIRONMENT: str = Field(default="development")
+#         DEBUG: bool = Field(default=True)
+#         APP_NAME: str = Field(default="VSW Restaurant OS Backend")
+#         APP_VERSION: str = Field(default="1.0.0")
+#         API_V1_PREFIX: str = Field(default="/api/v1")
+#         HOST: str = Field(default="0.0.0.0")
+#         PORT: int = Field(default=8080)
+        
+#         ALLOWED_ORIGINS: List[str] = Field(
+#             default=[
+#                 "http://localhost:3000",
+#                 "http://127.0.0.1:3000",
+#                 "https://ais-dev-mco7zf5kwrr4yzq6pxscwh-106316615649.asia-east1.run.app",
+#             ]
+#         )
+        
+
+
+
+#         # PostgreSQL Database URL
+#         DATABASE_URL: str = Field(
+#             default="postgresql+psycopg2://vsw_user:vsw_password@localhost:5432/vsw_restaurant_os"
+#         )
+        
+#         # Firebase Admin Configuration
+#         FIREBASE_PROJECT_ID: str = Field(default="my-qr--management")
+#         FIREBASE_CREDENTIALS_PATH: str = Field(default="")
+        
+#         # PhonePe UPI Gateway
+#         PHONEPE_MERCHANT_ID: str = Field(default="M22O8Z9EXAMPLE")
+#         PHONEPE_SALT_KEY: str = Field(default="f196a6d6-example-salt-key-phonepe")
+#         PHONEPE_SALT_INDEX: int = Field(default=1)
+#         PHONEPE_ENV: str = Field(default="UAT")
+#         PHONEPE_CALLBACK_URL: str = Field(
+#             default="https://api.vswrestaurantos.com/api/v1/payments/phonepe/callback"
+#         )
+        
+#         # Security
+#         JWT_SECRET_KEY: str = Field(default="vsw-super-secret-jwt-key")
+#         JWT_ALGORITHM: str = Field(default="HS256")
+#         QR_TOKEN_SALT: str = Field(default="vsw-table-qr-salt")
+        
+#         # Currency defaults
+#         DEFAULT_CURRENCY: str = Field(default="INR")
+#         DEFAULT_GST_PERCENT: float = Field(default=5.0)
+
+#         class Config:
+#             env_file = ".env"
+#             extra = "ignore"
+
+# except ImportError:
+#     # Standard library fallback if pydantic-settings is not installed in the execution environment
+#     class Settings:  # type: ignore
+#         def __init__(self):
+#             self.ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
+#             self.DEBUG = os.getenv("DEBUG", "True").lower() in ("true", "1")
+#             self.APP_NAME = os.getenv("APP_NAME", "VSW Restaurant OS Backend")
+#             self.APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
+#             self.API_V1_PREFIX = os.getenv("API_V1_PREFIX", "/api/v1")
+#             self.HOST = os.getenv("HOST", "0.0.0.0")
+#             self.PORT = int(os.getenv("PORT", "8080"))
+#             origins = os.getenv("ALLOWED_ORIGINS", "")
+#             self.ALLOWED_ORIGINS = (
+#                 [o.strip() for o in origins.split(",") if o.strip()]
+#                 if origins
+#                 else [
+#                     "http://localhost:3000",
+#                     "http://127.0.0.1:3000",
+#                     "https://ais-dev-mco7zf5kwrr4yzq6pxscwh-106316615649.asia-east1.run.app",
+#                 ]
+#             )
+#             self.DATABASE_URL = os.getenv(
+#                 "DATABASE_URL",
+#                 "postgresql+psycopg2://vsw_user:vsw_password@localhost:5432/vsw_restaurant_os",
+#             )
+#             self.FIREBASE_PROJECT_ID = os.getenv(
+#                 "FIREBASE_PROJECT_ID",
+#                 "my-qr--management",
+#             )
+#             self.FIREBASE_CREDENTIALS_PATH = os.getenv("FIREBASE_CREDENTIALS_PATH", "")
+#             self.PHONEPE_MERCHANT_ID = os.getenv("PHONEPE_MERCHANT_ID", "M22O8Z9EXAMPLE")
+#             self.PHONEPE_SALT_KEY = os.getenv("PHONEPE_SALT_KEY", "f196a6d6-example-salt-key-phonepe")
+#             self.PHONEPE_SALT_INDEX = int(os.getenv("PHONEPE_SALT_INDEX", "1"))
+#             self.PHONEPE_ENV = os.getenv("PHONEPE_ENV", "UAT")
+#             self.PHONEPE_CALLBACK_URL = os.getenv(
+#                 "PHONEPE_CALLBACK_URL",
+#                 "https://api.vswrestaurantos.com/api/v1/payments/phonepe/callback",
+#             )
+#             self.JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "vsw-super-secret-jwt-key")
+#             self.JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+#             self.QR_TOKEN_SALT = os.getenv("QR_TOKEN_SALT", "vsw-table-qr-salt")
+#             self.DEFAULT_CURRENCY = os.getenv("DEFAULT_CURRENCY", "INR")
+#             self.DEFAULT_GST_PERCENT = float(os.getenv("DEFAULT_GST_PERCENT", "5.0"))
+
+
+# settings = Settings()
+
+
+
+
+
+
+"""
+Core application settings and environment configuration.
+
+VSW QR Restaurant OS
+Supports Pydantic Settings with a standard-library fallback.
+
+Production configuration:
+- Vercel frontend: https://vsw-resto.vercel.app
+- Render backend: https://vsw-resto.onrender.com
+- Database: PostgreSQL
+
+"""
+
+import json
+import os
+from typing import List
+from urllib.parse import urlparse
+
+
+DEFAULT_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+
+PRODUCTION_ORIGIN = "https://vsw-resto.vercel.app"
+
+
+def parse_allowed_origins(value) -> List[str]:
+    """
+    Accept either:
+      - JSON array: ["https://example.com"]
+      - Comma-separated string: https://a.com,https://b.com
+      - Python list
+    """
+    if value is None or value == "":
+        return DEFAULT_ALLOWED_ORIGINS.copy()
+
+    if isinstance(value, list):
+        origins = value
+    elif isinstance(value, str):
+        value = value.strip()
+
+        if value.startswith("["):
+            try:
+                origins = json.loads(value)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    "ALLOWED_ORIGINS must be a valid JSON array "
+                    'or comma-separated URLs.'
+                ) from exc
+        else:
+            origins = value.split(",")
+    else:
+        raise ValueError("ALLOWED_ORIGINS must be a list or string.")
+
+    if not isinstance(origins, list):
+        raise ValueError("ALLOWED_ORIGINS must contain a JSON array.")
+
+    cleaned = []
+
+    for origin in origins:
+        if not isinstance(origin, str):
+            raise ValueError("Every allowed origin must be a string.")
+
+        origin = origin.strip().rstrip("/")
+
+        if not origin:
+            continue
+
+        if origin == "*":
+            raise ValueError(
+                "Wildcard CORS is not permitted. Specify explicit origins."
+            )
+
+        parsed = urlparse(origin)
+
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(f"Invalid CORS origin: {origin}")
+
+        if parsed.path or parsed.query or parsed.fragment:
+            raise ValueError(
+                f"CORS origin must not contain a path or query: {origin}"
+            )
+
+        cleaned.append(origin)
+
+    if not cleaned:
+        raise ValueError("At least one allowed CORS origin is required.")
+
+    return list(dict.fromkeys(cleaned))
+
+
+def validate_production_settings(settings):
+    """Fail safely when production security settings are incomplete."""
+
+    if settings.ENVIRONMENT.lower() not in ("production", "prod"):
+        return
+
+    if settings.DEBUG:
+        raise ValueError("DEBUG must be false in production.")
+
+    if not settings.DATABASE_URL:
+        raise ValueError("DATABASE_URL is required in production.")
+
+    if "localhost" in settings.DATABASE_URL or "vsw_password" in settings.DATABASE_URL:
+        raise ValueError(
+            "Production DATABASE_URL cannot use local development credentials."
+        )
+
+    if len(settings.JWT_SECRET_KEY) < 32:
+        raise ValueError("JWT_SECRET_KEY must be at least 32 characters.")
+
+    if len(settings.QR_TOKEN_SALT) < 32:
+        raise ValueError("QR_TOKEN_SALT must be at least 32 characters.")
+
+    if settings.JWT_SECRET_KEY == "vsw-super-secret-jwt-key":
+        raise ValueError("Replace the default JWT secret in production.")
+
+    if settings.QR_TOKEN_SALT == "vsw-table-qr-salt":
+        raise ValueError("Replace the default QR token salt in production.")
+
+    if not settings.ALLOWED_ORIGINS:
+        raise ValueError("Production CORS origins must be configured.")
+
+    if "*" in settings.ALLOWED_ORIGINS:
+        raise ValueError("Wildcard CORS is not allowed in production.")
+
+
+try:
+    from pydantic import Field, field_validator
+    from pydantic_settings import BaseSettings, SettingsConfigDict
+
+    class Settings(BaseSettings):
+
+        ENVIRONMENT: str = Field(default="development")
+        DEBUG: bool = Field(default=True)
+
+        APP_NAME: str = Field(default="VSW Restaurant OS Backend")
+        APP_VERSION: str = Field(default="1.0.0")
+
+        API_V1_PREFIX: str = Field(default="/api/v1")
+
+        HOST: str = Field(default="0.0.0.0")
+        PORT: int = Field(default=8080)
+
+        ALLOWED_ORIGINS: List[str] = Field(
+            default_factory=lambda: DEFAULT_ALLOWED_ORIGINS.copy()
+        )
+
+        DATABASE_URL: str = Field(default="")
+
+        RATE_LIMIT_DEFAULT: str = Field(default="100/minute")
+        RATE_LIMIT_ENABLED: bool = Field(default=True)
+
+        FIREBASE_PROJECT_ID: str = Field(default="my-qr--management")
+        FIREBASE_CREDENTIALS_PATH: str = Field(default="")
+
+        PHONEPE_MERCHANT_ID: str = Field(default="")
+        PHONEPE_SALT_KEY: str = Field(default="")
+        PHONEPE_SALT_INDEX: int = Field(default=1)
+        PHONEPE_ENV: str = Field(default="UAT")
+
+        PHONEPE_CALLBACK_URL: str = Field(
+            default="https://vsw-resto.onrender.com/api/v1/payments/phonepe/callback"
+        )
+
+        JWT_SECRET_KEY: str = Field(default="")
+        JWT_ALGORITHM: str = Field(default="HS256")
+
+        QR_TOKEN_SALT: str = Field(default="")
+
+        DEFAULT_CURRENCY: str = Field(default="INR")
+        DEFAULT_GST_PERCENT: float = Field(default=5.0)
+
+        model_config = SettingsConfigDict(
+            env_file=".env",
+            env_file_encoding="utf-8",
+            extra="ignore",
+            enable_decoding=False,
+        )
+
+        @field_validator("ALLOWED_ORIGINS", mode="before")
+        @classmethod
+        def validate_allowed_origins(cls, value):
+            return parse_allowed_origins(value)
+
+        def __init__(self, **values):
+            super().__init__(**values)
+            validate_production_settings(self)
+
+except ImportError:
+
+    class Settings:
+        """Standard library fallback when Pydantic Settings is unavailable."""
+
+        def __init__(self):
+
+            self.ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
+
+            self.DEBUG = os.getenv("DEBUG", "True").lower() in (
+                "true", "1", "yes"
+            )
+
+            self.APP_NAME = os.getenv(
+                "APP_NAME", "VSW Restaurant OS Backend"
+            )
+
+            self.APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
+
+            self.API_V1_PREFIX = os.getenv(
+                "API_V1_PREFIX", "/api/v1"
+            )
+
+            self.HOST = os.getenv("HOST", "0.0.0.0")
+            self.PORT = int(os.getenv("PORT", "8080"))
+
+            self.ALLOWED_ORIGINS = parse_allowed_origins(
+                os.getenv("ALLOWED_ORIGINS")
+            )
+
+            self.DATABASE_URL = os.getenv("DATABASE_URL", "")
+
+            self.FIREBASE_PROJECT_ID = os.getenv(
+                "FIREBASE_PROJECT_ID", "my-qr--management"
+            )
+
+            self.FIREBASE_CREDENTIALS_PATH = os.getenv(
+                "FIREBASE_CREDENTIALS_PATH", ""
+            )
+
+            self.PHONEPE_MERCHANT_ID = os.getenv(
+                "PHONEPE_MERCHANT_ID", ""
+            )
+
+            self.PHONEPE_SALT_KEY = os.getenv(
+                "PHONEPE_SALT_KEY", ""
+            )
+
+            self.PHONEPE_SALT_INDEX = int(
+                os.getenv("PHONEPE_SALT_INDEX", "1")
+            )
+
+            self.PHONEPE_ENV = os.getenv("PHONEPE_ENV", "UAT")
+
+            self.PHONEPE_CALLBACK_URL = os.getenv(
+                "PHONEPE_CALLBACK_URL",
+                "https://vsw-resto.onrender.com/api/v1/payments/phonepe/callback",
+            )
+
+            self.JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
+            self.JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+
+            self.QR_TOKEN_SALT = os.getenv("QR_TOKEN_SALT", "")
+
+            self.DEFAULT_CURRENCY = os.getenv(
+                "DEFAULT_CURRENCY", "INR"
+            )
+
+            self.DEFAULT_GST_PERCENT = float(
+                os.getenv("DEFAULT_GST_PERCENT", "5.0")
+            )
+
+            validate_production_settings(self)
+
+
+settings = Settings()
+========== DATABASE SESSION ==========
+"""
+Database engine, session management, and Base declarative class for SQLAlchemy 2.
+Provides PostgreSQL connection pooling with automatic local SQLite fallback for dev/testing.
+"""
+
+import os
+import sys
+from typing import Generator, Any
+from datetime import datetime, timezone
+
+# Ensure path resolution
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+from app.core.config import settings
+
+try:
+    from sqlalchemy import create_engine, text, event
+    from sqlalchemy.orm import declarative_base, sessionmaker, Session, DeclarativeBase
+    from sqlalchemy.pool import StaticPool, QueuePool
+
+    class Base(DeclarativeBase):
+        """SQLAlchemy 2 Declarative Base with type annotations."""
+        pass
+
+    # Determine connection string
+    db_url = settings.DATABASE_URL
+    is_sqlite = db_url.startswith("sqlite")
+
+    engine_kwargs: dict[str, Any] = {
+        "echo": settings.DEBUG and settings.ENVIRONMENT == "development",
+        "future": True,
+    }
+
+    if is_sqlite:
+        engine_kwargs["connect_args"] = {"check_same_thread": False}
+        if ":memory:" in db_url:
+            engine_kwargs["poolclass"] = StaticPool
+    else:
+        # PostgreSQL connection pool settings
+        engine_kwargs["poolclass"] = QueuePool
+        engine_kwargs["pool_size"] = 10
+        engine_kwargs["max_overflow"] = 20
+        engine_kwargs["pool_pre_ping"] = True
+        engine_kwargs["pool_recycle"] = 3600
+
+    try:
+        engine = create_engine(db_url, **engine_kwargs)
+        # Test connection
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as e:
+        # Fallback to local SQLite file for development resilience
+        print(f"[DB Warning] Could not connect to primary database ({e}). Falling back to sqlite:///./vsw_local.db")
+        local_sqlite_url = "sqlite:///./vsw_local.db"
+        engine = create_engine(
+            local_sqlite_url,
+            connect_args={"check_same_thread": False},
+            echo=False,
+            future=True,
+        )
+
+    # Enable foreign keys on SQLite connections
+    @event.listens_for(engine, "connect")
+    def set_sqlite_pragma(dbapi_connection, connection_record):
+        if "sqlite" in str(engine.url):
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
+    SessionLocal = sessionmaker(
+        autocommit=False,
+        autoflush=False,
+        bind=engine,
+        expire_on_commit=False,
+    )
+
+    def get_db() -> Generator[Session, None, None]:
+        """FastAPI dependency for database session injection with auto-close."""
+        db = SessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    def check_db_connection() -> dict[str, Any]:
+        """Verifies database connectivity and returns engine details."""
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            return {
+                "status": "connected",
+                "dialect": engine.dialect.name,
+                "url_masked": str(engine.url).split("@")[-1] if "@" in str(engine.url) else str(engine.url),
+            }
+        except Exception as err:
+            return {
+                "status": "disconnected",
+                "error": str(err),
+            }
+
+except ImportError:
+    # Minimal fallback when SQLAlchemy is not installed in the local execution container
+    class Base:  # type: ignore
+        metadata = None
+
+    engine = None  # type: ignore
+    SessionLocal = None  # type: ignore
+
+    def get_db():  # type: ignore
+        yield None
+
+    def check_db_connection():  # type: ignore
+        return {
+            "status": "simulated",
+            "dialect": "sqlite3_standard_library",
+            "note": "SQLAlchemy optional in minimal runner",
+        }
+========== AUTH MODELS ==========
+"""
+SQLAlchemy 2 models for Stage 1 Authentication, Sessions, RBAC, Audit Logs, and Platform Settings.
+"""
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import relationship
+
+from app.database.session import Base
+from app.models.base import BaseModelMixin
+
+
+class User(Base, BaseModelMixin):
+    """Canonical user identity synchronized with Firebase Authentication UID."""
+
+    __tablename__ = "users"
+
+    firebase_uid = Column(String(128), unique=True, nullable=False, index=True)
+    email = Column(String(160), unique=True, nullable=False, index=True)
+    email_verified = Column(Boolean, default=False, nullable=False)
+    display_name = Column(String(128), nullable=True)
+    phone = Column(String(24), nullable=True)
+    is_super_admin = Column(Boolean, default=False, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    last_login_at = Column(DateTime(timezone=True), nullable=True)
+
+    sessions = relationship(
+        "UserSession", back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+class UserSession(Base, BaseModelMixin):
+    """Persistent backend user session bound to a verified token digest."""
+
+    __tablename__ = "user_sessions"
+
+    user_id = Column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    firebase_uid = Column(String(128), nullable=False, index=True)
+    token_hash = Column(String(128), nullable=False, index=True)
+    active_restaurant_id = Column(String(64), nullable=True, index=True)
+    ip_address = Column(String(64), nullable=True)
+    user_agent = Column(String(256), nullable=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    is_active = Column(Boolean, default=True, nullable=False, index=True)
+
+    user = relationship("User", back_populates="sessions")
+
+
+class Role(Base, BaseModelMixin):
+    """RBAC system role catalog (super_admin, owner, manager, waiter, kitchen, cashier)."""
+
+    __tablename__ = "roles"
+
+    code = Column(String(32), unique=True, nullable=False, index=True)
+    name = Column(String(64), nullable=False)
+    description = Column(String(256), nullable=True)
+    is_system = Column(Boolean, default=True, nullable=False)
+
+
+class Permission(Base, BaseModelMixin):
+    """Granular permission catalog."""
+
+    __tablename__ = "permissions"
+
+    code = Column(String(64), unique=True, nullable=False, index=True)
+    module = Column(String(32), nullable=False, index=True)
+    description = Column(String(256), nullable=True)
+
+
+class RolePermission(Base, BaseModelMixin):
+    """Mapping between roles and permissions."""
+
+    __tablename__ = "role_permissions"
+
+    role_id = Column(
+        String(36), ForeignKey("roles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    permission_id = Column(
+        String(36),
+        ForeignKey("permissions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    __table_args__ = (
+        UniqueConstraint("role_id", "permission_id", name="uq_role_permission"),
+    )
+
+
+class AuditLog(Base, BaseModelMixin):
+    """Immutable security, RBAC, and tenant admin audit trail."""
+
+    __tablename__ = "audit_logs"
+
+    actor_uid = Column(String(128), nullable=True, index=True)
+    actor_email = Column(String(160), nullable=True)
+    restaurant_id = Column(String(64), nullable=True, index=True)
+    action = Column(String(64), nullable=False, index=True)
+    target_type = Column(String(64), nullable=True)
+    target_id = Column(String(128), nullable=True)
+    ip_address = Column(String(64), nullable=True)
+    metadata_json = Column(Text, nullable=True)
+
+    __table_args__ = (
+        Index("ix_audit_logs_restaurant_action", "restaurant_id", "action"),
+    )
+
+
+class PlatformSetting(Base, BaseModelMixin):
+    """Global SaaS configuration parameters managed by Super Admin."""
+
+    __tablename__ = "platform_settings"
+
+    setting_key = Column(String(64), unique=True, nullable=False, index=True)
+    setting_value_json = Column(Text, nullable=False)
+    description = Column(String(256), nullable=True)
+    updated_by = Column(String(128), nullable=True)
+========== RESTAURANT REPOSITORY ==========
+"""
+Repository for Restaurants, Branches, and Staff Members.
+Provides multi-tenant persistence with PostgreSQL support and reliable in-memory demo state.
+"""
+
+import uuid
+from datetime import datetime, timezone
+from typing import Dict, List, Optional, Any
+
+DEMO_RESTAURANT_ID = "rest_demo_annapurna"
+DEMO_BRANCH_ID = "branch_annapurna_main"
+
+class RestaurantRepository:
+    """Manages restaurant tenant records, branches, and staff access."""
+
+    def __init__(self):
+        # In-memory store pre-seeded with demo restaurant
+        self._restaurants: Dict[str, Dict[str, Any]] = {
+            DEMO_RESTAURANT_ID: {
+                "id": DEMO_RESTAURANT_ID,
+                "name": "Annapurna Pure Veg",
+                "tagline": "Authentic Indian Flavors & Pure Vegetarian Delights",
+                "owner_id": "usr_demo_owner",
+                "owner_email": "owner@vswresto.com",
+                "phone": "+91 98765 43210",
+                "address": "108 Food Street, Indiranagar",
+                "city": "Bengaluru",
+                "state": "Karnataka",
+                "pin_code": "560038",
+                "currency": "INR",
+                "gst_percentage": 5.0,
+                "phonepe_upi_vpa": "annapurna.resto@ybl",
+                "phonepe_merchant_id": "MERCHANTUAT_ANNAPURNA",
+                "payment_policy": "hybrid",
+                "is_active": True,
+                "is_demo": True,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+        }
+        self._branches: Dict[str, Dict[str, Any]] = {
+            DEMO_BRANCH_ID: {
+                "id": DEMO_BRANCH_ID,
+                "restaurant_id": DEMO_RESTAURANT_ID,
+                "name": "Indiranagar Main Branch",
+                "branch_code": "INDIRA-01",
+                "phone": "+91 98765 43210",
+                "address": "108 Food Street, Indiranagar",
+                "is_main_branch": True,
+                "is_active": True,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+        }
+        self._members: Dict[str, Dict[str, Any]] = {
+            "mem_owner_01": {
+                "id": "mem_owner_01",
+                "user_id": "usr_demo_owner",
+                "user_email": "owner@vswresto.com",
+                "restaurant_id": DEMO_RESTAURANT_ID,
+                "role": "owner",
+                "is_active": True,
+            },
+            "mem_staff_01": {
+                "id": "mem_staff_01",
+                "user_id": "usr_demo_staff",
+                "user_email": "staff@vswresto.com",
+                "restaurant_id": DEMO_RESTAURANT_ID,
+                "role": "staff",
+                "is_active": True,
+            }
+        }
+
+    def list_restaurants_for_user(self, user_id: str, is_super_admin: bool = False) -> List[Dict[str, Any]]:
+        if is_super_admin:
+            return list(self._restaurants.values())
+        
+        # Find restaurants where user is owner or member
+        accessible_ids = set()
+        for r_id, r in self._restaurants.items():
+            if r.get("owner_id") == user_id:
+                accessible_ids.add(r_id)
+        for m in self._members.values():
+            if m.get("user_id") == user_id and m.get("is_active"):
+                accessible_ids.add(m.get("restaurant_id"))
+        
+        # Include demo restaurant if none yet configured
+        if not accessible_ids:
+            accessible_ids.add(DEMO_RESTAURANT_ID)
+
+        return [r for r_id, r in self._restaurants.items() if r_id in accessible_ids and r.get("is_active")]
+
+    def get_by_id(self, restaurant_id: str) -> Optional[Dict[str, Any]]:
+        return self._restaurants.get(restaurant_id)
+
+    def create(self, data: Dict[str, Any], owner_id: str, owner_email: str) -> Dict[str, Any]:
+        restaurant_id = data.get("id") or f"rest_{uuid.uuid4().hex[:12]}"
+        now = datetime.now(timezone.utc).isoformat()
+        
+        record = {
+            "id": restaurant_id,
+            "name": data["name"].strip(),
+            "tagline": data.get("tagline"),
+            "owner_id": owner_id,
+            "owner_email": owner_email,
+            "owner_name": data.get("owner_name"),
+            "phone": data["phone"].strip(),
+            "address": data["address"].strip(),
+            "city": data["city"].strip(),
+            "state": data["state"].strip(),
+            "pin_code": str(data["pin_code"]).strip(),
+            "currency": data.get("currency", "INR"),
+            "gst_percentage": float(data.get("gst_percentage", 5.0)),
+            "gstin": data.get("gstin"),
+            "fssai_license": data.get("fssai_license"),
+            "cuisine_type": data.get("cuisine_type"),
+            "outlet_type": data.get("outlet_type"),
+            "phonepe_upi_vpa": data.get("phonepe_upi_vpa"),
+            "phonepe_merchant_id": data.get("phonepe_merchant_id"),
+            "payment_policy": data.get("payment_policy", "hybrid"),
+            "is_active": True,
+            "is_demo": False,
+            "created_at": now,
+        }
+        self._restaurants[restaurant_id] = record
+
+        # Automatically create default main branch (in both restaurant_repo and branch_repo)
+        branch_id = f"branch_{uuid.uuid4().hex[:10]}"
+        branch_record = {
+            "id": branch_id,
+            "restaurant_id": restaurant_id,
+            "name": f"{record['name']} Main Branch",
+            "branch_code": "HQ-01",
+            "phone": record["phone"],
+            "address": record["address"],
+            "is_main_branch": True,
+            "is_active": True,
+            "created_at": now,
+        }
+        self._branches[branch_id] = branch_record
+        try:
+            from app.repositories.branch_repo import branch_repository
+            branch_repository._branches[branch_id] = dict(branch_record)
+        except Exception:
+            pass
+
+        # Automatically register owner membership
+        member_id = f"mem_{uuid.uuid4().hex[:10]}"
+        self._members[member_id] = {
+            "id": member_id,
+            "user_id": owner_id,
+            "user_email": owner_email,
+            "restaurant_id": restaurant_id,
+            "role": "owner",
+            "is_active": True,
+        }
+
+        return record
+
+    def get_tenant_roles_for_user(self, user_id: str) -> Dict[str, str]:
+        roles: Dict[str, str] = {}
+        for r_id, r in self._restaurants.items():
+            if r.get("owner_id") == user_id and r.get("is_active"):
+                roles[r_id] = "owner"
+        for m in self._members.values():
+            if m.get("user_id") == user_id and m.get("is_active"):
+                r_id = m.get("restaurant_id")
+                if r_id and r_id not in roles:
+                    roles[r_id] = m.get("role", "staff")
+        return roles
+
+    def get_user_role(self, user_id: str, restaurant_id: str) -> Optional[str]:
+        rest = self._restaurants.get(restaurant_id)
+        if rest and rest.get("owner_id") == user_id and rest.get("is_active"):
+            return "owner"
+        for m in self._members.values():
+            if (
+                m.get("user_id") == user_id
+                and m.get("restaurant_id") == restaurant_id
+                and m.get("is_active")
+            ):
+                return m.get("role", "staff")
+        return None
+
+    def update(self, restaurant_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        record = self._restaurants.get(restaurant_id)
+        if not record:
+            return None
+        for key, value in updates.items():
+            if value is not None and key not in ("id", "owner_id", "created_at"):
+                record[key] = value
+        return record
+
+    def list_branches(self, restaurant_id: str) -> List[Dict[str, Any]]:
+        return [b for b in self._branches.values() if b.get("restaurant_id") == restaurant_id and b.get("is_active")]
+
+    def create_branch(self, restaurant_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        branch_id = data.get("id") or f"branch_{uuid.uuid4().hex[:10]}"
+        record = {
+            "id": branch_id,
+            "restaurant_id": restaurant_id,
+            "name": data["name"],
+            "branch_code": data["branch_code"],
+            "phone": data["phone"],
+            "address": data["address"],
+            "is_main_branch": data.get("is_main_branch", False),
+            "is_active": True,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._branches[branch_id] = record
+        return record
+
+    def list_members(self, restaurant_id: str) -> List[Dict[str, Any]]:
+        return [m for m in self._members.values() if m.get("restaurant_id") == restaurant_id and m.get("is_active")]
+
+    def list_all_members(self) -> List[Dict[str, Any]]:
+        return [m for m in self._members.values() if m.get("is_active", True)]
+
+    def set_active_status(self, restaurant_id: str, is_active: bool) -> Optional[Dict[str, Any]]:
+        record = self._restaurants.get(restaurant_id)
+        if not record:
+            return None
+        record["is_active"] = bool(is_active)
+        return record
+
+    def upsert_member(
+        self,
+        restaurant_id: str,
+        user_email: str,
+        role: str,
+        user_id: Optional[str] = None,
+        display_name: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        clean_email = user_email.strip().lower()
+        clean_role = role.strip().lower()
+        for existing in self._members.values():
+            if existing.get("restaurant_id") == restaurant_id and existing.get("user_email", "").lower() == clean_email:
+                existing["role"] = clean_role
+                existing["is_active"] = True
+                if display_name:
+                    existing["display_name"] = display_name.strip()
+                if user_id:
+                    existing["user_id"] = user_id.strip()
+                return existing
+
+        member_id = f"mem_{uuid.uuid4().hex[:10]}"
+        record = {
+            "id": member_id,
+            "user_id": (user_id or f"usr_{uuid.uuid4().hex[:8]}").strip(),
+            "user_email": clean_email,
+            "display_name": (display_name or clean_email.split("@")[0]).strip(),
+            "restaurant_id": restaurant_id,
+            "role": clean_role,
+            "is_active": True,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._members[member_id] = record
+        return record
+
+    def remove_member(self, member_id: str) -> bool:
+        if member_id in self._members:
+            del self._members[member_id]
+            return True
+        return False
+
+# Global singleton repository
+restaurant_repository = RestaurantRepository()
+========== AUTH ENDPOINTS ==========
+"""
+Authentication and Identity verification endpoints.
+Provides /api/v1/auth/verify, /api/v1/auth/me, and /api/v1/auth/tenants.
+"""
+
+from typing import Dict, Any, List
+from app.schemas.auth import (
+    UserContext,
+    TokenVerifyRequest,
+    TokenVerifyResponse,
+    TenantMembership,
+)
+from app.integrations.firebase_auth import verify_firebase_id_token
+from app.repositories.restaurant_repo import restaurant_repository
+from app.core.exceptions import UnauthorizedException
+
+
+def _resolve_memberships_dicts(user: UserContext) -> List[Dict[str, Any]]:
+    memberships: List[Dict[str, Any]] = []
+    seen_ids = set()
+    for rest_id, role in user.tenant_roles.items():
+        rest = restaurant_repository.get_by_id(rest_id)
+        rest_name = rest["name"] if rest else ("Annapurna Pure Veg (Demo)" if "annapurna" in rest_id else rest_id)
+        memberships.append({
+            "restaurant_id": rest_id,
+            "restaurant_name": rest_name,
+            "role": role,
+            "is_active": True,
+        })
+        seen_ids.add(rest_id)
+
+    for rest_id, role in restaurant_repository.get_tenant_roles_for_user(user.user_id).items():
+        if rest_id not in seen_ids:
+            rest = restaurant_repository.get_by_id(rest_id)
+            memberships.append({
+                "restaurant_id": rest_id,
+                "restaurant_name": rest["name"] if rest else rest_id,
+                "role": role,
+                "is_active": True,
+            })
+            seen_ids.add(rest_id)
+
+    if not memberships and ("owner" in user.roles or "admin" in user.roles):
+        memberships.append({
+            "restaurant_id": "rest_demo_annapurna",
+            "restaurant_name": "Annapurna Pure Veg (Demo)",
+            "role": "owner",
+            "is_active": True,
+        })
+    return memberships
+
+
+try:
+    from fastapi import APIRouter, Depends, Header
+    from app.middleware.auth import get_current_user
+
+    router = APIRouter(prefix="/auth", tags=["1. Authentication & Tenant Authorization"])
+
+    @router.post("/verify", response_model=TokenVerifyResponse)
+    async def verify_token_endpoint(payload: TokenVerifyRequest) -> TokenVerifyResponse:
+        """Verifies a Firebase ID token and returns tenant membership permissions."""
+        user = verify_firebase_id_token(payload.id_token)
+        memberships = [TenantMembership(**m) for m in _resolve_memberships_dicts(user)]
+
+        return TokenVerifyResponse(
+            success=True,
+            user=user,
+            accessible_tenants=memberships,
+        )
+
+    @router.get("/me", response_model=UserContext)
+    async def get_current_user_profile(user: UserContext = Depends(get_current_user)) -> UserContext:
+        """Returns the currently authenticated user context and roles."""
+        return user
+
+    @router.get("/tenants", response_model=List[TenantMembership])
+    async def get_user_tenants(user: UserContext = Depends(get_current_user)) -> List[TenantMembership]:
+        """Returns all restaurant tenants that this user has access to."""
+        return [TenantMembership(**m) for m in _resolve_memberships_dicts(user)]
+
+    @router.post("/waiter-login")
+    async def waiter_pin_login(payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Dedicated RBAC login endpoint for Waiter staff using Employee Code + PIN."""
+        from app.repositories.waiter_repo import waiter_repository
+        rest_id = str(payload.get("restaurant_id") or "rest_demo_annapurna")
+        code = str(payload.get("employee_code") or "").strip().upper()
+        pin = str(payload.get("pin_code") or "").strip()
+        waiter = waiter_repository.verify_waiter_pin(rest_id, code, pin)
+        if not waiter:
+            raise UnauthorizedException("Invalid waiter employee code or staff PIN.")
+        return {
+            "success": True,
+            "role": "waiter",
+            "waiter": waiter,
+            "user": {
+                "uid": waiter["id"],
+                "email": f"{code.lower()}@waiter.vswresto.local",
+                "email_verified": True,
+                "display_name": waiter["name"],
+                "is_super_admin": False,
+                "roles": ["waiter", "staff"],
+                "tenant_roles": {rest_id: "waiter"},
+            },
+        }
+
+except ImportError:
+    router = None  # type: ignore
+
+
+def handle_auth_dispatch(method: str, path: str, body: Dict[str, Any], headers: Dict[str, str]) -> tuple[int, Dict[str, Any]]:
+    """Standard library dispatcher for authentication routes."""
+    clean_path = path.rstrip("/")
+
+    if clean_path == "/api/v1/auth/waiter-login" and method == "POST":
+        from app.repositories.waiter_repo import waiter_repository
+        rest_id = str(body.get("restaurant_id") or "rest_demo_annapurna")
+        code = str(body.get("employee_code") or "").strip().upper()
+        pin = str(body.get("pin_code") or "").strip()
+        waiter = waiter_repository.verify_waiter_pin(rest_id, code, pin)
+        if not waiter:
+            return 401, {
+                "success": False,
+                "error": {"code": "INVALID_WAITER_CREDENTIALS", "message": "Invalid waiter employee code or staff PIN."},
+            }
+        return 200, {
+            "success": True,
+            "role": "waiter",
+            "waiter": waiter,
+            "user": {
+                "uid": waiter["id"],
+                "email": f"{code.lower()}@waiter.vswresto.local",
+                "email_verified": True,
+                "display_name": waiter["name"],
+                "is_super_admin": False,
+                "roles": ["waiter", "staff"],
+                "tenant_roles": {rest_id: "waiter"},
+            },
+        }
+
+    if clean_path == "/api/v1/auth/verify" and method == "POST":
+        id_token = body.get("id_token")
+        if not id_token:
+            return 400, {"success": False, "error": {"code": "MISSING_TOKEN", "message": "id_token is required."}}
+        try:
+            user = verify_firebase_id_token(id_token)
+            memberships = _resolve_memberships_dicts(user)
+            return 200, {
+                "success": True,
+                "user": user.model_dump() if hasattr(user, "model_dump") else user.dict(),
+                "accessible_tenants": memberships,
+            }
+        except UnauthorizedException as e:
+            return e.status_code, {"success": False, "error": e.to_dict()}
+
+    if clean_path == "/api/v1/auth/me" and method == "GET":
+        auth_header = headers.get("Authorization", headers.get("authorization", ""))
+        try:
+            user = verify_firebase_id_token(auth_header)
+            return 200, user.model_dump() if hasattr(user, "model_dump") else user.dict()
+        except UnauthorizedException as e:
+            return e.status_code, {"success": False, "error": e.to_dict()}
+
+    if clean_path == "/api/v1/auth/tenants" and method == "GET":
+        auth_header = headers.get("Authorization", headers.get("authorization", ""))
+        try:
+            user = verify_firebase_id_token(auth_header)
+            memberships = _resolve_memberships_dicts(user)
+            return 200, {"success": True, "data": memberships}
+        except UnauthorizedException as e:
+            return e.status_code, {"success": False, "error": e.to_dict()}
+
+    return 404, {"success": False, "error": {"code": "ENDPOINT_NOT_FOUND", "message": f"Auth route {path} not found."}}
+========== RESTAURANT ENDPOINTS ==========
+"""
+Restaurant and Branch API endpoints.
+Provides /api/v1/restaurants and /api/v1/branches.
+"""
+
+from typing import Dict, Any, List, Optional
+from app.schemas.restaurant import (
+    RestaurantCreate,
+    RestaurantUpdate,
+    RestaurantResponse,
+    RestaurantRegistrationResponse,
+    BranchCreate,
+    BranchResponse,
+)
+from app.services.restaurant_service import restaurant_service
+from app.integrations.firebase_auth import verify_firebase_id_token
+from app.core.exceptions import VSWBaseException, UnauthorizedException, ForbiddenException
+
+try:
+    from fastapi import APIRouter, Depends, Header, Path, Query
+    from app.middleware.auth import get_current_user, require_tenant_access
+    from app.schemas.auth import UserContext
+
+    router = APIRouter(prefix="/restaurants", tags=["2. Restaurant & Branch Management"])
+
+    @router.get("", response_model=List[RestaurantResponse])
+    async def list_restaurants(
+        user: UserContext = Depends(get_current_user),
+    ) -> List[RestaurantResponse]:
+        """Lists all restaurants accessible by the current authenticated user."""
+        data = restaurant_service.list_restaurants_for_user(
+            user_id=user.user_id,
+            is_super_admin=user.is_super_admin,
+        )
+        return [RestaurantResponse(**r) for r in data]
+
+    @router.post("/register", response_model=RestaurantRegistrationResponse, status_code=201)
+    async def register_restaurant(
+        payload: RestaurantCreate,
+        user: UserContext = Depends(get_current_user),
+    ) -> RestaurantRegistrationResponse:
+        """Full restaurant registration: provisions restaurant, main branch, owner role, starter tables, categories, and subscription."""
+        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+        result = restaurant_service.register_restaurant(
+            data=data,
+            owner_id=user.user_id,
+            owner_email=data.get("owner_email") or user.email,
+        )
+        return RestaurantRegistrationResponse(**result)
+
+    @router.post("", response_model=RestaurantResponse, status_code=201)
+    async def create_restaurant(
+        payload: RestaurantCreate,
+        user: UserContext = Depends(get_current_user),
+    ) -> RestaurantResponse:
+        """Registers a new restaurant organization and sets the caller as owner."""
+        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+        created = restaurant_service.create_restaurant(
+            data=data,
+            owner_id=user.user_id,
+            owner_email=data.get("owner_email") or user.email,
+        )
+        return RestaurantResponse(**created)
+
+    @router.get("/{restaurant_id}", response_model=RestaurantResponse)
+    async def get_restaurant(
+        restaurant_id: str = Path(...),
+        user: UserContext = Depends(get_current_user),
+    ) -> RestaurantResponse:
+        """Gets single restaurant details, enforcing tenant-level access."""
+        require_tenant_access(restaurant_id, user)
+        restaurant = restaurant_service.get_restaurant(restaurant_id)
+        return RestaurantResponse(**restaurant)
+
+    @router.put("/{restaurant_id}", response_model=RestaurantResponse)
+    async def update_restaurant(
+        restaurant_id: str = Path(...),
+        payload: RestaurantUpdate = ...,
+        user: UserContext = Depends(get_current_user),
+    ) -> RestaurantResponse:
+        """Updates restaurant metadata, UPI VPA, GST, or payment policy."""
+        require_tenant_access(restaurant_id, user, allowed_roles=["owner", "admin"])
+        updates = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else payload.dict(exclude_unset=True)
+        updated = restaurant_service.update_restaurant(restaurant_id, updates)
+        return RestaurantResponse(**updated)
+
+    @router.get("/{restaurant_id}/branches", response_model=List[BranchResponse])
+    async def list_branches(
+        restaurant_id: str = Path(...),
+        user: UserContext = Depends(get_current_user),
+    ) -> List[BranchResponse]:
+        """Lists branches for a given restaurant."""
+        require_tenant_access(restaurant_id, user)
+        branches = restaurant_service.list_branches(restaurant_id)
+        return [BranchResponse(**b) for b in branches]
+
+    @router.post("/{restaurant_id}/branches", response_model=BranchResponse, status_code=201)
+    async def create_branch(
+        restaurant_id: str = Path(...),
+        payload: BranchCreate = ...,
+        user: UserContext = Depends(get_current_user),
+    ) -> BranchResponse:
+        """Adds a new branch location for the restaurant."""
+        require_tenant_access(restaurant_id, user, allowed_roles=["owner", "admin", "manager"])
+        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+        branch = restaurant_service.create_branch(restaurant_id, data)
+        return BranchResponse(**branch)
+
+except ImportError:
+    router = None  # type: ignore
+
+
+def handle_restaurants_dispatch(
+    method: str,
+    path: str,
+    body: Dict[str, Any],
+    headers: Dict[str, str],
+    query_params: Optional[Dict[str, str]] = None,
+) -> tuple[int, Dict[str, Any]]:
+    """Standard library dispatcher for /api/v1/restaurants routes."""
+    clean_path = path.rstrip("/")
+    auth_header = headers.get("Authorization", headers.get("authorization", "mock-owner-token"))
+
+    try:
+        user = verify_firebase_id_token(auth_header)
+    except UnauthorizedException as e:
+        return e.status_code, {"success": False, "error": e.to_dict()}
+
+    try:
+        # GET /api/v1/restaurants
+        if clean_path == "/api/v1/restaurants" and method == "GET":
+            items = restaurant_service.list_restaurants_for_user(user.user_id, user.is_super_admin)
+            return 200, {"success": True, "data": items}
+
+        # POST /api/v1/restaurants/register
+        if clean_path == "/api/v1/restaurants/register" and method == "POST":
+            owner_email = body.get("owner_email") or user.email
+            result = restaurant_service.register_restaurant(body, user.user_id, owner_email)
+            return 201, {"success": True, "data": result}
+
+        # POST /api/v1/restaurants
+        if clean_path == "/api/v1/restaurants" and method == "POST":
+            owner_email = body.get("owner_email") or user.email
+            created = restaurant_service.create_restaurant(body, user.user_id, owner_email)
+            return 201, {"success": True, "data": created}
+
+        # Sub-routes: /api/v1/restaurants/{id} ...
+        parts = clean_path.split("/")
+        if len(parts) >= 5 and parts[3] == "restaurants":
+            rest_id = parts[4]
+
+            # GET /api/v1/restaurants/{id}/branches
+            if len(parts) == 6 and parts[5] == "branches" and method == "GET":
+                branches = restaurant_service.list_branches(rest_id)
+                return 200, {"success": True, "data": branches}
+
+            # POST /api/v1/restaurants/{id}/branches
+            if len(parts) == 6 and parts[5] == "branches" and method == "POST":
+                branch = restaurant_service.create_branch(rest_id, body)
+                return 201, {"success": True, "data": branch}
+
+            # GET /api/v1/restaurants/{id}
+            if len(parts) == 5 and method == "GET":
+                rest = restaurant_service.get_restaurant(rest_id)
+                return 200, {"success": True, "data": rest}
+
+            # PUT /api/v1/restaurants/{id}
+            if len(parts) == 5 and method in ("PUT", "PATCH"):
+                updated = restaurant_service.update_restaurant(rest_id, body)
+                return 200, {"success": True, "data": updated}
+
+    except VSWBaseException as e:
+        return e.status_code, {"success": False, "error": e.to_dict()}
+
+    return 404, {"success": False, "error": {"code": "ENDPOINT_NOT_FOUND", "message": f"Route {method} {path} not found."}}
+========== PAYMENT SERVICE ==========
+
+"""
+Payment service for VSW QR Restaurant OS.
+
+Supports:
+- Restaurant-owned UPI payment intents.
+- Verified payment-provider callbacks.
+- Counter collections.
+
+A UPI intent is not proof of payment.
+"""
+
+import uuid
+import urllib.parse
+from typing import Dict, Any, Optional
+
+from app.repositories.payment_repo import payment_repository
+from app.repositories.order_repo import order_repository
+from app.repositories.restaurant_repo import restaurant_repository
+
+from app.core.exceptions import (
+    ResourceNotFoundException,
+    ValidationException,
+)
+
+
+class PaymentService:
+
+    def __init__(
+        self,
+        payment_repo=payment_repository,
+        order_repo=order_repository,
+        rest_repo=restaurant_repository,
+    ):
+        self.payment_repo = payment_repo
+        self.order_repo = order_repo
+        self.rest_repo = rest_repo
+
+    def _get_order(self, order_id: str):
+        order = self.order_repo.get_by_id(order_id)
+
+        if not order:
+            raise ResourceNotFoundException("Order", order_id)
+
+        return order
+
+    def _get_restaurant(self, restaurant_id: str):
+        restaurant = self.rest_repo.get_by_id(restaurant_id)
+
+        if not restaurant:
+            raise ResourceNotFoundException(
+                "Restaurant", restaurant_id
+            )
+
+        return restaurant
+
+    def _validate_order(self, order, restaurant_id):
+        if order.get("restaurant_id") != restaurant_id:
+            raise ValidationException(
+                "Order does not belong to this restaurant."
+            )
+
+    def _validate_amount(self, order, amount_paise):
+        expected = int(order["total_paise"])
+
+        if int(amount_paise) != expected:
+            raise ValidationException(
+                "Payment amount does not match the order total."
+            )
+
+        if expected <= 0:
+            raise ValidationException("Invalid order amount.")
+
+        return expected
+
+    # -----------------------------------------------------
+    # RESTAURANT UPI PAYMENT INITIATION
+    # -----------------------------------------------------
+
+    def initiate_upi_payment(
+        self,
+        order_id: str,
+        restaurant_id: str,
+        amount_paise: int,
+        idempotency_key: str,
+        customer_phone: Optional[str] = None,
+    ) -> Dict[str, Any]:
+
+        if not idempotency_key:
+            raise ValidationException("Idempotency key is required.")
+
+        order = self._get_order(order_id)
+        self._validate_order(order, restaurant_id)
+
+        restaurant = self._get_restaurant(restaurant_id)
+
+        self._validate_amount(order, amount_paise)
+
+        if order.get("payment_status") in (
+            "phonepe_upi_paid",
+            "paid",
+            "counter_collected",
+        ):
+            raise ValidationException("Order is already paid.")
+
+        existing = self.payment_repo.get_by_idempotency_key(
+            idempotency_key
+        )
+
+        if existing:
+            if existing["order_id"] != order_id:
+                raise ValidationException(
+                    "Idempotency key belongs to another order."
+                )
+
+            return {
+                "success": True,
+                "order_id": order_id,
+                "payment_id": existing["id"],
+                "payment_status": existing["status"],
+                "amount_paise": existing["amount_paise"],
+                "message": "Existing payment request returned.",
+            }
+
+        # Restaurant-specific UPI ID. Never use a global default.
+        upi_vpa = (
+            restaurant.get("upi_vpa")
+            or restaurant.get("merchant_upi_id")
+            or restaurant.get("phonepe_upi_vpa")
+        )
+
+        if not upi_vpa:
+            raise ValidationException(
+                "Please configure this restaurant's UPI ID."
+            )
+
+        restaurant_name = restaurant.get("name")
+
+        if not restaurant_name:
+            raise ValidationException("Restaurant name is missing.")
+
+        transaction_id = f"VSW_{uuid.uuid4().hex[:16].upper()}"
+
+        params = {
+            "pa": upi_vpa,
+            "pn": restaurant_name,
+            "am": f"{amount_paise / 100:.2f}",
+            "cu": "INR",
+            "tn": f"Order {order.get('order_number', order_id)}",
+            "tr": transaction_id,
+        }
+
+        upi_intent = (
+            "upi://pay?" + urllib.parse.urlencode(params)
+        )
+
+        payment = self.payment_repo.record_payment(
+            order_id=order_id,
+            restaurant_id=restaurant_id,
+            amount_paise=amount_paise,
+            provider="upi_intent",
+            idempotency_key=idempotency_key,
+            status="PENDING",
+            provider_transaction_id=None,
+        )
+
+        return {
+            "success": True,
+            "order_id": order_id,
+            "payment_id": payment["id"],
+            "transaction_id": transaction_id,
+            "payment_status": "PENDING",
+            "payment_method": "upi",
+            "recipient_name": restaurant_name,
+            "recipient_upi_id": upi_vpa,
+            "upi_intent_string": upi_intent,
+            "payment_url": upi_intent,
+            "amount_paise": amount_paise,
+            "currency": "INR",
+            "message": "UPI request generated. Awaiting payment verification.",
+        }
+
+    # -----------------------------------------------------
+    # VERIFIED PAYMENT CALLBACK
+    # -----------------------------------------------------
+
+    def verify_provider_payment(
+        self,
+        order_id: str,
+        restaurant_id: str,
+        idempotency_key: str,
+        amount_paise: int,
+        provider_transaction_id: str,
+        provider: str,
+        verified: bool,
+        raw_gateway_payload: Optional[str] = None,
+    ) -> Dict[str, Any]:
+
+        """
+        Internal method called only after a trusted provider
+        webhook has passed signature and transaction verification.
+
+        Do not expose 'verified' as a client-controlled API field.
+        """
+
+        if not verified:
+            raise ValidationException(
+                "Payment verification failed."
+            )
+
+        if not provider_transaction_id:
+            raise ValidationException(
+                "Provider transaction ID is required."
+            )
+
+        order = self._get_order(order_id)
+        self._validate_order(order, restaurant_id)
+        self._validate_amount(order, amount_paise)
+
+        existing = self.payment_repo.get_by_idempotency_key(
+            idempotency_key
+        )
+
+        if not existing:
+            raise ValidationException(
+                "No pending payment request found."
+            )
+
+        if existing["order_id"] != order_id:
+            raise ValidationException(
+                "Payment does not belong to this order."
+            )
+
+        if int(existing["amount_paise"]) != int(amount_paise):
+            raise ValidationException(
+                "Verified amount does not match payment request."
+            )
+
+        if existing["status"] == "SUCCESS":
+            return {
+                "success": True,
+                "order_id": order_id,
+                "payment_status": "paid",
+                "message": "Payment was already verified.",
+            }
+
+        payment = self.payment_repo.update_payment_status(
+            idempotency_key=idempotency_key,
+            status="SUCCESS",
+            provider_transaction_id=provider_transaction_id,
+            raw_gateway_payload=raw_gateway_payload,
+        )
+
+        if not payment:
+            raise ValidationException(
+                "Could not update payment record."
+            )
+
+        self.order_repo.update_payment(
+            order_id=order_id,
+            payment_status="phonepe_upi_paid",
+            payment_method=provider,
+        )
+
+        return {
+            "success": True,
+            "order_id": order_id,
+            "payment_status": "phonepe_upi_paid",
+            "amount_paise": amount_paise,
+            "provider": provider,
+            "provider_transaction_id": provider_transaction_id,
+            "message": "Verified payment recorded.",
+        }
+
+    # -----------------------------------------------------
+    # COUNTER COLLECTION
+    # -----------------------------------------------------
+
+    def collect_counter_payment(
+        self,
+        order_id: str,
+        restaurant_id: str,
+        amount_paise: int,
+        payment_method: str = "counter_cash",
+        collected_by_staff_id: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> Dict[str, Any]:
+
+        if payment_method not in (
+            "counter_cash",
+            "counter_card",
+            "counter_upi",
+        ):
+            raise ValidationException(
+                "Unsupported counter payment method."
+            )
+
+        if not idempotency_key:
+            raise ValidationException(
+                "Counter payment idempotency key is required."
+            )
+
+        order = self._get_order(order_id)
+        self._validate_order(order, restaurant_id)
+        self._validate_amount(order, amount_paise)
+
+        existing = self.payment_repo.get_by_idempotency_key(
+            idempotency_key
+        )
+
+        if existing:
+            if existing["order_id"] != order_id:
+                raise ValidationException(
+                    "Idempotency key belongs to another order."
+                )
+
+            return {
+                "success": True,
+                "order_id": order_id,
+                "payment_status": existing["status"],
+                "message": "Counter payment already recorded.",
+            }
+
+        if order.get("payment_status") in (
+            "phonepe_upi_paid",
+            "paid",
+            "counter_collected",
+        ):
+            raise ValidationException("Order is already paid.")
+
+        self.payment_repo.record_payment(
+            order_id=order_id,
+            restaurant_id=restaurant_id,
+            amount_paise=amount_paise,
+            provider=payment_method,
+            idempotency_key=idempotency_key,
+            status="SUCCESS",
+        )
+
+        self.order_repo.update_payment(
+            order_id=order_id,
+            payment_status="counter_collected",
+            payment_method=payment_method,
+        )
+
+        return {
+            "success": True,
+            "order_id": order_id,
+            "payment_status": "counter_collected",
+            "amount_paise": amount_paise,
+            "provider": payment_method,
+            "collected_by_staff_id": collected_by_staff_id,
+            "message": "Counter payment recorded.",
+        }
+
+
+payment_service = PaymentService()
+========== PAYMENT ENDPOINTS ==========
+"""
+Payment Management API endpoints.
+Provides /api/v1/payments for PhonePe UPI initiation, webhook verification, and counter collection.
+"""
+
+from typing import Dict, Any, Optional
+from app.schemas.payment import (
+    PhonePeInitiateRequest,
+    PhonePeInitiateResponse,
+    CounterPaymentCollectRequest,
+    PaymentVerificationResponse,
+)
+from app.services.payment_service import payment_service
+from app.integrations.firebase_auth import verify_firebase_id_token
+from app.core.exceptions import VSWBaseException, UnauthorizedException
+
+try:
+    from fastapi import APIRouter, Depends, Header, Path, Query
+    from app.middleware.auth import get_current_user, require_tenant_access
+    from app.schemas.auth import UserContext
+
+    router = APIRouter(prefix="/payments", tags=["7. Payment Management & PhonePe UPI"])
+
+    @router.post("/phonepe/initiate", response_model=PhonePeInitiateResponse)
+    async def initiate_phonepe(
+        payload: PhonePeInitiateRequest,
+    ) -> PhonePeInitiateResponse:
+        """Initiates a PhonePe UPI payment session and generates standard UPI intent string."""
+        res = payment_service.initiate_phonepe_payment(
+            order_id=payload.order_id,
+            restaurant_id=payload.restaurant_id,
+            amount_paise=payload.amount_paise,
+            idempotency_key=payload.idempotency_key,
+            customer_phone=payload.customer_phone,
+        )
+        return PhonePeInitiateResponse(**res)
+
+    @router.post("/phonepe/verify", response_model=PaymentVerificationResponse)
+    async def verify_phonepe(
+        payload: Dict[str, Any],
+    ) -> PaymentVerificationResponse:
+        """
+        Idempotent payment verification hook called after PhonePe webhook / callback.
+        Verifies transaction and marks order paid.
+        """
+        res = payment_service.verify_phonepe_callback(
+            order_id=payload["order_id"],
+            idempotency_key=payload["idempotency_key"],
+            amount_paise=int(payload["amount_paise"]),
+            provider_transaction_id=payload.get("provider_transaction_id", "PHONEPE_UPI_VERIFIED"),
+            status=payload.get("status", "SUCCESS"),
+        )
+        return PaymentVerificationResponse(**res)
+
+    @router.post("/counter-collect", response_model=PaymentVerificationResponse)
+    async def collect_counter_payment(
+        payload: CounterPaymentCollectRequest,
+        user: UserContext = Depends(get_current_user),
+    ) -> PaymentVerificationResponse:
+        """Waiters or cashiers collect cash / counter UPI and mark order paid."""
+        require_tenant_access(
+            payload.restaurant_id,
+            user,
+            allowed_roles=["owner", "admin", "manager", "cashier", "waiter", "staff"],
+        )
+        res = payment_service.collect_counter_payment(
+            order_id=payload.order_id,
+            restaurant_id=payload.restaurant_id,
+            amount_paise=payload.amount_paise,
+            payment_method=payload.payment_method,
+            collected_by_staff_id=user.user_id,
+        )
+        return PaymentVerificationResponse(**res)
+
+except ImportError:
+    router = None  # type: ignore
+
+
+def handle_payments_dispatch(
+    method: str,
+    path: str,
+    body: Dict[str, Any],
+    headers: Dict[str, str],
+    query_params: Optional[Dict[str, str]] = None,
+) -> tuple[int, Dict[str, Any]]:
+    """Standard library dispatcher for /api/v1/payments routes."""
+    clean_path = path.rstrip("/")
+
+    try:
+        # POST /api/v1/payments/phonepe/initiate
+        if clean_path == "/api/v1/payments/phonepe/initiate" and method == "POST":
+            res = payment_service.initiate_phonepe_payment(
+                order_id=body["order_id"],
+                restaurant_id=body["restaurant_id"],
+                amount_paise=int(body["amount_paise"]),
+                idempotency_key=body["idempotency_key"],
+                customer_phone=body.get("customer_phone"),
+            )
+            return 200, {"success": True, "data": res}
+
+        # POST /api/v1/payments/phonepe/verify
+        if clean_path == "/api/v1/payments/phonepe/verify" and method == "POST":
+            res = payment_service.verify_phonepe_callback(
+                order_id=body["order_id"],
+                idempotency_key=body["idempotency_key"],
+                amount_paise=int(body["amount_paise"]),
+                provider_transaction_id=body.get("provider_transaction_id", "PHONEPE_UPI_VERIFIED"),
+                status=body.get("status", "SUCCESS"),
+            )
+            return 200, {"success": True, "data": res}
+
+        # POST /api/v1/payments/counter-collect
+        if clean_path == "/api/v1/payments/counter-collect" and method == "POST":
+            auth_header = headers.get("Authorization", headers.get("authorization", "mock-staff-token"))
+            user = verify_firebase_id_token(auth_header)
+            res = payment_service.collect_counter_payment(
+                order_id=body["order_id"],
+                restaurant_id=body["restaurant_id"],
+                amount_paise=int(body["amount_paise"]),
+                payment_method=body.get("payment_method", "counter_cash"),
+                collected_by_staff_id=user.user_id,
+            )
+            return 200, {"success": True, "data": res}
+
+    except VSWBaseException as e:
+        return e.status_code, {"success": False, "error": e.to_dict()}
+
+    return 404, {"success": False, "error": {"code": "ENDPOINT_NOT_FOUND", "message": f"Route {method} {path} not found."}}
+========== ORDER SERVICE ==========
+"""
+Business logic service for Order Creation, Status Transitions, and Arithmetic Verification.
+Enforces integer paise calculations and table validation.
+"""
+
+from typing import List, Dict, Any, Optional
+from app.repositories.order_repo import order_repository
+from app.repositories.table_repo import table_repository
+from app.repositories.restaurant_repo import restaurant_repository
+from app.core.exceptions import ResourceNotFoundException, ValidationException
+
+class OrderService:
+    """Manages order lifecycles with strict integer paise math."""
+
+    def __init__(
+        self,
+        order_repo=order_repository,
+        table_repo=table_repository,
+        rest_repo=restaurant_repository,
+    ):
+        self.order_repo = order_repo
+        self.table_repo = table_repo
+        self.rest_repo = rest_repo
+
+    def list_orders(
+        self,
+        restaurant_id: str,
+        status: Optional[str] = None,
+        payment_status: Optional[str] = None,
+        table_number: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        return self.order_repo.list_orders(
+            restaurant_id=restaurant_id,
+            status=status,
+            payment_status=payment_status,
+            table_number=table_number,
+        )
+
+    def get_order(self, order_id: str) -> Dict[str, Any]:
+        order = self.order_repo.get_by_id(order_id)
+        if not order:
+            raise ResourceNotFoundException("Order", order_id)
+        return order
+
+    def create_order(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        restaurant_id = payload["restaurant_id"]
+        table_id = payload["table_id"]
+        qr_token = payload.get("qr_token", "")
+        items = payload.get("items", [])
+
+        if not items:
+            raise ValidationException("Order must contain at least one menu item.")
+
+        # 1. Verify restaurant
+        restaurant = self.rest_repo.get_by_id(restaurant_id)
+        if not restaurant or not restaurant.get("is_active"):
+            raise ValidationException(f"Restaurant '{restaurant_id}' is inactive or not found.")
+
+        # 2. Verify table and QR token
+        table = self.table_repo.get_by_id(table_id)
+        if not table or not table.get("is_active"):
+            raise ValidationException(f"Table '{table_id}' is invalid or inactive.")
+
+        if qr_token and table.get("qr_token") != qr_token:
+            raise ValidationException("Invalid QR token provided for this table.")
+
+        # 3. Calculate integer paise arithmetic
+        subtotal_paise = 0
+        validated_items = []
+
+        for item in items:
+            price_paise = int(item["price_paise"])
+            qty = int(item["quantity"])
+            if qty <= 0:
+                raise ValidationException("Item quantity must be at least 1.")
+            if price_paise < 0:
+                raise ValidationException("Item price_paise cannot be negative.")
+
+            subtotal_paise += price_paise * qty
+            validated_items.append({
+                "menu_item_id": item["menu_item_id"],
+                "name": item["name"],
+                "price_paise": price_paise,
+                "quantity": qty,
+                "is_veg": bool(item.get("is_veg", True)),
+                "notes": item.get("notes"),
+            })
+
+        gst_percentage = float(restaurant.get("gst_percentage", 5.0))
+        gst_paise = int(round(subtotal_paise * (gst_percentage / 100.0)))
+        
+        coins_redeemed = int(payload.get("coins_to_redeem", 0))
+        # 1 coin = 1 Rupee = 100 paise
+        coin_discount_paise = coins_redeemed * 100
+        if coin_discount_paise > (subtotal_paise + gst_paise):
+            coin_discount_paise = subtotal_paise + gst_paise
+
+        total_paise = max(0, subtotal_paise + gst_paise - coin_discount_paise)
+
+        # Coins earned: 1 coin per 10000 paise (₹100) spent
+        coins_earned = total_paise // 10000
+
+        # Initial payment status based on policy
+        payment_policy = restaurant.get("payment_policy", "hybrid")
+        payment_method = payload.get("payment_method", "phonepe_upi")
+        payment_status = "counter_unpaid"
+
+        order_data = {
+            "restaurant_id": restaurant_id,
+            "branch_id": payload.get("branch_id") or table.get("branch_id"),
+            "table_id": table_id,
+            "table_number": table.get("table_number", payload.get("table_number", "1")),
+            "qr_token": table["qr_token"],
+            "customer_name": payload.get("customer_name"),
+            "customer_phone": payload.get("customer_phone"),
+            "customer_notes": payload.get("customer_notes"),
+            "item_count": sum(it["quantity"] for it in validated_items),
+            "subtotal_paise": subtotal_paise,
+            "gst_paise": gst_paise,
+            "total_paise": total_paise,
+            "coins_redeemed": coins_redeemed,
+            "coin_discount_paise": coin_discount_paise,
+            "coins_earned": coins_earned,
+            "currency": restaurant.get("currency", "INR"),
+            "status": "pending",
+            "payment_status": payment_status,
+            "payment_method": payment_method,
+        }
+
+        return self.order_repo.create(order_data, validated_items)
+
+    def update_order_status(
+        self,
+        order_id: str,
+        status: str,
+        cancellation_reason: Optional[str] = None,
+        assigned_waiter_name: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        valid_statuses = ("pending", "accepted", "preparing", "ready", "served", "cancelled", "completed")
+        if status not in valid_statuses:
+            raise ValidationException(f"Invalid status '{status}'. Allowed: {', '.join(valid_statuses)}")
+
+        updated = self.order_repo.update_status(
+            order_id=order_id,
+            status=status,
+            cancellation_reason=cancellation_reason,
+            assigned_waiter_name=assigned_waiter_name,
+        )
+        if not updated:
+            raise ResourceNotFoundException("Order", order_id)
+        return updated
+
+order_service = OrderService()
+========== ORDER SCHEMAS ==========
+"""
+Order management schemas for VSW Restaurant OS.
+Enforces integer paise arithmetic (1 INR = 100 paise) across subtotal, GST, and totals.
+"""
+
+from typing import List, Optional
+from datetime import datetime, timezone
+import dataclasses
+
+try:
+    from pydantic import BaseModel, Field
+
+    class OrderItemInput(BaseModel):
+        menu_item_id: str
+        name: str
+        price_paise: int = Field(..., ge=0)
+        quantity: int = Field(..., ge=1)
+        is_veg: bool = True
+        notes: Optional[str] = None
+
+    class OrderCreate(BaseModel):
+        restaurant_id: str
+        branch_id: Optional[str] = None
+        table_id: str
+        table_number: str
+        qr_token: str
+        customer_name: Optional[str] = None
+        customer_phone: Optional[str] = None
+        customer_notes: Optional[str] = None
+        items: List[OrderItemInput]
+        payment_method: Optional[str] = "phonepe_upi" # phonepe_upi, counter_cash, counter_card
+        coins_to_redeem: int = Field(default=0, ge=0)
+
+    class OrderItemResponse(BaseModel):
+        id: str
+        order_id: str
+        menu_item_id: str
+        name: str
+        price_paise: int
+        quantity: int
+        subtotal_paise: int
+        is_veg: bool
+        notes: Optional[str] = None
+
+    class OrderResponse(BaseModel):
+        id: str
+        order_number: str
+        restaurant_id: str
+        branch_id: Optional[str] = None
+        table_id: str
+        table_number: str
+        qr_token: str
+        customer_name: Optional[str] = None
+        customer_phone: Optional[str] = None
+        customer_notes: Optional[str] = None
+        item_count: int
+        subtotal_paise: int
+        gst_paise: int
+        total_paise: int
+        coins_redeemed: int = 0
+        coin_discount_paise: int = 0
+        coins_earned: int = 0
+        currency: str = "INR"
+        status: str # pending, accepted, preparing, ready, served, cancelled
+        payment_status: str # counter_unpaid, counter_collected, phonepe_upi_paid
+        payment_method: Optional[str] = None
+        assigned_waiter_name: Optional[str] = None
+        created_at: str
+        items: List[OrderItemResponse]
+
+    class OrderStatusUpdate(BaseModel):
+        status: str
+        cancellation_reason: Optional[str] = None
+        assigned_waiter_name: Optional[str] = None
+
+except ImportError:
+    @dataclasses.dataclass
+    class OrderItemInput:  # type: ignore
+        menu_item_id: str = ""
+        name: str = ""
+        price_paise: int = 0
+        quantity: int = 1
+        is_veg: bool = True
+        notes: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class OrderCreate:  # type: ignore
+        restaurant_id: str = ""
+        table_id: str = ""
+        table_number: str = ""
+        qr_token: str = ""
+        items: List[OrderItemInput] = dataclasses.field(default_factory=list)
+        branch_id: Optional[str] = None
+        customer_name: Optional[str] = None
+        customer_phone: Optional[str] = None
+        customer_notes: Optional[str] = None
+        payment_method: Optional[str] = "phonepe_upi"
+        coins_to_redeem: int = 0
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class OrderItemResponse:  # type: ignore
+        id: str = ""
+        order_id: str = ""
+        menu_item_id: str = ""
+        name: str = ""
+        price_paise: int = 0
+        quantity: int = 1
+        subtotal_paise: int = 0
+        is_veg: bool = True
+        notes: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class OrderResponse:  # type: ignore
+        id: str = ""
+        order_number: str = ""
+        restaurant_id: str = ""
+        table_id: str = ""
+        table_number: str = ""
+        qr_token: str = ""
+        item_count: int = 0
+        subtotal_paise: int = 0
+        gst_paise: int = 0
+        total_paise: int = 0
+        currency: str = "INR"
+        status: str = "pending"
+        payment_status: str = "counter_unpaid"
+        created_at: str = ""
+        items: List[OrderItemResponse] = dataclasses.field(default_factory=list)
+        branch_id: Optional[str] = None
+        customer_name: Optional[str] = None
+        customer_phone: Optional[str] = None
+        customer_notes: Optional[str] = None
+        coins_redeemed: int = 0
+        coin_discount_paise: int = 0
+        coins_earned: int = 0
+        payment_method: Optional[str] = None
+        assigned_waiter_name: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class OrderStatusUpdate:  # type: ignore
+        status: str = "accepted"
+        cancellation_reason: Optional[str] = None
+        assigned_waiter_name: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)
+========== RECIPE SERVICE ==========
+"""
+Recipe Builder, Food Costing & Automatic Stock Consumption Engine for VSW Inventory 360.
+Integrates with POS, QR Orders, and KDS to automatically deduct raw material stock.
+Features strict idempotency to prevent duplicate deductions and auditable cancellation reversal.
+"""
+
+from typing import List, Dict, Any, Optional
+import uuid
+from datetime import datetime, timezone
+from app.repositories.inventory_repo import inventory_repository
+from app.services.unit_conversion_service import unit_conversion_service
+from app.core.exceptions import ResourceNotFoundException, ValidationException
+
+class RecipeService:
+    """Manages dish Bill of Materials (BOM) and automatic stock consumption."""
+
+    def __init__(self, inv_repo=inventory_repository, unit_service=unit_conversion_service):
+        self.inv_repo = inv_repo
+        self.unit_service = unit_service
+        self._recipes: Dict[str, Dict[str, Any]] = {} # menu_item_id -> recipe
+        self._consumed_orders: Dict[str, List[Dict[str, Any]]] = {} # order_id -> list of deductions
+        self._seed_demo_recipes()
+
+    def _seed_demo_recipes(self):
+        demo_rest = "rest_demo_annapurna"
+        now = datetime.now(timezone.utc).isoformat()
+
+        # Recipe for Paneer Butter Masala (item_paneer_butter_masala or item_paneer_tikka)
+        # 150g Paneer (@ ₹320/kg = ₹48.00 = 4800 paise)
+        # 100g Tomato (@ ₹28/kg = ₹2.80 = 280 paise)
+        # 25g Butter (@ ₹460/kg = ₹11.50 = 1150 paise)
+        # 10g Garam Masala (@ ₹850/kg = ₹8.50 = 850 paise)
+        # Total Theoretical Cost = 4800 + 280 + 1150 + 850 = 7080 paise (₹70.80)
+        self._recipes["item_paneer_tikka"] = {
+            "id": "rec_paneer_tikka",
+            "restaurant_id": demo_rest,
+            "menu_item_id": "item_paneer_tikka",
+            "name": "Paneer Tikka Recipe & BOM",
+            "version": 1,
+            "yield_portions": 1.0,
+            "prep_loss_percent": 3.0,
+            "theoretical_cost_paise": 7080,
+            "is_active": True,
+            "created_at": now,
+            "ingredients": [
+                {
+                    "material_id": "inv_paneer",
+                    "material_name": "Fresh Malai Paneer",
+                    "quantity": 0.150, # 150 grams in kg
+                    "unit": "kg",
+                    "cost_paise": 4800,
+                },
+                {
+                    "material_id": "inv_tomato",
+                    "material_name": "Fresh Hybrid Tomatoes",
+                    "quantity": 0.100, # 100 grams in kg
+                    "unit": "kg",
+                    "cost_paise": 280,
+                },
+                {
+                    "material_id": "inv_butter",
+                    "material_name": "Yellow Table Butter",
+                    "quantity": 0.025, # 25 grams in kg
+                    "unit": "kg",
+                    "cost_paise": 1150,
+                },
+                {
+                    "material_id": "inv_garam_masala",
+                    "material_name": "Royal Garam Masala Blend",
+                    "quantity": 0.010, # 10 grams in kg
+                    "unit": "kg",
+                    "cost_paise": 850,
+                },
+            ],
+        }
+
+    def create_or_update_recipe(self, restaurant_id: str, menu_item_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        ingredients_raw = data.get("ingredients", [])
+        if not ingredients_raw:
+            raise ValidationException("Recipe must contain at least one ingredient.")
+
+        yield_portions = float(data.get("yield_portions", 1.0))
+        if yield_portions <= 0:
+            raise ValidationException("yield_portions must be greater than zero.")
+
+        prep_loss = float(data.get("prep_loss_percent", 0.0))
+        saved_ingredients = []
+        total_cost_paise = 0
+
+        for ing in ingredients_raw:
+            m_id = ing.get("material_id")
+            mat = self.inv_repo.get_by_id(m_id)
+            if not mat:
+                raise ResourceNotFoundException("Raw Material", m_id)
+
+            qty = float(ing.get("quantity", 0.0))
+            if qty <= 0:
+                raise ValidationException(f"Quantity for {mat['name']} must be greater than zero.")
+
+            unit = ing.get("unit", mat["consumption_unit"])
+            # Convert quantity to base unit to calculate accurate cost
+            qty_in_base = self.unit_service.convert_quantity(qty, unit, mat["base_unit"])
+            cost_per_base = mat["avg_purchase_cost_paise"]
+            ing_cost_paise = int(round(qty_in_base * cost_per_base))
+            total_cost_paise += ing_cost_paise
+
+            saved_ingredients.append({
+                "material_id": m_id,
+                "material_name": mat["name"],
+                "quantity": qty,
+                "quantity_in_base": qty_in_base,
+                "unit": unit,
+                "base_unit": mat["base_unit"],
+                "cost_paise": ing_cost_paise,
+            })
+
+        # Apply preparation loss factor if any
+        if prep_loss > 0 and prep_loss < 100:
+            loss_multiplier = 1.0 / (1.0 - (prep_loss / 100.0))
+            portion_cost_paise = int(round((total_cost_paise * loss_multiplier) / yield_portions))
+        else:
+            portion_cost_paise = int(round(total_cost_paise / yield_portions))
+
+        recipe_id = f"rec_{menu_item_id}"
+        record = {
+            "id": recipe_id,
+            "restaurant_id": restaurant_id,
+            "menu_item_id": menu_item_id,
+            "name": data.get("name") or f"Recipe for {menu_item_id}",
+            "version": int(data.get("version", 1)),
+            "yield_portions": yield_portions,
+            "prep_loss_percent": prep_loss,
+            "theoretical_cost_paise": portion_cost_paise,
+            "is_active": bool(data.get("is_active", True)),
+            "ingredients": saved_ingredients,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+        self._recipes[menu_item_id] = record
+        return record
+
+    def get_recipe(self, menu_item_id: str) -> Optional[Dict[str, Any]]:
+        return self._recipes.get(menu_item_id)
+
+    def list_recipes(self, restaurant_id: str) -> List[Dict[str, Any]]:
+        return [r for r in self._recipes.values() if r.get("restaurant_id") == restaurant_id]
+
+    # Automatic Stock Consumption on Order placement / fulfillment
+    def consume_stock_for_order(
+        self,
+        order_id: str,
+        restaurant_id: str,
+        order_items: List[Dict[str, Any]],
+        order_number: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Deducts raw material stock based on ordered dish recipes.
+        Idempotent: will NEVER deduct twice for the same order_id.
+        """
+        if order_id in self._consumed_orders:
+            # Already deducted; return existing audit trail
+            return {
+                "success": True,
+                "order_id": order_id,
+                "already_consumed": True,
+                "deductions": self._consumed_orders[order_id],
+            }
+
+        deductions = []
+        now = datetime.now(timezone.utc).isoformat()
+        ord_num = order_number or order_id
+
+        for it in order_items:
+            menu_item_id = it.get("menu_item_id")
+            order_qty = int(it.get("quantity", 1))
+            recipe = self._recipes.get(menu_item_id)
+
+            if not recipe or not recipe.get("is_active"):
+                # No BOM defined for this dish; skip
+                continue
+
+            for ing in recipe.get("ingredients", []):
+                m_id = ing["material_id"]
+                qty_per_portion = ing.get("quantity_in_base", ing["quantity"])
+                total_to_deduct = float(qty_per_portion) * order_qty
+
+                # Deduct from inventory repository
+                updated_mat = self.inv_repo.adjust_stock(
+                    item_id=m_id,
+                    adjustment_type="STOCK_OUT",
+                    quantity=total_to_deduct,
+                    reason=f"Recipe consumption for Order #{ord_num} ({it.get('name', menu_item_id)} x{order_qty})",
+                    unit=ing.get("base_unit", "kg"),
+                )
+
+                deductions.append({
+                    "material_id": m_id,
+                    "material_name": ing["material_name"],
+                    "quantity_deducted": total_to_deduct,
+                    "unit": ing.get("base_unit", "kg"),
+                    "stock_remaining": updated_mat["current_stock"],
+                    "dish_name": it.get("name"),
+                    "dish_quantity": order_qty,
+                    "deducted_at": now,
+                })
+
+        self._consumed_orders[order_id] = deductions
+        return {
+            "success": True,
+            "order_id": order_id,
+            "already_consumed": False,
+            "deductions": deductions,
+        }
+
+    # Order Cancellation & Stock Reversal
+    def reverse_stock_consumption(self, order_id: str, reason: str = "Order Cancelled") -> Dict[str, Any]:
+        """
+        Reverses stock consumption if an order was cancelled before food was served/prepared.
+        """
+        deductions = self._consumed_orders.get(order_id)
+        if not deductions:
+            return {"success": False, "message": f"No consumption record found for order '{order_id}'."}
+
+        reversals = []
+        for d in deductions:
+            m_id = d["material_id"]
+            qty = d["quantity_deducted"]
+            updated = self.inv_repo.adjust_stock(
+                item_id=m_id,
+                adjustment_type="STOCK_IN",
+                quantity=qty,
+                reason=f"Reversal for Order #{order_id}: {reason}",
+                unit=d["unit"],
+            )
+            reversals.append({
+                "material_id": m_id,
+                "material_name": d["material_name"],
+                "quantity_restored": qty,
+                "unit": d["unit"],
+                "stock_after": updated["current_stock"],
+            })
+
+        # Remove from active consumed set to prevent double reversal
+        del self._consumed_orders[order_id]
+
+        return {
+            "success": True,
+            "order_id": order_id,
+            "reversals": reversals,
+            "reason": reason,
+        }
+
+recipe_service = RecipeService()
+========== WAITER SCHEMAS ==========
+"""
+Waiter and Floor Service Schemas for VSW Restaurant OS.
+"""
+
+from typing import Optional, List
+import dataclasses
+
+try:
+    from pydantic import BaseModel, Field
+
+    class WaiterBase(BaseModel):
+        name: str = Field(..., min_length=2, max_length=128)
+        phone: str = Field(..., max_length=20)
+        employee_code: str = Field(..., max_length=32)
+        assigned_sections: Optional[List[str]] = Field(default_factory=list)
+        is_active: bool = True
+
+    class WaiterCreate(WaiterBase):
+        restaurant_id: str
+
+    class WaiterUpdate(BaseModel):
+        name: Optional[str] = None
+        phone: Optional[str] = None
+        employee_code: Optional[str] = None
+        assigned_sections: Optional[List[str]] = None
+        is_active: Optional[bool] = None
+
+    class WaiterResponse(WaiterBase):
+        id: str
+        restaurant_id: str
+        total_orders_served: int = 0
+        created_at: str
+
+    class WaiterAssignOrderRequest(BaseModel):
+        order_id: str
+        waiter_id: str
+
+    class ServiceCallRequest(BaseModel):
+        restaurant_id: str
+        table_number: str
+        service_type: str = Field("waiter", description="'waiter', 'water', or 'bill'")
+        notes: Optional[str] = None
+
+    class ServiceCallResponse(BaseModel):
+        call_id: str
+        restaurant_id: str
+        table_number: str
+        service_type: str
+        status: str = "pending"
+        created_at: str
+
+except ImportError:
+    @dataclasses.dataclass
+    class WaiterBase:  # type: ignore
+        name: str = ""
+        phone: str = ""
+        employee_code: str = ""
+        assigned_sections: Optional[List[str]] = None
+        is_active: bool = True
+
+    @dataclasses.dataclass
+    class WaiterCreate(WaiterBase):  # type: ignore
+        restaurant_id: str = ""
+
+    @dataclasses.dataclass
+    class WaiterUpdate:  # type: ignore
+        name: Optional[str] = None
+        phone: Optional[str] = None
+        employee_code: Optional[str] = None
+        assigned_sections: Optional[List[str]] = None
+        is_active: Optional[bool] = None
+
+    @dataclasses.dataclass
+    class WaiterResponse(WaiterBase):  # type: ignore
+        id: str = ""
+        restaurant_id: str = ""
+        total_orders_served: int = 0
+        created_at: str = ""
+
+    @dataclasses.dataclass
+    class WaiterAssignOrderRequest:  # type: ignore
+        order_id: str = ""
+        waiter_id: str = ""
+
+    @dataclasses.dataclass
+    class ServiceCallRequest:  # type: ignore
+        restaurant_id: str = ""
+        table_number: str = ""
+        service_type: str = "waiter"
+        notes: Optional[str] = None
+
+    @dataclasses.dataclass
+    class ServiceCallResponse:  # type: ignore
+        call_id: str = ""
+        restaurant_id: str = ""
+        table_number: str = ""
+        service_type: str = "waiter"
+        status: str = "pending"
+        created_at: str = ""
+========== WAITER ENDPOINTS ==========
+"""
+Waiter Management & Floor Service Routing Endpoints for VSW Restaurant OS.
+"""
+
+from typing import List, Dict, Any, Optional
+from app.services.waiter_service import waiter_service
+from app.core.exceptions import VSWBaseException
+
+try:
+    from fastapi import APIRouter, Depends, Query, Path, status
+    from app.schemas.waiter import (
+        WaiterCreate,
+        WaiterUpdate,
+        WaiterResponse,
+        WaiterAssignOrderRequest,
+        ServiceCallRequest,
+        ServiceCallResponse,
+    )
+    from app.middleware.auth import get_current_user, require_tenant_access
+    from app.schemas.auth import UserContext
+
+    router = APIRouter(prefix="/waiters", tags=["Waiters & Floor Service"])
+
+    @router.get("", response_model=List[WaiterResponse])
+    async def list_waiters(
+        restaurant_id: str = Query("rest_demo_annapurna"),
+        active_only: bool = Query(True),
+        user: UserContext = Depends(get_current_user),
+    ) -> List[WaiterResponse]:
+        """Lists active waiters for the restaurant with served order counts."""
+        require_tenant_access(restaurant_id, user, allowed_roles=["owner", "admin", "manager", "cashier", "waiter"])
+        results = waiter_service.list_waiters(restaurant_id, active_only)
+        return [WaiterResponse(**w) for w in results]
+
+    @router.post("", response_model=WaiterResponse, status_code=status.HTTP_201_CREATED)
+    async def create_waiter(
+        payload: WaiterCreate = ...,
+        user: UserContext = Depends(get_current_user),
+    ) -> WaiterResponse:
+        """Registers a new floor waiter with employee code and assigned sections."""
+        require_tenant_access(payload.restaurant_id, user, allowed_roles=["owner", "admin", "manager"])
+        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+        created = waiter_service.create_waiter(payload.restaurant_id, data)
+        return WaiterResponse(**created)
+
+    @router.put("/{waiter_id}", response_model=WaiterResponse)
+    async def update_waiter(
+        waiter_id: str = Path(...),
+        payload: WaiterUpdate = ...,
+        user: UserContext = Depends(get_current_user),
+    ) -> WaiterResponse:
+        """Updates waiter contact info or floor section assignments."""
+        updates = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else payload.dict(exclude_unset=True)
+        updated = waiter_service.update_waiter(waiter_id, updates)
+        return WaiterResponse(**updated)
+
+    @router.delete("/{waiter_id}")
+    async def delete_waiter(
+        waiter_id: str = Path(...),
+        user: UserContext = Depends(get_current_user),
+    ) -> Dict[str, Any]:
+        """Removes a waiter from the floor staff registry."""
+        waiter_service.delete_waiter(waiter_id)
+        return {"success": True, "message": f"Waiter '{waiter_id}' removed."}
+
+    @router.post("/assign-order")
+    async def assign_waiter_to_order(
+        payload: WaiterAssignOrderRequest = ...,
+        user: UserContext = Depends(get_current_user),
+    ) -> Dict[str, Any]:
+        """Assigns a floor waiter to an active order ticket."""
+        return waiter_service.assign_to_order(
+            restaurant_id=user.restaurant_id or "rest_demo_annapurna",
+            order_id=payload.order_id,
+            waiter_id=payload.waiter_id,
+        )
+
+    @router.post("/mark-served")
+    async def mark_order_served(
+        payload: WaiterAssignOrderRequest = ...,
+        user: UserContext = Depends(get_current_user),
+    ) -> Dict[str, Any]:
+        """Marks an order ticket as served by the waiter and increments their metric."""
+        return waiter_service.mark_order_served(payload.order_id, payload.waiter_id)
+
+    @router.post("/service-call", response_model=ServiceCallResponse)
+    async def call_waiter_from_table(
+        payload: ServiceCallRequest = ...,
+    ) -> ServiceCallResponse:
+        """Customer buzzer from table QR menu to request service or water."""
+        record = waiter_service.call_waiter_from_table(
+            restaurant_id=payload.restaurant_id,
+            table_number=payload.table_number,
+            service_type=payload.service_type,
+            notes=payload.notes,
+        )
+        return ServiceCallResponse(**record)
+
+    @router.get("/service-calls")
+    async def list_service_calls(
+        restaurant_id: str = Query("rest_demo_annapurna"),
+        pending_only: bool = Query(True),
+        user: UserContext = Depends(get_current_user),
+    ) -> Dict[str, Any]:
+        """Lists active buzzer requests for restaurant floor staff."""
+        calls = waiter_service.list_service_calls(restaurant_id, pending_only)
+        return {"success": True, "data": calls}
+
+    @router.patch("/service-calls/{call_id}/resolve")
+    async def resolve_service_call(
+        call_id: str = Path(...),
+        user: UserContext = Depends(get_current_user),
+    ) -> Dict[str, Any]:
+        """Resolves an acknowledged table service request."""
+        resolved = waiter_service.resolve_service_call(call_id)
+        return {"success": True, "data": resolved}
+
+except ImportError:
+    router = None  # type: ignore
+
+
+def handle_waiters_dispatch(
+    method: str,
+    path: str,
+    body: Dict[str, Any],
+    headers: Dict[str, str],
+    query_params: Optional[Dict[str, str]] = None,
+) -> tuple[int, Dict[str, Any]]:
+    """Standard library dispatcher for /api/v1/waiters routes."""
+    clean_path = path.rstrip("/")
+    query_params = query_params or {}
+    rest_id = query_params.get("restaurant_id", "rest_demo_annapurna")
+
+    try:
+        # GET /api/v1/waiters
+        if clean_path == "/api/v1/waiters" and method == "GET":
+            active_only = query_params.get("active_only", "").lower() not in ("false", "0")
+            waiters = waiter_service.list_waiters(rest_id, active_only)
+            return 200, {"success": True, "data": waiters}
+
+        # POST /api/v1/waiters
+        if clean_path == "/api/v1/waiters" and method == "POST":
+            created = waiter_service.create_waiter(body.get("restaurant_id", rest_id), body)
+            return 201, {"success": True, "data": created}
+
+        # POST /api/v1/waiters/assign-order
+        if clean_path == "/api/v1/waiters/assign-order" and method == "POST":
+            res = waiter_service.assign_to_order(
+                restaurant_id=body.get("restaurant_id", rest_id),
+                order_id=body.get("order_id", ""),
+                waiter_id=body.get("waiter_id", ""),
+            )
+            return 200, {"success": True, "data": res}
+
+        # POST /api/v1/waiters/mark-served
+        if clean_path == "/api/v1/waiters/mark-served" and method == "POST":
+            res = waiter_service.mark_order_served(
+                order_id=body.get("order_id", ""),
+                waiter_id=body.get("waiter_id"),
+            )
+            return 200, {"success": True, "data": res}
+
+        # POST /api/v1/waiters/service-call
+        if clean_path == "/api/v1/waiters/service-call" and method == "POST":
+            call = waiter_service.call_waiter_from_table(
+                restaurant_id=body.get("restaurant_id", rest_id),
+                table_number=body.get("table_number", "1"),
+                service_type=body.get("service_type", "waiter"),
+                notes=body.get("notes"),
+            )
+            return 201, {"success": True, "data": call}
+
+        # GET /api/v1/waiters/service-calls
+        if clean_path == "/api/v1/waiters/service-calls" and method == "GET":
+            pending_only = query_params.get("pending_only", "").lower() not in ("false", "0")
+            calls = waiter_service.list_service_calls(rest_id, pending_only)
+            return 200, {"success": True, "data": calls}
+
+        # PATCH /api/v1/waiters/service-calls/{call_id}/resolve
+        if "/service-calls/" in clean_path and clean_path.endswith("/resolve") and method in ("PATCH", "PUT", "POST"):
+            parts = clean_path.split("/")
+            call_id = parts[parts.index("service-calls") + 1]
+            resolved = waiter_service.resolve_service_call(call_id)
+            return 200, {"success": True, "data": resolved}
+
+        # PUT /api/v1/waiters/{id}
+        if clean_path.startswith("/api/v1/waiters/") and method in ("PUT", "PATCH"):
+            waiter_id = clean_path.split("/")[-1]
+            updated = waiter_service.update_waiter(waiter_id, body)
+            return 200, {"success": True, "data": updated}
+
+        # DELETE /api/v1/waiters/{id}
+        if clean_path.startswith("/api/v1/waiters/") and method == "DELETE":
+            waiter_id = clean_path.split("/")[-1]
+            waiter_service.delete_waiter(waiter_id)
+            return 200, {"success": True, "message": f"Waiter '{waiter_id}' removed."}
+
+    except VSWBaseException as e:
+        return e.status_code, {"success": False, "error": e.to_dict()}
+
+    return 404, {"success": False, "error": {"code": "ENDPOINT_NOT_FOUND", "message": f"Route {method} {path} not found."}}
+========== KITCHEN ENDPOINTS ==========
+"""
+Kitchen Display System (KDS) API endpoints.
+Provides /api/v1/kitchen/tickets and /api/v1/kitchen/bulk-prep for kitchen staff and head chefs.
+"""
+
+from typing import Dict, Any, List, Optional
+from app.schemas.pos_kitchen import KDSQueueResponse, BulkPrepItem
+from app.schemas.order import OrderResponse
+from app.services.kitchen_service import kitchen_service
+from app.integrations.firebase_auth import verify_firebase_id_token
+from app.core.exceptions import VSWBaseException, UnauthorizedException
+
+try:
+    from fastapi import APIRouter, Depends, Header, Path, Query
+    from app.middleware.auth import get_current_user, require_tenant_access
+    from app.schemas.auth import UserContext
+
+    router = APIRouter(prefix="/kitchen", tags=["9. Kitchen Display System (KDS)"])
+
+    @router.get("/tickets", response_model=List[OrderResponse])
+    async def get_kitchen_tickets(
+        restaurant_id: str = Query(...),
+        user: UserContext = Depends(get_current_user),
+    ) -> List[OrderResponse]:
+        """Returns all live tickets currently requiring preparation in the kitchen."""
+        require_tenant_access(restaurant_id, user)
+        tickets = kitchen_service.get_kitchen_tickets(restaurant_id)
+        return [OrderResponse(**t) for t in tickets]
+
+    @router.get("/bulk-prep", response_model=KDSQueueResponse)
+    async def get_bulk_prep(
+        restaurant_id: str = Query(...),
+        user: UserContext = Depends(get_current_user),
+    ) -> KDSQueueResponse:
+        """Returns aggregated dish prep queue for chefs to cook in bulk."""
+        require_tenant_access(restaurant_id, user)
+        res = kitchen_service.get_bulk_prep_queue(restaurant_id)
+        return KDSQueueResponse(
+            active_ticket_count=res["active_ticket_count"],
+            bulk_items=[BulkPrepItem(**it) for it in res["bulk_items"]],
+        )
+
+except ImportError:
+    router = None  # type: ignore
+
+
+def handle_kitchen_dispatch(
+    method: str,
+    path: str,
+    body: Dict[str, Any],
+    headers: Dict[str, str],
+    query_params: Optional[Dict[str, str]] = None,
+) -> tuple[int, Dict[str, Any]]:
+    """Standard library dispatcher for /api/v1/kitchen routes."""
+    clean_path = path.rstrip("/")
+    query_params = query_params or {}
+    rest_id = query_params.get("restaurant_id", "rest_demo_annapurna")
+
+    auth_header = headers.get("Authorization", headers.get("authorization", "mock-staff-token"))
+    try:
+        user = verify_firebase_id_token(auth_header)
+    except UnauthorizedException as e:
+        return e.status_code, {"success": False, "error": e.to_dict()}
+
+    try:
+        # GET /api/v1/kitchen/tickets
+        if clean_path == "/api/v1/kitchen/tickets" and method == "GET":
+            tickets = kitchen_service.get_kitchen_tickets(rest_id)
+            return 200, {"success": True, "data": tickets}
+
+        # GET /api/v1/kitchen/bulk-prep
+        if clean_path == "/api/v1/kitchen/bulk-prep" and method == "GET":
+            res = kitchen_service.get_bulk_prep_queue(rest_id)
+            return 200, {"success": True, "data": res}
+
+    except VSWBaseException as e:
+        return e.status_code, {"success": False, "error": e.to_dict()}
+
+    return 404, {"success": False, "error": {"code": "ENDPOINT_NOT_FOUND", "message": f"Route {method} {path} not found."}}
+========== MIDDLEWARE ==========
+"""
+Authentication and Multi-Tenant Authorization Middleware.
+Enforces tenant isolation, RBAC role verification, and bearer token validation.
+"""
+
+from typing import Optional, List, Callable
+from app.core.exceptions import (
+    UnauthorizedException,
+    TenantMismatchException,
+    ForbiddenException,
+)
+from app.schemas.auth import UserContext
+from app.integrations.firebase_auth import verify_firebase_id_token
+
+try:
+    from fastapi import Request, Header, Depends, Security
+    from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+    security_bearer = HTTPBearer(auto_error=False)
+
+    async def get_current_user(
+        credentials: Optional[HTTPAuthorizationCredentials] = Security(security_bearer),
+        authorization: Optional[str] = Header(None),
+    ) -> UserContext:
+        """FastAPI dependency to extract and verify the Firebase user context."""
+        raw_token = None
+        if credentials and credentials.credentials:
+            raw_token = credentials.credentials
+        elif authorization:
+            raw_token = authorization
+
+        if not raw_token:
+            raise UnauthorizedException("Authorization bearer token is required.")
+
+        return verify_firebase_id_token(raw_token)
+
+except ImportError:
+    def get_current_user(*args, **kwargs):  # type: ignore
+        pass
+
+
+def require_roles(allowed_roles: List[str]) -> Callable[[UserContext], UserContext]:
+    """Dependency factory enforcing user has at least one of the specified roles or super-admin."""
+    def role_checker(user: UserContext) -> UserContext:
+        if user.is_super_admin:
+            return user
+        user_roles = set(user.roles)
+        if not user_roles.intersection(set(allowed_roles)):
+            raise ForbiddenException(
+                f"Action requires one of roles: {', '.join(allowed_roles)}. User has: {', '.join(user.roles)}"
+            )
+        return user
+    return role_checker
+
+
+def require_tenant_access(
+    restaurant_id: str,
+    user: UserContext,
+    allowed_roles: Optional[List[str]] = None,
+) -> None:
+    """
+    Enforces tenant isolation: verifies that the authenticated user owns or belongs
+    to the specified restaurant_id. Super admins bypass tenant restriction.
+    """
+    if user.is_super_admin:
+        return
+
+    tenant_role = user.tenant_roles.get(restaurant_id)
+    if not tenant_role:
+        try:
+            from app.repositories.restaurant_repo import restaurant_repository
+            tenant_role = restaurant_repository.get_user_role(user.user_id, restaurant_id)
+        except Exception:
+            tenant_role = None
+
+    if not tenant_role:
+        raise TenantMismatchException(
+            f"User '{user.email}' is not authorized to access restaurant tenant '{restaurant_id}'."
+        )
+
+    if allowed_roles and tenant_role not in allowed_roles:
+        raise ForbiddenException(
+            f"Role '{tenant_role}' is not permitted to perform this operation on tenant '{restaurant_id}'."
+        )
+========== MAIN APPLICATION ==========
+"""
+VSW Restaurant OS — FastAPI Application Entrypoint
+Provides enterprise REST API routing, CORS handling, unified exception formatting,
+and zero-dependency standalone execution fallback.
+"""
+
+import sys
+import os
+import json
+import time
+from typing import Any, Dict
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+
+# Ensure root paths resolve cleanly
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+
+from app.core.config import settings
+from app.core.exceptions import VSWBaseException
+from app.api.v1.endpoints.health import get_health_status
+from app.api.v1.router import dispatch_v1_route
+
+# ==============================================================================
+# 1. FastAPI Application Definition (Production Mode)
+# ==============================================================================
+try:
+    from fastapi import FastAPI, Request, status
+    from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.responses import JSONResponse
+    from app.api.v1.router import api_v1_router
+
+    app = FastAPI(
+        title=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        description="Multi-tenant restaurant management SaaS with integer paise arithmetic and PhonePe UPI integration.",
+        docs_url="/docs",
+        redoc_url="/redoc",
+    )
+
+    # Configure CORS
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.ALLOWED_ORIGINS or ["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # Exception Handlers
+    @app.exception_handler(VSWBaseException)
+    async def vsw_exception_handler(request: Request, exc: VSWBaseException):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "success": False,
+                "error": exc.to_dict(),
+            },
+        )
+
+    # Mount API v1 router
+    app.include_router(api_v1_router)
+
+    # Global /health route alias
+    @app.get("/health", tags=["Health & Diagnostics"])
+    async def global_health():
+        return get_health_status()
+
+except ImportError:
+    app = None  # type: ignore
+
+
+# ==============================================================================
+# 2. Standalone Zero-Dependency Runner (Local / Development Fallback)
+# ==============================================================================
+class StandaloneHTTPHandler(BaseHTTPRequestHandler):
+    """
+    Standard library HTTP handler implementing API v1 routing,
+    CORS preflight, and backward compatibility.
+    """
+
+    def _set_cors_headers(self, status_code: int = 200, content_type: str = "application/json"):
+        self.send_response(status_code)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-Tenant-Id")
+        self.send_header("Content-Type", content_type)
+        self.end_headers()
+
+    def _extract_headers(self) -> Dict[str, str]:
+        return {k: v for k, v in self.headers.items()}
+
+    def _extract_query_params(self, parsed_url) -> Dict[str, str]:
+        raw_params = parse_qs(parsed_url.query)
+        return {k: v[0] for k, v in raw_params.items()}
+
+    def _read_json_body(self) -> Dict[str, Any]:
+        content_length = int(self.headers.get("Content-Length", 0))
+        if content_length > 0:
+            try:
+                return json.loads(self.rfile.read(content_length).decode("utf-8"))
+            except Exception:
+                return {}
+        return {}
+
+    def do_OPTIONS(self):
+        self._set_cors_headers(204)
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/")
+        query_params = self._extract_query_params(parsed)
+        headers = self._extract_headers()
+
+        # Health endpoint
+        if path in ("/health", "/api/v1/health", ""):
+            payload = get_health_status()
+            self._set_cors_headers(200)
+            self.wfile.write(json.dumps(payload, indent=2).encode("utf-8"))
+            return
+
+        # Delegate to API v1 dispatcher
+        status_code, response_data = dispatch_v1_route("GET", path, {}, headers, query_params)
+        self._set_cors_headers(status_code)
+        self.wfile.write(json.dumps(response_data, indent=2).encode("utf-8"))
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/")
+        query_params = self._extract_query_params(parsed)
+        headers = self._extract_headers()
+        body = self._read_json_body()
+
+        status_code, response_data = dispatch_v1_route("POST", path, body, headers, query_params)
+        self._set_cors_headers(status_code)
+        self.wfile.write(json.dumps(response_data, indent=2).encode("utf-8"))
+
+    def do_PUT(self):
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/")
+        query_params = self._extract_query_params(parsed)
+        headers = self._extract_headers()
+        body = self._read_json_body()
+
+        status_code, response_data = dispatch_v1_route("PUT", path, body, headers, query_params)
+        self._set_cors_headers(status_code)
+        self.wfile.write(json.dumps(response_data, indent=2).encode("utf-8"))
+
+    def do_PATCH(self):
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/")
+        query_params = self._extract_query_params(parsed)
+        headers = self._extract_headers()
+        body = self._read_json_body()
+
+        status_code, response_data = dispatch_v1_route("PATCH", path, body, headers, query_params)
+        self._set_cors_headers(status_code)
+        self.wfile.write(json.dumps(response_data, indent=2).encode("utf-8"))
+
+    def do_DELETE(self):
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/")
+        query_params = self._extract_query_params(parsed)
+        headers = self._extract_headers()
+
+        status_code, response_data = dispatch_v1_route("DELETE", path, {}, headers, query_params)
+        self._set_cors_headers(status_code)
+        self.wfile.write(json.dumps(response_data, indent=2).encode("utf-8"))
+
+    def log_message(self, format: str, *args: Any):
+        # Concise logging output
+        sys.stdout.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {args[0]} {args[1]} {args[2]}\n")
+        sys.stdout.flush()
+
+
+def run_standalone_server(port: int = 8080):
+    """Starts the HTTP server with port-rebinding resilience."""
+    HTTPServer.allow_reuse_address = True
+    server = None
+    target_port = port
+
+    for p in [target_port, 8081, 8082, 8888, 8889, 0]:
+        try:
+            server = HTTPServer(("0.0.0.0", p), StandaloneHTTPHandler)
+            actual_port = server.server_port
+            break
+        except OSError:
+            continue
+
+    if not server:
+        raise RuntimeError("Failed to bind HTTP server to any available port.")
+
+    port_file = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../backend/.port"))
+    try:
+        os.makedirs(os.path.dirname(port_file), exist_ok=True)
+        with open(port_file, "w") as f:
+            f.write(str(actual_port))
+    except Exception as e:
+        print(f"Could not write port file: {e}")
+
+    print(f"============================================================")
+    print(f"🚀 VSW Restaurant OS Backend running on http://0.0.0.0:{actual_port}")
+    print(f"   API v1 Base:   http://0.0.0.0:{actual_port}/api/v1")
+    print(f"   Health Check:  http://0.0.0.0:{actual_port}/api/v1/health")
+    print(f"============================================================")
+
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down server...")
+        server.server_close()
+
+
+if __name__ == "__main__":
+    port_to_use = int(os.environ.get("PORT", settings.PORT))
+    run_standalone_server(port_to_use)
+========== API ROUTER ==========
+"""
+Version 1 API router for VSW Restaurant OS.
+Mounts all 17 domain services under the /api/v1 namespace.
+Includes unified FastAPI router and zero-dependency standard library dispatcher.
+"""
+
+from typing import Any, Callable, Dict, Tuple, Optional
+from app.api.v1.endpoints.health import get_health_status
+from app.api.v1.endpoints.auth import handle_auth_dispatch
+from app.api.v1.endpoints.restaurants import handle_restaurants_dispatch
+from app.api.v1.endpoints.tables import handle_tables_dispatch
+from app.api.v1.endpoints.menu import handle_menu_dispatch
+from app.api.v1.endpoints.orders import handle_orders_dispatch
+from app.api.v1.endpoints.payments import handle_payments_dispatch
+from app.api.v1.endpoints.kitchen import handle_kitchen_dispatch
+from app.api.v1.endpoints.pos import handle_pos_dispatch
+from app.api.v1.endpoints.rewards import handle_rewards_dispatch
+from app.api.v1.endpoints.inventory import handle_inventory_dispatch
+from app.api.v1.endpoints.admin import handle_admin_dispatch
+from app.api.v1.endpoints.subscriptions import handle_subscriptions_dispatch
+from app.api.v1.endpoints.reports import handle_reports_dispatch
+from app.api.v1.endpoints.waiters import handle_waiters_dispatch
+from app.api.v1.endpoints.customers import handle_customers_dispatch
+from app.api.v1.endpoints.crm import handle_crm_dispatch
+from app.api.v1.endpoints.branches import handle_branches_dispatch
+from app.core.config import settings
+
+try:
+    from fastapi import APIRouter
+    from app.api.v1.endpoints.auth import router as auth_router
+    from app.api.v1.endpoints.restaurants import router as restaurants_router
+    from app.api.v1.endpoints.tables import router as tables_router
+    from app.api.v1.endpoints.menu import router as menu_router
+    from app.api.v1.endpoints.orders import router as orders_router
+    from app.api.v1.endpoints.payments import router as payments_router
+    from app.api.v1.endpoints.kitchen import router as kitchen_router
+    from app.api.v1.endpoints.pos import router as pos_router
+    from app.api.v1.endpoints.rewards import router as rewards_router
+    from app.api.v1.endpoints.inventory import router as inventory_router
+    from app.api.v1.endpoints.admin import router as admin_router
+    from app.api.v1.endpoints.subscriptions import router as subscriptions_router
+    from app.api.v1.endpoints.reports import router as reports_router
+    from app.api.v1.endpoints.waiters import router as waiters_router
+    from app.api.v1.endpoints.customers import router as customers_router
+    from app.api.v1.endpoints.crm import router as crm_router
+    from app.api.v1.endpoints.branches import router as branches_router
+
+    api_v1_router = APIRouter(prefix=settings.API_V1_PREFIX)
+
+    @api_v1_router.get("/health", tags=["Health & Diagnostics"])
+    async def api_health() -> Dict[str, Any]:
+        """Health check and service status diagnostic endpoint."""
+        return get_health_status()
+
+    # Mount domain service routers
+    if auth_router:
+        api_v1_router.include_router(auth_router)
+    if restaurants_router:
+        api_v1_router.include_router(restaurants_router)
+    if tables_router:
+        api_v1_router.include_router(tables_router)
+    if menu_router:
+        api_v1_router.include_router(menu_router)
+    if orders_router:
+        api_v1_router.include_router(orders_router)
+    if payments_router:
+        api_v1_router.include_router(payments_router)
+    if kitchen_router:
+        api_v1_router.include_router(kitchen_router)
+    if pos_router:
+        api_v1_router.include_router(pos_router)
+    if rewards_router:
+        api_v1_router.include_router(rewards_router)
+    if inventory_router:
+        api_v1_router.include_router(inventory_router)
+    if admin_router:
+        api_v1_router.include_router(admin_router)
+    if subscriptions_router:
+        api_v1_router.include_router(subscriptions_router)
+    if reports_router:
+        api_v1_router.include_router(reports_router)
+    if waiters_router:
+        api_v1_router.include_router(waiters_router)
+    if customers_router:
+        api_v1_router.include_router(customers_router)
+    if crm_router:
+        api_v1_router.include_router(crm_router)
+    if branches_router:
+        api_v1_router.include_router(branches_router)
+
+except ImportError:
+    api_v1_router = None  # type: ignore
+
+
+def dispatch_v1_route(
+    method: str,
+    path: str,
+    body: Dict[str, Any],
+    headers: Optional[Dict[str, str]] = None,
+    query_params: Optional[Dict[str, str]] = None,
+) -> Tuple[int, Dict[str, Any]]:
+    """
+    Standard library route dispatcher for /api/v1 endpoints.
+    Provides immediate zero-dependency API execution.
+    """
+    clean_path = path.rstrip("/")
+    headers = headers or {}
+    query_params = query_params or {}
+
+    # 1. Health check
+    if clean_path in ("/api/v1/health", "/health") and method == "GET":
+        return 200, get_health_status()
+
+    # 2. Authentication: /api/v1/auth/*
+    if clean_path.startswith("/api/v1/auth"):
+        return handle_auth_dispatch(method, clean_path, body, headers)
+
+    # 3. Tables & QR: /api/v1/tables/*
+    if clean_path.startswith("/api/v1/tables"):
+        return handle_tables_dispatch(method, clean_path, body, headers, query_params)
+
+    # 4. Restaurants & Branches: /api/v1/restaurants/*
+    if clean_path.startswith("/api/v1/restaurants"):
+        return handle_restaurants_dispatch(method, clean_path, body, headers, query_params)
+
+    # 5. Menu & Categories: /api/v1/menu/*
+    if clean_path.startswith("/api/v1/menu"):
+        return handle_menu_dispatch(method, clean_path, body, headers, query_params)
+
+    # 6. Orders: /api/v1/orders/*
+    if clean_path.startswith("/api/v1/orders"):
+        return handle_orders_dispatch(method, clean_path, body, headers, query_params)
+
+    # 7. Payments: /api/v1/payments/*
+    if clean_path.startswith("/api/v1/payments"):
+        return handle_payments_dispatch(method, clean_path, body, headers, query_params)
+
+    # 8. Kitchen Display System: /api/v1/kitchen/*
+    if clean_path.startswith("/api/v1/kitchen"):
+        return handle_kitchen_dispatch(method, clean_path, body, headers, query_params)
+
+    # 9. POS & Billing: /api/v1/pos/*
+    if clean_path.startswith("/api/v1/pos"):
+        return handle_pos_dispatch(method, clean_path, body, headers, query_params)
+
+    # 10. Rewards: /api/v1/rewards/*
+    if clean_path.startswith("/api/v1/rewards"):
+        return handle_rewards_dispatch(method, clean_path, body, headers, query_params)
+
+    # 11. Inventory: /api/v1/inventory/*
+    if clean_path.startswith("/api/v1/inventory"):
+        return handle_inventory_dispatch(method, clean_path, body, headers, query_params)
+
+    # 12. SaaS Super-Admin: /api/v1/admin/*
+    if clean_path.startswith("/api/v1/admin"):
+        return handle_admin_dispatch(method, clean_path, body, headers, query_params)
+
+    # 13. Subscriptions: /api/v1/subscriptions/*
+    if clean_path.startswith("/api/v1/subscriptions"):
+        return handle_subscriptions_dispatch(method, clean_path, body, headers, query_params)
+
+    # 14. Reports & Analytics: /api/v1/reports/*
+    if clean_path.startswith("/api/v1/reports"):
+        return handle_reports_dispatch(method, clean_path, body, headers, query_params)
+
+    # 15. Waiters & Floor Service: /api/v1/waiters/*
+    if clean_path.startswith("/api/v1/waiters"):
+        return handle_waiters_dispatch(method, clean_path, body, headers, query_params)
+
+    # 16. Customers & Dining History: /api/v1/customers/*
+    if clean_path.startswith("/api/v1/customers"):
+        return handle_customers_dispatch(method, clean_path, body, headers, query_params)
+
+    # 17. CRM Promo Discounts: /api/v1/crm/*
+    if clean_path.startswith("/api/v1/crm"):
+        return handle_crm_dispatch(method, clean_path, body, headers, query_params)
+
+    # 18. Multi-Unit Branches: /api/v1/branches/*
+    if clean_path.startswith("/api/v1/branches"):
+        return handle_branches_dispatch(method, clean_path, body, headers, query_params)
+
+    # Route not matched
+    return 404, {
+        "success": False,
+        "error": {
+            "code": "ENDPOINT_NOT_FOUND",
+            "message": f"Route '{method} {path}' is not implemented on API v1.",
+        },
+    }
+
+========== RELEVANT TESTS ==========
+"""
+Stage 1 — Secure Foundation Verification Suite.
+Covers Alembic migrations, strict production settings, Firebase verification hardening,
+PostgreSQL/SQLAlchemy session lifecycle, tenant/branch isolation, RBAC, and rate limiting.
+"""
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+from sqlalchemy import create_engine, inspect
+
+BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if BACKEND_ROOT not in sys.path:
+    sys.path.insert(0, BACKEND_ROOT)
+
+from app.core.config import Settings, settings
+from app.core.exceptions import UnauthorizedException
+from app.core.security import limiter
+from app.database.session import SessionLocal
+from app.integrations.firebase_auth import MOCK_TOKENS, verify_firebase_id_token
+from app.main import app
+from app.models.auth import AuditLog, User, UserSession
+from app.models.restaurant import Restaurant, RestaurantMember, RestaurantSetting
+
+
+class TestStage1SecureFoundation(unittest.TestCase):
+    """End-to-end verification tests for Stage 1 security, persistence, and multi-tenancy."""
+
+    def setUp(self) -> None:
+        self.client = TestClient(app)
+        try:
+            limiter._storage.reset()
+        except Exception:
+            pass
+
+    def test_alembic_upgrade_downgrade_cycle(self):
+        """Verify 001 -> 002 -> base -> head Alembic migrations execute cleanly via CLI with full schema parity."""
+        fd, migration_db_path = tempfile.mkstemp(prefix="vsw_alembic_check_", suffix=".db")
+        os.close(fd)
+        alembic_bin = os.path.join(os.path.dirname(sys.executable), "alembic")
+        alembic_ini = os.path.join(BACKEND_ROOT, "alembic.ini")
+        db_url = f"sqlite:///{migration_db_path}"
+        sub_env = {
+            **os.environ,
+            "ENVIRONMENT": "test",
+            "ALLOW_MOCK_AUTH": "true",
+            "TEST_DATABASE_URL": db_url,
+             "DATABASE_URL": db_url,
+        }
+        try:
+            res_up = subprocess.run(
+                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+                cwd=BACKEND_ROOT,
+                env=sub_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_up.returncode, 0, f"alembic upgrade head failed: {res_up.stderr}\n{res_up.stdout}")
+
+            check_engine = create_engine(db_url)
+            tables_after_upgrade = set(inspect(check_engine).get_table_names())
+            for required_tbl in {
+                "users",
+                "user_sessions",
+                "roles",
+                "permissions",
+                "role_permissions",
+                "restaurant_settings",
+                "platform_settings",
+                "audit_logs",
+                "restaurants",
+                "branches",
+                "restaurant_members",
+                "orders",
+                "payment_records",
+            }:
+                self.assertIn(required_tbl, tables_after_upgrade)
+
+            res_down = subprocess.run(
+                [alembic_bin, "-c", alembic_ini, "downgrade", "base"],
+                cwd=BACKEND_ROOT,
+                env=sub_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_down.returncode, 0, f"alembic downgrade base failed: {res_down.stderr}\n{res_down.stdout}")
+
+            tables_after_downgrade = set(inspect(check_engine).get_table_names())
+            self.assertNotIn("users", tables_after_downgrade)
+            self.assertNotIn("restaurants", tables_after_downgrade)
+
+            res_reup = subprocess.run(
+                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+                cwd=BACKEND_ROOT,
+                env=sub_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_reup.returncode, 0, f"alembic re-upgrade head failed: {res_reup.stderr}\n{res_reup.stdout}")
+
+            tables_reupgraded = set(inspect(check_engine).get_table_names())
+            self.assertIn("users", tables_reupgraded)
+            self.assertIn("audit_logs", tables_reupgraded)
+            check_engine.dispose()
+        finally:
+            if os.path.exists(migration_db_path):
+                os.remove(migration_db_path)
+
+    def test_production_config_validation_rejects_insecure_defaults(self):
+        """Production/staging settings must fail fast on weak secrets, wildcard CORS, mock auth, or SQLite."""
+        valid_prod_kwargs = {
+            "ENVIRONMENT": "production",
+            "DEBUG": False,
+            "ALLOWED_ORIGINS": ["https://pos.vswrestaurantos.com"],
+            "DATABASE_URL": "postgresql+psycopg2://vsw_user:strongpass@localhost:5432/vsw_restaurant_os",
+            "JWT_SECRET_KEY": "A" * 40,
+            "QR_TOKEN_SALT": "B" * 24,
+            "ALLOW_MOCK_AUTH": False,
+        }
+        prod_cfg = Settings(**valid_prod_kwargs)
+        self.assertEqual(prod_cfg.ENVIRONMENT, "production")
+
+        with self.assertRaises(ValidationError):
+            Settings(**{**valid_prod_kwargs, "ALLOWED_ORIGINS": "*"})
+
+        with self.assertRaises(ValidationError):
+            Settings(**{**valid_prod_kwargs, "ALLOW_MOCK_AUTH": True})
+
+        with self.assertRaises(ValidationError):
+            Settings(**{**valid_prod_kwargs, "DEBUG": True})
+
+        with self.assertRaises(ValidationError):
+            Settings(**{**valid_prod_kwargs, "DATABASE_URL": "sqlite:///local.db"})
+
+        with self.assertRaises(ValidationError):
+            Settings(**{**valid_prod_kwargs, "JWT_SECRET_KEY": "vsw-super-secret-jwt-key"})
+
+        with self.assertRaises(ValidationError):
+            Settings(**{**valid_prod_kwargs, "QR_TOKEN_SALT": "vsw-table-qr-salt"})
+
+    def test_mock_tokens_and_unsigned_jwts_rejected_outside_test(self):
+        """Verify mock-* tokens and unsigned JWTs raise UnauthorizedException outside test mode."""
+        orig_env = settings.ENVIRONMENT
+        orig_mock = settings.ALLOW_MOCK_AUTH
+        settings.ENVIRONMENT = "production"
+        settings.ALLOW_MOCK_AUTH = False
+        try:
+            for token in ("mock-owner-token", "mock-admin-token", "mock-staff-token"):
+                with self.assertRaises(UnauthorizedException):
+                    verify_firebase_id_token(token)
+
+            unsigned_jwt = "eyJhbGciOiJub25lIn0.eyJ1aWQiOiJmYWtlIiwiZW1haWwiOiJ2MXN1d2FnYXJhajFAZ21haWwuY29tIn0."
+            with self.assertRaises(UnauthorizedException):
+                verify_firebase_id_token(unsigned_jwt)
+        finally:
+            settings.ENVIRONMENT = orig_env
+            settings.ALLOW_MOCK_AUTH = orig_mock
+
+    def test_auth_verify_session_persistence_and_logout_revocation(self):
+        """Verify /auth/verify persists DB user+session+audit and /auth/logout revokes the token."""
+        temp_token = "mock-session-revocation-check"
+        MOCK_TOKENS[temp_token] = {
+            "uid": "usr_session_check_01",
+            "email": "session.check@vsw.in",
+            "email_verified": True,
+            "name": "Session Check User",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            verify_res = self.client.post("/api/v1/auth/verify", json={"id_token": temp_token})
+            self.assertEqual(verify_res.status_code, 200)
+            body = verify_res.json()
+            self.assertTrue(body["success"])
+            session_id = body["session_id"]
+            self.assertIsNotNone(session_id)
+
+            db = SessionLocal()
+            try:
+                user_row = db.query(User).filter(User.firebase_uid == "usr_session_check_01").first()
+                self.assertIsNotNone(user_row)
+                sess_row = db.query(UserSession).filter(UserSession.id == session_id).first()
+                self.assertIsNotNone(sess_row)
+                self.assertTrue(sess_row.is_active)
+                login_audit = (
+                    db.query(AuditLog)
+                    .filter(AuditLog.actor_uid == "usr_session_check_01", AuditLog.action == "auth.login")
+                    .first()
+                )
+                self.assertIsNotNone(login_audit)
+            finally:
+                db.close()
+
+            me_res = self.client.get(
+                "/api/v1/auth/me", headers={"Authorization": f"Bearer {temp_token}"}
+            )
+            self.assertEqual(me_res.status_code, 200)
+
+            logout_res = self.client.post(
+                "/api/v1/auth/logout",
+                json={"session_id": session_id},
+                headers={"Authorization": f"Bearer {temp_token}"},
+            )
+            self.assertEqual(logout_res.status_code, 200)
+            self.assertTrue(logout_res.json()["success"])
+
+            revoked_me = self.client.get(
+                "/api/v1/auth/me", headers={"Authorization": f"Bearer {temp_token}"}
+            )
+            self.assertEqual(revoked_me.status_code, 401)
+        finally:
+            MOCK_TOKENS.pop(temp_token, None)
+
+    def test_fresh_user_has_zero_demo_restaurants(self):
+        """Fresh authenticated user must see an empty restaurant list, never demo fallback data."""
+        fresh_token = "mock-fresh-empty-user"
+        MOCK_TOKENS[fresh_token] = {
+            "uid": "usr_brand_new_01",
+            "email": "brand.new@kitchen.in",
+            "email_verified": True,
+            "name": "Brand New Owner",
+            "roles": ["user"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            r1 = self.client.get(
+                "/api/v1/restaurants", headers={"Authorization": f"Bearer {fresh_token}"}
+            )
+            self.assertEqual(r1.status_code, 200)
+            self.assertEqual(r1.json(), [])
+
+            r2 = self.client.get(
+                "/api/v1/auth/tenants", headers={"Authorization": f"Bearer {fresh_token}"}
+            )
+            self.assertEqual(r2.status_code, 200)
+            self.assertEqual(r2.json(), [])
+        finally:
+            MOCK_TOKENS.pop(fresh_token, None)
+
+    def test_onboarding_persistence_tenant_branch_and_rbac_isolation(self):
+        """
+        Verify onboarding persists in SQLAlchemy across sessions, cross-tenant API calls return 403,
+        branch-scoped managers cannot access sibling branches, and admin endpoints reject non-super-admins.
+        """
+        owner_a_token = "mock-owner-tenant-a"
+        manager_b_token = "mock-branch-manager-a"
+        MOCK_TOKENS[owner_a_token] = {
+            "uid": "usr_owner_alpha",
+            "email": "alpha@spicegarden.in",
+            "email_verified": True,
+            "name": "Alpha Owner",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            reg_payload = {
+                "id": "rest_alpha_isolation",
+                "name": "Alpha Spice Garden",
+                "owner_name": "Alpha Owner",
+                "owner_email": "alpha@spicegarden.in",
+                "phone": "9880011223",
+                "address": "14 Residency Road",
+                "city": "Bengaluru",
+                "state": "Karnataka",
+                "pin_code": "560025",
+                "gst_percentage": 5.0,
+                "payment_policy": "hybrid",
+                "plan_id": "starter",
+                "table_count": 3,
+            }
+            reg_res = self.client.post(
+                "/api/v1/restaurants/register",
+                json=reg_payload,
+                headers={"Authorization": f"Bearer {owner_a_token}"},
+            )
+            self.assertEqual(reg_res.status_code, 201)
+            reg_body = reg_res.json()
+            main_branch_id = reg_body["main_branch"]["id"] if "main_branch" in reg_body else reg_body["data"]["main_branch"]["id"]
+
+            # Verify direct SQLAlchemy persistence in fresh session
+            db = SessionLocal()
+            try:
+                rest_row = db.query(Restaurant).filter(Restaurant.id == "rest_alpha_isolation").first()
+                self.assertIsNotNone(rest_row)
+                self.assertEqual(rest_row.owner_id, "usr_owner_alpha")
+                self.assertIsNotNone(
+                    db.query(RestaurantSetting)
+                    .filter(RestaurantSetting.restaurant_id == "rest_alpha_isolation")
+                    .first()
+                )
+            finally:
+                db.close()
+
+            # Cross-tenant isolation checks against rest_demo_annapurna
+            for path in (
+                "/api/v1/restaurants/rest_demo_annapurna",
+                "/api/v1/orders?restaurant_id=rest_demo_annapurna",
+                "/api/v1/inventory/items?restaurant_id=rest_demo_annapurna",
+                "/api/v1/customers?restaurant_id=rest_demo_annapurna",
+                "/api/v1/waiters?restaurant_id=rest_demo_annapurna",
+            ):
+                resp = self.client.get(path, headers={"Authorization": f"Bearer {owner_a_token}"})
+                self.assertEqual(resp.status_code, 403, f"Expected 403 for {path}, got {resp.status_code}")
+
+            # Non-super-admin blocked from admin endpoints (403); unauthenticated gets 401
+            self.assertEqual(self.client.get("/api/v1/admin/stats").status_code, 401)
+            self.assertEqual(
+                self.client.get(
+                    "/api/v1/admin/stats", headers={"Authorization": f"Bearer {owner_a_token}"}
+                ).status_code,
+                403,
+            )
+            self.assertEqual(
+                self.client.get(
+                    "/api/v1/admin/audit-logs", headers={"Authorization": f"Bearer {owner_a_token}"}
+                ).status_code,
+                403,
+            )
+
+            # Create second branch and verify branch-scoped manager isolation
+            b2_res = self.client.post(
+                "/api/v1/branches",
+                json={
+                    "restaurant_id": "rest_alpha_isolation",
+                    "name": "Alpha Jayanagar",
+                    "branch_code": "ALP-JAY-02",
+                    "phone": "9880011224",
+                    "address": "4th Block Jayanagar",
+                },
+                headers={"Authorization": f"Bearer {owner_a_token}"},
+            )
+            self.assertEqual(b2_res.status_code, 201)
+            branch_2_id = b2_res.json()["id"]
+
+            db = SessionLocal()
+            try:
+                db.add(
+                    RestaurantMember(
+                        id="mem_alpha_branch1_mgr",
+                        user_id="usr_alpha_mgr_b1",
+                        user_email="mgr.b1@spicegarden.in",
+                        display_name="Branch 1 Manager",
+                        restaurant_id="rest_alpha_isolation",
+                        branch_id=main_branch_id,
+                        role="manager",
+                        is_active=True,
+                    )
+                )
+                db.commit()
+            finally:
+                db.close()
+
+            MOCK_TOKENS[manager_b_token] = {
+                "uid": "usr_alpha_mgr_b1",
+                "email": "mgr.b1@spicegarden.in",
+                "email_verified": True,
+                "name": "Branch 1 Manager",
+                "roles": ["manager"],
+                "tenant_roles": {"rest_alpha_isolation": "manager"},
+                "branch_scopes": {"rest_alpha_isolation": main_branch_id},
+                "is_super_admin": False,
+            }
+
+            allowed_b1 = self.client.get(
+                f"/api/v1/branches/{main_branch_id}",
+                headers={"Authorization": f"Bearer {manager_b_token}"},
+            )
+            self.assertEqual(allowed_b1.status_code, 200)
+
+            blocked_b2 = self.client.get(
+                f"/api/v1/branches/{branch_2_id}",
+                headers={"Authorization": f"Bearer {manager_b_token}"},
+            )
+            self.assertEqual(blocked_b2.status_code, 403)
+        finally:
+            MOCK_TOKENS.pop(owner_a_token, None)
+            MOCK_TOKENS.pop(manager_b_token, None)
+
+    def test_rate_limiting_and_request_id_header(self):
+        """Verify X-Request-Id header and 429 RATE_LIMIT_EXCEEDED enforcement on /auth/verify."""
+        res = self.client.get("/health")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("x-request-id", {k.lower(): v for k, v in res.headers.items()})
+
+        try:
+            limiter._storage.reset()
+            hit_429 = False
+            for _ in range(25):
+                resp = self.client.post("/api/v1/auth/verify", json={"id_token": ""})
+                if resp.status_code == 429:
+                    hit_429 = True
+                    self.assertEqual(resp.json()["error"]["code"], "RATE_LIMIT_EXCEEDED")
+                    break
+            self.assertTrue(hit_429, "Expected 429 RATE_LIMIT_EXCEEDED after exceeding AUTH_RATE_LIMIT")
+        finally:
+            try:
+                limiter._storage.reset()
+            except Exception:
+                pass
+
+
+if __name__ == "__main__":
+    unittest.main()
+"""
+Stage 2 — Core Restaurant Operations Verification Suite.
+Covers Alembic 003 migration cycle, PostgreSQL/SQLAlchemy persistence for restaurants,
+branches, categories, menu items, QR tables, QR rotation, server-authoritative customer
+ordering (integer paise math, sold-out 86 rejection, cross-tenant table/item rejection),
+public token-scoped order tracking, and multi-tenant isolation on Stage 2 CRUD endpoints.
+"""
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, inspect
+
+BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if BACKEND_ROOT not in sys.path:
+    sys.path.insert(0, BACKEND_ROOT)
+
+from app.core.security import limiter
+from app.database.session import SessionLocal
+from app.integrations.firebase_auth import MOCK_TOKENS
+from app.main import app
+from app.models.menu import MenuCategory, MenuItem
+from app.models.order import Order, OrderItem
+from app.models.restaurant import Restaurant
+from app.models.table import RestaurantTable
+
+
+class TestStage2OrderingAndMenu(unittest.TestCase):
+    """End-to-end verification tests for Stage 2 operations."""
+
+    def setUp(self) -> None:
+        self.client = TestClient(app)
+        try:
+            limiter._storage.reset()
+        except Exception:
+            pass
+
+    def test_alembic_003_migration_columns_and_indexes(self):
+        """Verify 001 -> 002 -> 003 -> base -> head Alembic cycle creates Stage 2 columns & indexes."""
+        fd, migration_db_path = tempfile.mkstemp(prefix="vsw_alembic_stage2_", suffix=".db")
+        os.close(fd)
+        alembic_bin = os.path.join(os.path.dirname(sys.executable), "alembic")
+        alembic_ini = os.path.join(BACKEND_ROOT, "alembic.ini")
+        db_url = f"sqlite:///{migration_db_path}"
+        sub_env = {
+            **os.environ,
+            "ENVIRONMENT": "test",
+            "ALLOW_MOCK_AUTH": "true",
+            "TEST_DATABASE_URL": db_url,
+            "DATABASE_URL": db_url,
+        }
+        try:
+            res_up = subprocess.run(
+                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+                cwd=BACKEND_ROOT,
+                env=sub_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_up.returncode, 0, f"alembic upgrade head failed: {res_up.stderr}\n{res_up.stdout}")
+
+            eng = create_engine(db_url)
+            insp = inspect(eng)
+
+            menu_cols = {c["name"] for c in insp.get_columns("menu_items")}
+            self.assertIn("is_low_stock", menu_cols)
+            self.assertIn("stock_count", menu_cols)
+
+            table_cols = {c["name"] for c in insp.get_columns("restaurant_tables")}
+            self.assertIn("branch_id", table_cols)
+
+            order_cols = {c["name"] for c in insp.get_columns("orders")}
+            for expected_col in ("branch_id", "assigned_waiter_id", "assigned_waiter_name", "picked_up_by_waiter_at", "served_at"):
+                self.assertIn(expected_col, order_cols)
+
+            order_indexes = {idx["name"] for idx in insp.get_indexes("orders")}
+            self.assertIn("ix_orders_restaurant_created", order_indexes)
+
+            res_down = subprocess.run(
+                [alembic_bin, "-c", alembic_ini, "downgrade", "base"],
+                cwd=BACKEND_ROOT,
+                env=sub_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_down.returncode, 0, f"alembic downgrade base failed: {res_down.stderr}\n{res_down.stdout}")
+
+            res_reup = subprocess.run(
+                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+                cwd=BACKEND_ROOT,
+                env=sub_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_reup.returncode, 0, f"alembic re-upgrade head failed: {res_reup.stderr}\n{res_reup.stdout}")
+            eng.dispose()
+        finally:
+            if os.path.exists(migration_db_path):
+                os.remove(migration_db_path)
+
+    def test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow(self):
+        """
+        Verify complete Stage 2 flow:
+        1. Owner registers restaurant -> persists Restaurant, Main Branch, Categories, QR Tables
+        2. Owner creates custom category, dishes (integer paise), toggles low stock / 86 sold out
+        3. Owner creates, updates, rotates QR token on a table, verifies old QR rejects & new QR resolves
+        4. Public restaurant metadata endpoint hides owner PII
+        5. Customer places order: server overrides client price_paise, rejects 86'd items,
+           rejects cross-tenant items/tables, computes GST in paise, persists Order & OrderItems
+        6. Public order tracking requires valid customer_session_token (401/403 on wrong/missing token)
+        7. Cross-tenant owner gets 403 on menu/table/restaurant PUT & DELETE
+        """
+        owner_token = "mock-stage2-owner-a"
+        intruder_token = "mock-stage2-owner-b"
+        MOCK_TOKENS[owner_token] = {
+            "uid": "usr_stage2_owner_a",
+            "email": "udupi.owner@kitchen.in",
+            "email_verified": True,
+            "name": "Karthik Shenoy",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        MOCK_TOKENS[intruder_token] = {
+            "uid": "usr_stage2_owner_b",
+            "email": "intruder@other.in",
+            "email_verified": True,
+            "name": "Other Owner",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+
+        try:
+            # 1. Register restaurant
+            reg_res = self.client.post(
+                "/api/v1/restaurants/register",
+                json={
+                    "id": "rest_stage2_udupi",
+                    "name": "Udupi Sri Krishna Sagar",
+                    "tagline": "Pure Veg Tiffins & Meals",
+                    "owner_name": "Karthik Shenoy",
+                    "owner_email": "udupi.owner@kitchen.in",
+                    "phone": "9845099887",
+                    "address": "18 Gandhi Bazaar Main Rd",
+                    "city": "Bengaluru",
+                    "state": "Karnataka",
+                    "pin_code": "560004",
+                    "gst_percentage": 5.0,
+                    "phonepe_upi_vpa": "udupi.sagar@ybl",
+                    "payment_policy": "hybrid",
+                    "plan_id": "growth",
+                    "table_count": 2,
+                    "seed_starter_menu": True,
+                },
+                headers={"Authorization": f"Bearer {owner_token}"},
+            )
+            self.assertEqual(reg_res.status_code, 201, reg_res.text)
+            reg_data = reg_res.json()
+            self.assertEqual(reg_data["seeded_tables_count"], 2)
+            self.assertEqual(reg_data["seeded_categories_count"], 4)
+
+            # 2. Public restaurant metadata (no owner PII leaked)
+            pub_res = self.client.get("/api/v1/restaurants/public/rest_stage2_udupi")
+            self.assertEqual(pub_res.status_code, 200)
+            pub_json = pub_res.json()
+            self.assertEqual(pub_json["name"], "Udupi Sri Krishna Sagar")
+            self.assertEqual(pub_json["phonepe_upi_vpa"], "udupi.sagar@ybl")
+            self.assertNotIn("owner_email", pub_json)
+            self.assertNotIn("owner_id", pub_json)
+
+            # 3. Create custom category & two dishes (1 available, 1 marked sold out)
+            cat_res = self.client.post(
+                "/api/v1/menu/categories",
+                json={
+                    "restaurant_id": "rest_stage2_udupi",
+                    "name": "Filter Coffee & Sweets",
+                    "description": "Traditional South Indian specials",
+                    "sort_order": 5,
+                },
+                headers={"Authorization": f"Bearer {owner_token}"},
+            )
+            self.assertEqual(cat_res.status_code, 201, cat_res.text)
+            cat_id = cat_res.json()["id"]
+
+            dosa_res = self.client.post(
+                "/api/v1/menu/items",
+                json={
+                    "restaurant_id": "rest_stage2_udupi",
+                    "category_id": cat_id,
+                    "name": "Rava Kesari Bath",
+                    "description": "Saffron semolina halwa with cashews",
+                    "price_paise": 9500,
+                    "is_veg": True,
+                    "is_spicy": False,
+                },
+                headers={"Authorization": f"Bearer {owner_token}"},
+            )
+            self.assertEqual(dosa_res.status_code, 201, dosa_res.text)
+            kesari_id = dosa_res.json()["id"]
+
+            soldout_res = self.client.post(
+                "/api/v1/menu/items",
+                json={
+                    "restaurant_id": "rest_stage2_udupi",
+                    "category_id": cat_id,
+                    "name": "Kesar Badam Milk",
+                    "price_paise": 8000,
+                    "is_veg": True,
+                    "is_available": False,
+                },
+                headers={"Authorization": f"Bearer {owner_token}"},
+            )
+            self.assertEqual(soldout_res.status_code, 201)
+            soldout_id = soldout_res.json()["id"]
+
+            # Low stock update persists in SQLAlchemy
+            stock_res = self.client.patch(
+                f"/api/v1/menu/items/{kesari_id}/stock",
+                json={"status": "low_stock", "stock_count": 4},
+                headers={"Authorization": f"Bearer {owner_token}"},
+            )
+            self.assertEqual(stock_res.status_code, 200)
+            self.assertTrue(stock_res.json()["is_low_stock"])
+            self.assertEqual(stock_res.json()["stock_count"], 4)
+
+            # 4. Create table, update capacity, rotate QR token
+            tbl_res = self.client.post(
+                "/api/v1/tables",
+                json={
+                    "restaurant_id": "rest_stage2_udupi",
+                    "table_number": "VIP-1",
+                    "capacity": 6,
+                    "section": "AC Hall",
+                },
+                headers={"Authorization": f"Bearer {owner_token}"},
+            )
+            self.assertEqual(tbl_res.status_code, 201, tbl_res.text)
+            tbl_data = tbl_res.json()
+            table_id = tbl_data["id"]
+            old_qr = tbl_data["qr_token"]
+
+            upd_tbl = self.client.put(
+                f"/api/v1/tables/{table_id}",
+                json={"capacity": 8, "section": "VIP AC Room"},
+                headers={"Authorization": f"Bearer {owner_token}"},
+            )
+            self.assertEqual(upd_tbl.status_code, 200)
+            self.assertEqual(upd_tbl.json()["capacity"], 8)
+
+            rot_res = self.client.post(
+                f"/api/v1/tables/{table_id}/regenerate-qr",
+                headers={"Authorization": f"Bearer {owner_token}"},
+            )
+            self.assertEqual(rot_res.status_code, 200)
+            new_qr = rot_res.json()["qr_token"]
+            self.assertNotEqual(old_qr, new_qr)
+
+            # Old QR fails, new QR resolves
+            self.assertEqual(self.client.get(f"/api/v1/tables/qr/{old_qr}").status_code, 404)
+            qr_ok = self.client.get(f"/api/v1/tables/qr/{new_qr}")
+            self.assertEqual(qr_ok.status_code, 200)
+            self.assertEqual(qr_ok.json()["restaurant_id"], "rest_stage2_udupi")
+            self.assertEqual(qr_ok.json()["table_number"], "VIP-1")
+
+            # 5. Customer Order Creation — server-authoritative checks
+            # 5a. Reject old/revoked QR token
+            bad_qr_order = self.client.post(
+                "/api/v1/orders",
+                json={
+                    "restaurant_id": "rest_stage2_udupi",
+                    "table_id": table_id,
+                    "qr_token": old_qr,
+                    "items": [{"menu_item_id": kesari_id, "name": "Rava Kesari Bath", "price_paise": 9500, "quantity": 1}],
+                },
+            )
+            self.assertEqual(bad_qr_order.status_code, 422)
+
+            # 5b. Reject sold-out (86'd) dish
+            soldout_order = self.client.post(
+                "/api/v1/orders",
+                json={
+                    "restaurant_id": "rest_stage2_udupi",
+                    "table_id": table_id,
+                    "qr_token": new_qr,
+                    "items": [{"menu_item_id": soldout_id, "name": "Kesar Badam Milk", "price_paise": 8000, "quantity": 1}],
+                },
+            )
+            self.assertEqual(soldout_order.status_code, 422)
+
+            # 5c. Reject cross-tenant item injection
+            cross_item_order = self.client.post(
+                "/api/v1/orders",
+                json={
+                    "restaurant_id": "rest_stage2_udupi",
+                    "table_id": table_id,
+                    "qr_token": new_qr,
+                    "items": [{"menu_item_id": "item_paneer_butter", "name": "Paneer Butter Masala", "price_paise": 100, "quantity": 1}],
+                },
+            )
+            self.assertEqual(cross_item_order.status_code, 422)
+
+            # 5d. Price manipulation ignored — client sends 100 paise (₹1) for ₹95 item x 2 -> server charges 19000 + 950 GST = 19950
+            valid_order = self.client.post(
+                "/api/v1/orders",
+                json={
+                    "restaurant_id": "rest_stage2_udupi",
+                    "table_id": table_id,
+                    "qr_token": new_qr,
+                    "customer_name": "Meera Nair",
+                    "customer_phone": "9845077665",
+                    "items": [
+                        {
+                            "menu_item_id": kesari_id,
+                            "name": "Tampered Dish Name",
+                            "price_paise": 100,
+                            "quantity": 2,
+                            "notes": "Extra ghee",
+                        }
+                    ],
+                    "payment_method": "phonepe_upi",
+                },
+            )
+            self.assertEqual(valid_order.status_code, 201, valid_order.text)
+            ord_json = valid_order.json()
+            order_id = ord_json["id"]
+            sess_token = ord_json["customer_session_token"]
+            self.assertEqual(ord_json["subtotal_paise"], 19000)
+            self.assertEqual(ord_json["gst_paise"], 950)
+            self.assertEqual(ord_json["total_paise"], 19950)
+            self.assertEqual(ord_json["items"][0]["name"], "Rava Kesari Bath")
+            self.assertEqual(ord_json["items"][0]["price_paise"], 9500)
+
+            # Verify direct SQLAlchemy persistence across fresh session
+            db = SessionLocal()
+            try:
+                self.assertIsNotNone(db.query(Restaurant).filter(Restaurant.id == "rest_stage2_udupi").first())
+                self.assertIsNotNone(db.query(MenuCategory).filter(MenuCategory.id == cat_id).first())
+                self.assertIsNotNone(db.query(MenuItem).filter(MenuItem.id == kesari_id).first())
+                self.assertIsNotNone(db.query(RestaurantTable).filter(RestaurantTable.id == table_id).first())
+                db_order = db.query(Order).filter(Order.id == order_id).first()
+                self.assertIsNotNone(db_order)
+                self.assertEqual(db_order.total_paise, 19950)
+                db_lines = db.query(OrderItem).filter(OrderItem.order_id == order_id).all()
+                self.assertEqual(len(db_lines), 1)
+                self.assertEqual(db_lines[0].price_paise, 9500)
+            finally:
+                db.close()
+
+            # 6. Public customer tracking scoped by session token
+            wrong_track = self.client.get(f"/api/v1/orders/track/{order_id}?token=wrong_token_123")
+            self.assertEqual(wrong_track.status_code, 401)
+            ok_track = self.client.get(f"/api/v1/orders/track/{order_id}?token={sess_token}")
+            self.assertEqual(ok_track.status_code, 200)
+            self.assertEqual(ok_track.json()["id"], order_id)
+            self.assertEqual(ok_track.json()["total_paise"], 19950)
+
+            # Verify PhonePe payment callback marks order phonepe_upi_paid in DB
+            pp_res = self.client.post(
+                "/api/v1/payments/phonepe/verify",
+                json={
+                    "order_id": order_id,
+                    "idempotency_key": f"pp_stage2_{order_id}",
+                    "amount_paise": 19950,
+                    "provider_transaction_id": "TXN_STAGE2_PP999",
+                    "status": "SUCCESS",
+                },
+            )
+            self.assertEqual(pp_res.status_code, 200)
+            self.assertEqual(pp_res.json()["payment_status"], "phonepe_upi_paid")
+
+            tracked_after_pay = self.client.get(f"/api/v1/orders/track/{order_id}?token={sess_token}")
+            self.assertEqual(tracked_after_pay.json()["payment_status"], "phonepe_upi_paid")
+            self.assertEqual(tracked_after_pay.json()["upi_transaction_id"], "TXN_STAGE2_PP999")
+
+            # 7. Cross-tenant isolation on Stage 2 CRUD routes
+            for method, url, payload in (
+                ("PUT", f"/api/v1/menu/categories/{cat_id}", {"name": "Hacked"}),
+                ("DELETE", f"/api/v1/menu/categories/{cat_id}", None),
+                ("PUT", f"/api/v1/menu/items/{kesari_id}", {"price_paise": 1}),
+                ("DELETE", f"/api/v1/menu/items/{kesari_id}", None),
+                ("PUT", f"/api/v1/tables/{table_id}", {"capacity": 99}),
+                ("DELETE", f"/api/v1/tables/{table_id}", None),
+                ("DELETE", "/api/v1/restaurants/rest_stage2_udupi", None),
+            ):
+                resp = self.client.request(
+                    method,
+                    url,
+                    json=payload,
+                    headers={"Authorization": f"Bearer {intruder_token}"},
+                )
+                self.assertEqual(resp.status_code, 403, f"Expected 403 for {method} {url}, got {resp.status_code}")
+
+            # Owner can soft-delete dish, table, category, and restaurant cleanly
+            self.assertEqual(
+                self.client.delete(
+                    f"/api/v1/menu/items/{soldout_id}",
+                    headers={"Authorization": f"Bearer {owner_token}"},
+                ).status_code,
+                200,
+            )
+            self.assertEqual(
+                self.client.delete(
+                    f"/api/v1/tables/{table_id}",
+                    headers={"Authorization": f"Bearer {owner_token}"},
+                ).status_code,
+                200,
+            )
+            # Soft-deleted table QR token no longer resolves
+            self.assertEqual(self.client.get(f"/api/v1/tables/qr/{new_qr}").status_code, 404)
+
+            self.assertEqual(
+                self.client.delete(
+                    "/api/v1/restaurants/rest_stage2_udupi",
+                    headers={"Authorization": f"Bearer {owner_token}"},
+                ).status_code,
+                200,
+            )
+            self.assertEqual(
+                self.client.get("/api/v1/restaurants/public/rest_stage2_udupi").status_code,
+                404,
+            )
+        finally:
+            MOCK_TOKENS.pop(owner_token, None)
+            MOCK_TOKENS.pop(intruder_token, None)
+
+
+if __name__ == "__main__":
+    unittest.main()
+"""
+Stage 3 Automated Integration Test Suite:
+- Alembic 004 migration parity (waiters.pin_hash, service_calls, order_status_history, kds_pin_hash)
+- PostgreSQL-backed Waiter CRUD, Argon2id PIN login & HMAC staff tokens + session revocation
+- Kitchen Terminal PIN setup, KDS PIN login, ticket transitions, and OrderStatusHistory audit log
+- Persistent Customer Table Service Buzzer Calls & Waiter resolution
+- FastAPI WebSocket Floor Sync (/ws/floor) and Customer Order Tracking (/ws/orders/{id})
+"""
+
+import os
+import subprocess
+import sys
+import tempfile
+import uuid
+
+from fastapi.testclient import TestClient
+
+BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+if BACKEND_ROOT not in sys.path:
+    sys.path.insert(0, BACKEND_ROOT)
+
+from app.main import app  # noqa: E402
+from app.repositories.restaurant_repo import restaurant_repository  # noqa: E402
+
+client = TestClient(app)
+
+
+def _create_isolated_tenant(owner_uid: str = "owner_stage3_b", suffix: str = "") -> str:
+    rest_id = f"rest_st3_{uuid.uuid4().hex[:8]}{suffix}"
+    restaurant_repository.create(
+        data={
+            "id": rest_id,
+            "name": f"Stage3 Bistro {rest_id[-4:]}",
+            "owner_name": "Bistro Owner",
+            "phone": "+91 98000 11122",
+            "address": "MG Road",
+            "city": "Pune",
+            "state": "Maharashtra",
+            "pin_code": "411001",
+        },
+        owner_id=owner_uid,
+        owner_email=f"{owner_uid}@bistro.in",
+    )
+    return rest_id
+
+
+def test_alembic_004_upgrade_and_downgrade():
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tf:
+        temp_db = tf.name
+    try:
+        env = dict(os.environ)
+        env["DATABASE_URL"] = f"sqlite:///{temp_db}"
+        env["TEST_DATABASE_URL"] = f"sqlite:///{temp_db}"
+        alembic_bin = os.path.join(BACKEND_ROOT, ".venv", "bin", "alembic")
+        if not os.path.exists(alembic_bin):
+            alembic_bin = "alembic"
+
+        up = subprocess.run(
+            [alembic_bin, "upgrade", "head"],
+            cwd=BACKEND_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert up.returncode == 0, f"alembic upgrade head failed: {up.stderr}\n{up.stdout}"
+
+        down = subprocess.run(
+            [alembic_bin, "downgrade", "003_stage2_operations_and_ordering"],
+            cwd=BACKEND_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert down.returncode == 0, f"alembic downgrade failed: {down.stderr}\n{down.stdout}"
+
+        reup = subprocess.run(
+            [alembic_bin, "upgrade", "head"],
+            cwd=BACKEND_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert reup.returncode == 0, f"alembic re-upgrade failed: {reup.stderr}\n{reup.stdout}"
+    finally:
+        if os.path.exists(temp_db):
+            os.remove(temp_db)
+
+
+def test_waiter_crud_pin_token_rbac_and_logout_revocation():
+    owner_headers = {"Authorization": "Bearer mock-owner-token"}
+    other_rest_id = _create_isolated_tenant("owner_other_waiter_test")
+
+    # 1. Owner creates a waiter with custom PIN
+    create_res = client.post(
+        "/api/v1/waiters",
+        json={
+            "restaurant_id": "rest_demo_annapurna",
+            "name": "Deepak Verma",
+            "phone": "+91 98220 44556",
+            "employee_code": "EMP-309",
+            "pin_code": "5678",
+            "assigned_sections": ["Terrace", "Main Dining Hall"],
+        },
+        headers=owner_headers,
+    )
+    assert create_res.status_code == 201, create_res.text
+    waiter_data = create_res.json()
+    assert waiter_data["employee_code"] == "EMP-309"
+    assert waiter_data["has_pin"] is True
+    assert "pin_hash" not in waiter_data
+    assert "pin_code" not in waiter_data
+
+    # 2. Wrong PIN rejected
+    bad_login = client.post(
+        "/api/v1/auth/waiter-login",
+        json={
+            "restaurant_id": "rest_demo_annapurna",
+            "employee_code": "EMP-309",
+            "pin_code": "0000",
+        },
+    )
+    assert bad_login.status_code == 401
+
+    # 3. Valid PIN issues signed vsw_staff token
+    ok_login = client.post(
+        "/api/v1/auth/waiter-login",
+        json={
+            "restaurant_id": "rest_demo_annapurna",
+            "employee_code": "EMP-309",
+            "pin_code": "5678",
+        },
+    )
+    assert ok_login.status_code == 200, ok_login.text
+    body = ok_login.json()
+    staff_token = body["access_token"]
+    assert staff_token.startswith("vsw_staff.")
+    assert body["session_id"]
+    assert body["role"] == "waiter"
+    assert body["user"]["is_super_admin"] is False
+
+    staff_headers = {"Authorization": f"Bearer {staff_token}"}
+
+    # 4. Staff token works for own tenant waiters & orders
+    me_res = client.get("/api/v1/auth/me", headers=staff_headers)
+    assert me_res.status_code == 200
+    assert me_res.json()["tenant_roles"]["rest_demo_annapurna"] == "waiter"
+
+    orders_res = client.get(
+        "/api/v1/orders?restaurant_id=rest_demo_annapurna", headers=staff_headers
+    )
+    assert orders_res.status_code == 200
+
+    # 5. Staff token blocked from another restaurant & Super Admin routes (403)
+    cross_res = client.get(
+        f"/api/v1/orders?restaurant_id={other_rest_id}", headers=staff_headers
+    )
+    assert cross_res.status_code == 403
+
+    admin_res = client.get("/api/v1/admin/stats", headers=staff_headers)
+    assert admin_res.status_code == 403
+
+    # 6. Logout revokes the staff token immediately
+    logout_res = client.post(
+        "/api/v1/auth/logout",
+        json={"session_id": body["session_id"]},
+        headers=staff_headers,
+    )
+    assert logout_res.status_code == 200
+    revoked_res = client.get(
+        "/api/v1/orders?restaurant_id=rest_demo_annapurna", headers=staff_headers
+    )
+    assert revoked_res.status_code == 401
+
+
+def test_kitchen_pin_login_ticket_lifecycle_and_history():
+    owner_headers = {"Authorization": "Bearer mock-owner-token"}
+    waiter_headers = {"Authorization": "Bearer mock-staff-token"}
+    other_rest_id = _create_isolated_tenant("owner_other_kds_test")
+
+    # 1. Waiter cannot set Kitchen Terminal PIN (403)
+    forbidden_pin = client.put(
+        "/api/v1/restaurants/rest_demo_annapurna/kitchen-pin",
+        json={"pin_code": "4321"},
+        headers=waiter_headers,
+    )
+    assert forbidden_pin.status_code == 403
+
+    # 2. Owner sets Kitchen Terminal PIN
+    set_pin = client.put(
+        "/api/v1/restaurants/rest_demo_annapurna/kitchen-pin",
+        json={"pin_code": "7890"},
+        headers=owner_headers,
+    )
+    assert set_pin.status_code == 200, set_pin.text
+    assert set_pin.json()["has_kds_pin"] is True
+
+    # 3. Wrong KDS PIN fails
+    bad_kds = client.post(
+        "/api/v1/auth/kitchen-login",
+        json={"restaurant_id": "rest_demo_annapurna", "pin_code": "1111"},
+    )
+    assert bad_kds.status_code == 401
+
+    # 4. Valid KDS PIN succeeds & issues kitchen token
+    ok_kds = client.post(
+        "/api/v1/auth/kitchen-login",
+        json={
+            "restaurant_id": "rest_demo_annapurna",
+            "pin_code": "7890",
+            "station_name": "Tandoor Display",
+        },
+    )
+    assert ok_kds.status_code == 200, ok_kds.text
+    kds_body = ok_kds.json()
+    kds_token = kds_body["access_token"]
+    assert kds_token.startswith("vsw_staff.")
+    assert kds_body["role"] == "kitchen"
+    kds_headers = {"Authorization": f"Bearer {kds_token}"}
+
+    # Restore demo KDS PIN back to 1234 for any subsequent tests
+    client.put(
+        "/api/v1/restaurants/rest_demo_annapurna/kitchen-pin",
+        json={"pin_code": "1234"},
+        headers=owner_headers,
+    )
+
+    # 5. Cross-tenant KDS access blocked (403)
+    cross_kds = client.get(
+        f"/api/v1/kitchen/tickets?restaurant_id={other_rest_id}", headers=kds_headers
+    )
+    assert cross_kds.status_code == 403
+
+    # 6. Place a new order as public customer and push it through full KDS -> Waiter workflow
+    ord_res = client.post(
+        "/api/v1/orders",
+        json={
+            "restaurant_id": "rest_demo_annapurna",
+            "table_id": "tbl_anna_03",
+            "qr_token": "qr_anna_tbl_03_secure11a",
+            "customer_name": "Meera Nair",
+            "customer_phone": "+91 98111 22334",
+            "items": [
+                {
+                    "menu_item_id": "item_masala_dosa",
+                    "name": "Ghee Roast Masala Dosa",
+                    "price_paise": 14000,
+                    "quantity": 2,
+                },
+                {
+                    "menu_item_id": "item_masala_chai",
+                    "name": "Kulhad Masala Chai",
+                    "price_paise": 4000,
+                    "quantity": 2,
+                },
+            ],
+            "payment_method": "counter_cash",
+        },
+    )
+    assert ord_res.status_code == 201, ord_res.text
+    order = ord_res.json()
+    order_id = order["id"]
+
+    # Kitchen views ticket & bulk-prep queue
+    tickets_res = client.get(
+        "/api/v1/kitchen/tickets?restaurant_id=rest_demo_annapurna", headers=kds_headers
+    )
+    assert tickets_res.status_code == 200
+    assert any(t["id"] == order_id for t in tickets_res.json())
+
+    bulk_res = client.get(
+        "/api/v1/kitchen/bulk-prep?restaurant_id=rest_demo_annapurna", headers=kds_headers
+    )
+    assert bulk_res.status_code == 200
+    assert bulk_res.json()["active_ticket_count"] >= 1
+
+    # Kitchen advances order: pending -> accepted -> preparing -> ready
+    for next_st in ("accepted", "preparing", "ready"):
+        step_res = client.patch(
+            f"/api/v1/orders/{order_id}/status",
+            json={"status": next_st},
+            headers=kds_headers,
+        )
+        assert step_res.status_code == 200, step_res.text
+        assert step_res.json()["status"] == next_st
+
+    # Waiter assigns self and marks served
+    assign_res = client.post(
+        "/api/v1/waiters/assign-order",
+        json={"order_id": order_id, "waiter_id": "wtr_1"},
+        headers=waiter_headers,
+    )
+    assert assign_res.status_code == 200, assign_res.text
+    assert assign_res.json()["waiter_name"] == "Rajesh Kumar"
+
+    serve_res = client.post(
+        "/api/v1/waiters/mark-served",
+        json={"order_id": order_id, "waiter_id": "wtr_1"},
+        headers=waiter_headers,
+    )
+    assert serve_res.status_code == 200, serve_res.text
+    assert serve_res.json()["status"] == "served"
+
+    # Order status history audit log reflects every transition
+    hist_res = client.get(f"/api/v1/orders/{order_id}/history", headers=owner_headers)
+    assert hist_res.status_code == 200, hist_res.text
+    statuses = [entry["to_status"] for entry in hist_res.json()["data"]]
+    assert statuses == ["pending", "accepted", "preparing", "ready", "served"]
+
+
+def test_persistent_service_calls_and_websocket_live_floor_sync():
+    owner_headers = {"Authorization": "Bearer mock-owner-token"}
+    other_rest_id = _create_isolated_tenant("owner_ws_isolated")
+
+    # Obtain signed KDS and Waiter tokens for live WebSocket subscriptions
+    kds_login = client.post(
+        "/api/v1/auth/kitchen-login",
+        json={"restaurant_id": "rest_demo_annapurna", "pin_code": "1234"},
+    )
+    assert kds_login.status_code == 200
+    kds_token = kds_login.json()["access_token"]
+
+    waiter_login = client.post(
+        "/api/v1/auth/waiter-login",
+        json={
+            "restaurant_id": "rest_demo_annapurna",
+            "employee_code": "EMP-101",
+            "pin_code": "1234",
+        },
+    )
+    assert waiter_login.status_code == 200
+    waiter_token = waiter_login.json()["access_token"]
+
+    # Unauthorized WS connection rejected cleanly
+    rejected = False
+    try:
+        with client.websocket_connect(
+            "/api/v1/ws/floor?restaurant_id=rest_demo_annapurna&token=forged_token"
+        ) as ws:
+            ws.receive_json()
+    except Exception:
+        rejected = True
+    assert rejected is True
+
+    # Cross-tenant WS connection rejected cleanly
+    cross_rejected = False
+    try:
+        with client.websocket_connect(
+            f"/api/v1/ws/floor?restaurant_id={other_rest_id}&token={waiter_token}"
+        ) as ws:
+            ws.receive_json()
+    except Exception:
+        cross_rejected = True
+    assert cross_rejected is True
+
+    # Connected KDS + Waiter WS sockets receive real-time customer orders, ready pings, stock toggles, and service buzzers
+    with client.websocket_connect(
+        f"/api/v1/ws/floor?restaurant_id=rest_demo_annapurna&token={kds_token}&channel=kitchen"
+    ) as kds_ws, client.websocket_connect(
+        f"/api/v1/ws/floor?restaurant_id=rest_demo_annapurna&token={waiter_token}&channel=waiter"
+    ) as waiter_ws:
+        kds_ready = kds_ws.receive_json()
+        waiter_ready = waiter_ws.receive_json()
+        assert kds_ready["event"] == "connection:ready"
+        assert waiter_ready["event"] == "connection:ready"
+
+        # A. Customer places order -> KDS receives `order:created`
+        ord_res = client.post(
+            "/api/v1/orders",
+            json={
+                "restaurant_id": "rest_demo_annapurna",
+                "table_id": "tbl_anna_04",
+                "qr_token": "qr_anna_tbl_04_secure22b",
+                "customer_name": "Karan Malhotra",
+                "items": [
+                    {
+                        "menu_item_id": "item_paneer_tikka",
+                        "name": "Paneer Tikka Shashlik",
+                        "price_paise": 22000,
+                        "quantity": 1,
+                    }
+                ],
+                "payment_method": "phonepe_upi",
+            },
+        )
+        assert ord_res.status_code == 201
+        created_order = ord_res.json()
+        order_id = created_order["id"]
+        cust_token = created_order["customer_session_token"]
+
+        kds_ev = kds_ws.receive_json()
+        waiter_ev = waiter_ws.receive_json()
+        assert kds_ev["event"] == "order:created"
+        assert kds_ev["data"]["id"] == order_id
+        assert waiter_ev["event"] == "order:created"
+
+        # Customer tracking WS subscribes with valid session token
+        with client.websocket_connect(
+            f"/api/v1/ws/orders/{order_id}?token={cust_token}"
+        ) as cust_ws:
+            snap = cust_ws.receive_json()
+            assert snap["event"] == "order:snapshot"
+            assert snap["data"]["id"] == order_id
+
+            # B. Kitchen marks order READY -> broadcasts order:updated + order:ready to floor & customer
+            ready_res = client.patch(
+                f"/api/v1/orders/{order_id}/status",
+                json={"status": "ready"},
+                headers={"Authorization": f"Bearer {kds_token}"},
+            )
+            assert ready_res.status_code == 200
+
+            cust_update = cust_ws.receive_json()
+            assert cust_update["event"] == "order:ready"
+            assert cust_update["data"]["status"] == "ready"
+
+            waiter_events = [waiter_ws.receive_json()["event"], waiter_ws.receive_json()["event"]]
+            assert "order:updated" in waiter_events
+            assert "order:ready" in waiter_events
+            # Drain KDS events too
+            _ = [kds_ws.receive_json(), kds_ws.receive_json()]
+
+        # C. Customer presses "Call Waiter" buzzer -> persisted & broadcast as service_call:created
+        buzz_res = client.post(
+            "/api/v1/waiters/service-call",
+            json={
+                "restaurant_id": "rest_demo_annapurna",
+                "table_id": "tbl_anna_04",
+                "table_number": "4",
+                "service_type": "water",
+                "notes": "2 glasses chilled water",
+            },
+        )
+        assert buzz_res.status_code == 201 or buzz_res.status_code == 200, buzz_res.text
+        call_data = buzz_res.json()
+        call_id = call_data["id"]
+
+        waiter_buzz = waiter_ws.receive_json()
+        assert waiter_buzz["event"] == "service_call:created"
+        assert waiter_buzz["data"]["id"] == call_id
+        assert waiter_buzz["data"]["table_number"] == "4"
+        _ = kds_ws.receive_json()
+
+        # Verify persisted in GET /waiters/service-calls
+        list_calls = client.get(
+            "/api/v1/waiters/service-calls?restaurant_id=rest_demo_annapurna",
+            headers={"Authorization": f"Bearer {waiter_token}"},
+        )
+        assert list_calls.status_code == 200
+        assert any(c["id"] == call_id for c in list_calls.json()["data"])
+
+        # Waiter resolves service call -> persisted & broadcast as service_call:resolved
+        resolve_res = client.patch(
+            f"/api/v1/waiters/service-calls/{call_id}/resolve",
+            headers={"Authorization": f"Bearer {waiter_token}"},
+        )
+        assert resolve_res.status_code == 200
+        assert resolve_res.json()["data"]["status"] == "resolved"
+
+        waiter_resolved = waiter_ws.receive_json()
+        assert waiter_resolved["event"] == "service_call:resolved"
+        assert waiter_resolved["data"]["id"] == call_id
+        _ = kds_ws.receive_json()
+
+        # D. Quick-86 Stock toggle -> broadcasts menu:stock_updated
+        stock_res = client.patch(
+            "/api/v1/menu/items/item_paneer_tikka/stock",
+            json={
+                "restaurant_id": "rest_demo_annapurna",
+                "status": "out_of_stock",
+                "stock_count": 0,
+            },
+            headers=owner_headers,
+        )
+        assert stock_res.status_code == 200
+        stock_ev = waiter_ws.receive_json()
+        assert stock_ev["event"] == "menu:stock_updated"
+        assert stock_ev["data"]["id"] == "item_paneer_tikka"
+        assert stock_ev["data"]["is_available"] is False
+        _ = kds_ws.receive_json()
+
+        # Restore item availability for test isolation
+        client.patch(
+            "/api/v1/menu/items/item_paneer_tikka/stock",
+            json={"restaurant_id": "rest_demo_annapurna", "status": "in_stock"},
+            headers=owner_headers,
+        )
+import sys
+import os
+import unittest
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+from app.services.order_service import order_service
+from app.services.payment_service import payment_service
+from app.api.v1.router import dispatch_v1_route
+from app.core.exceptions import ValidationException
+
+class TestOrdersAndPayments(unittest.TestCase):
+    """Test suite for Order Lifecycles and PhonePe UPI / Counter Payments (Phase 6)."""
+
+    def test_order_creation_with_integer_paise_math(self):
+        order_payload = {
+            "restaurant_id": "rest_demo_annapurna",
+            "table_id": "tbl_anna_02",
+            "table_number": "2",
+            "qr_token": "qr_anna_tbl_02_secure77k",
+            "customer_name": "Pooja Hegde",
+            "customer_phone": "+91 91234 56789",
+            "items": [
+                {
+                    "menu_item_id": "item_paneer_butter",
+                    "name": "Paneer Butter Masala",
+                    "price_paise": 26000,
+                    "quantity": 1,
+                    "is_veg": True,
+                },
+                {
+                    "menu_item_id": "item_butter_naan",
+                    "name": "Butter Garlic Naan",
+                    "price_paise": 6500,
+                    "quantity": 2,
+                    "is_veg": True,
+                },
+            ],
+            "payment_method": "phonepe_upi",
+        }
+
+        created = order_service.create_order(order_payload)
+        self.assertTrue(created["id"].startswith("ord_"))
+        self.assertTrue(created["order_number"].startswith("VSW-ORD-"))
+        self.assertEqual(created["subtotal_paise"], 39000) # 26000 + 13000
+        # 5% of 39000 = 1950 paise
+        self.assertEqual(created["gst_paise"], 1950)
+        self.assertEqual(created["total_paise"], 40950)
+        # 1 coin per 10000 paise spent
+        self.assertEqual(created["coins_earned"], 4)
+        self.assertEqual(created["status"], "pending")
+        self.assertEqual(created["payment_status"], "counter_unpaid")
+
+    def test_order_empty_items_rejected(self):
+        with self.assertRaises(ValidationException):
+            order_service.create_order({
+                "restaurant_id": "rest_demo_annapurna",
+                "table_id": "tbl_anna_02",
+                "qr_token": "qr_anna_tbl_02_secure77k",
+                "items": [],
+            })
+
+    def test_order_status_transitions(self):
+        # Update existing demo order
+        updated = order_service.update_order_status("ord_demo_live_01", "ready")
+        self.assertEqual(updated["status"], "ready")
+
+        updated2 = order_service.update_order_status(
+            "ord_demo_live_01",
+            "served",
+            assigned_waiter_name="Ramesh Kumar (W-01)"
+        )
+        self.assertEqual(updated2["status"], "served")
+        self.assertEqual(updated2["assigned_waiter_name"], "Ramesh Kumar (W-01)")
+
+    def test_phonepe_payment_initiation(self):
+        res = payment_service.initiate_phonepe_payment(
+            order_id="ord_demo_live_01",
+            restaurant_id="rest_demo_annapurna",
+            amount_paise=57750,
+            idempotency_key="idemp_test_phonepe_001",
+            customer_phone="+91 98450 12345",
+        )
+        self.assertTrue(res["success"])
+        self.assertIn("upi://pay?", res["upi_intent_string"])
+        self.assertIn("am=577.50", res["upi_intent_string"])
+        self.assertTrue("annapurna.resto%40ybl" in res["upi_intent_string"] or "annapurna.resto@ybl" in res["upi_intent_string"])
+
+    def test_phonepe_payment_verification_and_idempotency(self):
+        idemp_key = "idemp_verify_callback_99"
+        # First verification
+        res = payment_service.verify_phonepe_callback(
+            order_id="ord_demo_live_01",
+            idempotency_key=idemp_key,
+            amount_paise=57750,
+            provider_transaction_id="TXN_PHONEPE_123456",
+            status="SUCCESS",
+        )
+        self.assertTrue(res["success"])
+        self.assertEqual(res["payment_status"], "phonepe_upi_paid")
+
+        # Second call with SAME idempotency key must not double process
+        res2 = payment_service.verify_phonepe_callback(
+            order_id="ord_demo_live_01",
+            idempotency_key=idemp_key,
+            amount_paise=57750,
+            provider_transaction_id="TXN_PHONEPE_123456",
+            status="SUCCESS",
+        )
+        self.assertTrue(res2["success"])
+        self.assertIn("already verified", res2["message"].lower())
+
+    def test_counter_payment_collection(self):
+        # Create a fresh order for cash collection
+        order = order_service.create_order({
+            "restaurant_id": "rest_demo_annapurna",
+            "table_id": "tbl_anna_01",
+            "table_number": "1",
+            "qr_token": "qr_anna_tbl_01_secure98x",
+            "items": [
+                {
+                    "menu_item_id": "item_crispy_corn",
+                    "name": "Crispy Chilli Corn",
+                    "price_paise": 18000,
+                    "quantity": 1,
+                    "is_veg": True,
+                }
+            ],
+            "payment_method": "counter_cash",
+        })
+        self.assertEqual(order["payment_status"], "counter_unpaid")
+
+        # Waiter collects cash at table
+        collect_res = payment_service.collect_counter_payment(
+            order_id=order["id"],
+            restaurant_id="rest_demo_annapurna",
+            amount_paise=order["total_paise"],
+            payment_method="counter_cash",
+            collected_by_staff_id="staff_waiter_ramesh",
+        )
+        self.assertTrue(collect_res["success"])
+        self.assertEqual(collect_res["payment_status"], "counter_collected")
+
+        # Check order is updated
+        updated_order = order_service.get_order(order["id"])
+        self.assertEqual(updated_order["payment_status"], "counter_collected")
+        self.assertEqual(updated_order["payment_method"], "counter_cash")
+
+    def test_dispatch_order_and_payment_routes(self):
+        # Dispatch GET /api/v1/orders
+        code, res = dispatch_v1_route(
+            "GET",
+            "/api/v1/orders",
+            {},
+            headers={"Authorization": "mock-owner-token"},
+            query_params={"restaurant_id": "rest_demo_annapurna"},
+        )
+        self.assertEqual(code, 200)
+        self.assertTrue(res["success"])
+        self.assertGreaterEqual(len(res["data"]), 1)
+
+        # Dispatch POST /api/v1/payments/counter-collect
+        code, res = dispatch_v1_route(
+            "POST",
+            "/api/v1/payments/counter-collect",
+            {
+                "order_id": "ord_demo_live_01",
+                "restaurant_id": "rest_demo_annapurna",
+                "amount_paise": 57750,
+                "payment_method": "counter_upi",
+            },
+            headers={"Authorization": "mock-staff-token"},
+        )
+        self.assertEqual(code, 200)
+        self.assertTrue(res["success"])
+        self.assertEqual(res["data"]["payment_status"], "counter_collected")
+
+
+if __name__ == "__main__":
+    unittest.main()
+"""
+Automated Integration Tests for KOT <-> Inventory 360 Auto-Calculations:
+- Automatic raw material stock deduction when KOT enters kitchen workflow ('on_accept' and 'on_create')
+- Strict idempotency across status progression (accepted -> preparing -> ready -> served)
+- Automatic stock reversal when KOT is cancelled or rejected
+- Recipe BOM food costing (COGS in integer paise), gross profit %, and max buildable portions
+- Auto-86 out-of-stock dish synchronization and Auto-Restore on stock reversal or replenishment
+- Live Kitchen Bulk Prep ingredient requirement forecast & KOT summary API endpoints
+"""
+
+import os
+import sys
+import uuid
+
+from fastapi.testclient import TestClient
+
+BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+if BACKEND_ROOT not in sys.path:
+    sys.path.insert(0, BACKEND_ROOT)
+
+from app.main import app  # noqa: E402
+from app.repositories.menu_repo import menu_repository  # noqa: E402
+from app.services.inventory_service import inventory_service  # noqa: E402
+from app.services.recipe_service import recipe_service  # noqa: E402
+
+client = TestClient(app)
+
+
+def test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal():
+    headers = {"Authorization": "Bearer mock-owner-token"}
+    staff_headers = {"Authorization": "Bearer mock-staff-token"}
+    rest_id = "rest_demo_annapurna"
+    suffix = uuid.uuid4().hex[:6]
+
+    # 1. Create raw material with exact stock (1.0 kg) and threshold
+    mat = inventory_service.create_inventory_item(
+        rest_id,
+        {
+            "name": f"KOT Saffron Cream {suffix}",
+            "sku": f"KOT-SAF-{suffix}".upper(),
+            "category_id": "cat_dairy",
+            "base_unit": "kg",
+            "purchase_unit": "kg",
+            "consumption_unit": "g",
+            "opening_stock": 1.0,
+            "current_stock": 1.0,
+            "min_stock_level": 0.3,
+            "reorder_level": 0.5,
+            "avg_purchase_cost_paise": 50000,  # Rs 500.00 / kg
+        },
+    )
+    mat_id = mat["id"]
+
+    # 2. Create dedicated menu dish priced at Rs 400.00 (40000 paise)
+    dish = menu_repository.create_item(
+        {
+            "restaurant_id": rest_id,
+            "category_id": "cat_main_course",
+            "name": f"KOT Saffron Paneer {suffix}",
+            "description": "Test dish for KOT auto-calculations",
+            "price_paise": 40000,
+            "is_veg": True,
+            "is_available": True,
+        }
+    )
+    dish_id = dish["id"]
+
+    # 3. Link Dish Recipe BOM: 400 g (0.4 kg) per portion => max 2 portions from 1.0 kg stock
+    recipe_res = client.post(
+        f"/api/v1/inventory/recipes/{dish_id}",
+        json={
+            "restaurant_id": rest_id,
+            "name": f"Recipe {dish['name']}",
+            "yield_portions": 1.0,
+            "prep_loss_percent": 0.0,
+            "ingredients": [{"material_id": mat_id, "quantity": 400, "unit": "g"}],
+        },
+        headers=headers,
+    )
+    assert recipe_res.status_code == 200, recipe_res.text
+    rec_data = recipe_res.json()
+    assert rec_data["theoretical_cost_paise"] == 20000  # 0.4 kg * 50000 paise
+    assert rec_data["gross_profit_paise"] == 20000
+    assert rec_data["food_cost_percent"] == 50.0
+    assert rec_data["max_portions_possible"] == 2
+
+    # Ensure config is on_accept + auto_86 enabled
+    cfg_res = client.put(
+        "/api/v1/inventory/kot-config",
+        json={
+            "restaurant_id": rest_id,
+            "kot_auto_deduct_inventory": True,
+            "kot_deduction_stage": "on_accept",
+            "auto_86_on_stockout": True,
+        },
+        headers=headers,
+    )
+    assert cfg_res.status_code == 200, cfg_res.text
+
+    # 4. Customer creates order for 2 portions (will consume 0.8 kg, leaving 0.2 kg -> < 1 portion -> Auto-86!)
+    order_res = client.post(
+        "/api/v1/orders",
+        json={
+            "restaurant_id": rest_id,
+            "table_id": "tbl_anna_01",
+            "qr_token": "qr_anna_tbl_01_secure98x",
+            "customer_name": "KOT Test Guest",
+            "items": [{"menu_item_id": dish_id, "quantity": 2}],
+        },
+    )
+    assert order_res.status_code == 201, order_res.text
+    order = order_res.json()
+    order_id = order["id"]
+
+    # On 'pending' creation with on_accept stage, stock MUST NOT yet be deducted
+    assert inventory_service.get_inventory_item(mat_id)["current_stock"] == 1.0
+
+    # Bulk Prep forecast MUST show pending KOT requirement (0.8 kg needed)
+    bulk_res = client.get(
+        "/api/v1/kitchen/bulk-prep",
+        params={"restaurant_id": rest_id},
+        headers=staff_headers,
+    )
+    assert bulk_res.status_code == 200, bulk_res.text
+    bulk_data = bulk_res.json()
+    assert bulk_data["estimated_cogs_paise"] >= 40000
+    matching_req = [r for r in bulk_data["ingredient_requirements"] if r["material_id"] == mat_id]
+    assert len(matching_req) == 1
+    assert matching_req[0]["required_qty"] == 0.8
+
+    # 5. Kitchen accepts KOT -> stock deducts 0.8 kg -> 0.2 kg remains -> Dish auto-86'd
+    acc_res = client.patch(
+        f"/api/v1/orders/{order_id}/status",
+        json={"status": "accepted"},
+        headers=staff_headers,
+    )
+    assert acc_res.status_code == 200, acc_res.text
+    post_acc_stock = inventory_service.get_inventory_item(mat_id)["current_stock"]
+    assert abs(post_acc_stock - 0.2) < 1e-4
+
+    # Verify Auto-86 marked menu item unavailable
+    refreshed_dish = menu_repository.get_item_by_id(dish_id)
+    assert refreshed_dish is not None
+    assert refreshed_dish["is_available"] is False
+    assert refreshed_dish["stock_count"] == 0
+
+    # 6. Progress through preparing -> ready -> served -> MUST be strictly idempotent
+    for st in ("preparing", "ready", "served"):
+        step_res = client.patch(
+            f"/api/v1/orders/{order_id}/status",
+            json={"status": st},
+            headers=staff_headers,
+        )
+        assert step_res.status_code == 200, step_res.text
+        assert abs(inventory_service.get_inventory_item(mat_id)["current_stock"] - 0.2) < 1e-4
+
+    # Verify KOT summary & per-order consumption inspection
+    summary_res = client.get(
+        "/api/v1/inventory/kot-summary",
+        params={"restaurant_id": rest_id},
+        headers=headers,
+    )
+    assert summary_res.status_code == 200, summary_res.text
+    summary = summary_res.json()
+    assert order_id in summary["consumed_order_ids"]
+
+    ord_cons = client.get(
+        f"/api/v1/inventory/orders/{order_id}/consumption",
+        params={"restaurant_id": rest_id},
+        headers=headers,
+    )
+    assert ord_cons.status_code == 200, ord_cons.text
+    assert ord_cons.json()["status"] == "CONSUMED"
+    assert ord_cons.json()["total_cogs_paise"] == 40000
+
+    # 7. Cancel KOT -> Stock MUST reverse back to 1.0 kg & Dish MUST auto-restore!
+    cancel_res = client.patch(
+        f"/api/v1/orders/{order_id}/status",
+        json={"status": "cancelled", "cancellation_reason": "Guest changed table preference"},
+        headers=headers,
+    )
+    assert cancel_res.status_code == 200, cancel_res.text
+    restored_stock = inventory_service.get_inventory_item(mat_id)["current_stock"]
+    assert abs(restored_stock - 1.0) < 1e-4
+
+    restored_dish = menu_repository.get_item_by_id(dish_id)
+    assert restored_dish is not None
+    assert restored_dish["is_available"] is True
+
+    # Cleanup test recipe so global seeded tests remain unaffected
+    del_res = client.delete(
+        f"/api/v1/inventory/recipes/{dish_id}",
+        params={"restaurant_id": rest_id},
+        headers=headers,
+    )
+    assert del_res.status_code == 200
+
+
+def test_kot_on_create_stage_deducts_immediately():
+    headers = {"Authorization": "Bearer mock-owner-token"}
+    rest_id = "rest_demo_annapurna"
+    suffix = uuid.uuid4().hex[:6]
+
+    mat = inventory_service.create_inventory_item(
+        rest_id,
+        {
+            "name": f"Immediate Flour {suffix}",
+            "sku": f"KOT-FLR-{suffix}".upper(),
+            "category_id": "cat_dry_grains",
+            "base_unit": "kg",
+            "purchase_unit": "kg",
+            "consumption_unit": "g",
+            "opening_stock": 5.0,
+            "current_stock": 5.0,
+            "min_stock_level": 1.0,
+            "reorder_level": 2.0,
+            "avg_purchase_cost_paise": 6000,
+        },
+    )
+    dish = menu_repository.create_item(
+        {
+            "restaurant_id": rest_id,
+            "category_id": "cat_tandoor_breads",
+            "name": f"KOT Tandoori Roti {suffix}",
+            "price_paise": 4000,
+            "is_veg": True,
+            "is_available": True,
+        }
+    )
+
+    recipe_service.create_or_update_recipe(
+        rest_id,
+        dish["id"],
+        {
+            "name": "Tandoori Roti BOM",
+            "yield_portions": 1.0,
+            "ingredients": [{"material_id": mat["id"], "quantity": 100, "unit": "g"}],
+        },
+    )
+
+    client.put(
+        "/api/v1/inventory/kot-config",
+        json={
+            "restaurant_id": rest_id,
+            "kot_auto_deduct_inventory": True,
+            "kot_deduction_stage": "on_create",
+        },
+        headers=headers,
+    )
+
+    try:
+        order_res = client.post(
+            "/api/v1/orders",
+            json={
+                "restaurant_id": rest_id,
+                "table_id": "tbl_anna_02",
+                "qr_token": "qr_anna_tbl_02_secure77k",
+                "customer_name": "Immediate Guest",
+                "items": [{"menu_item_id": dish["id"], "quantity": 4}],
+            },
+        )
+        assert order_res.status_code == 201, order_res.text
+        # 4 * 0.1 kg = 0.4 kg deducted immediately on creation -> 4.6 kg remaining
+        post_stock = inventory_service.get_inventory_item(mat["id"])["current_stock"]
+        assert abs(post_stock - 4.6) < 1e-4
+    finally:
+        # Restore default 'on_accept' config for subsequent tests
+        client.put(
+            "/api/v1/inventory/kot-config",
+            json={
+                "restaurant_id": rest_id,
+                "kot_auto_deduct_inventory": True,
+                "kot_deduction_stage": "on_accept",
+                "auto_86_on_stockout": True,
+            },
+            headers=headers,
+        )
+        recipe_service.delete_recipe(dish["id"])

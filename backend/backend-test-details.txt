@@ -1,0 +1,1441 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend
+plugins: anyio-4.16.0
+collecting ... collected 107 items
+
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_admin_route_accessible_by_super_admin PASSED [  0%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_admin_route_forbidden_for_regular_staff PASSED [  1%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_dispatch_subscriptions_and_reports PASSED [  2%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_saas_platform_stats PASSED [  3%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_sales_analytics_reporting PASSED [  4%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_subscription_plans_catalog PASSED [  5%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_tenant_subscription PASSED [  6%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_dispatch_auth_me_endpoint PASSED [  7%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_dispatch_auth_tenants_endpoint PASSED [  8%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_dispatch_verify_endpoint PASSED [  9%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_dispatch_verify_endpoint_missing_token PASSED [ 10%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_missing_or_invalid_token PASSED [ 11%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_mock_admin_token_verification PASSED [ 12%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_mock_owner_token_verification PASSED [ 13%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_mock_staff_token_verification PASSED [ 14%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_require_roles_forbidden PASSED [ 14%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_require_roles_success PASSED [ 15%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_super_admin_bypasses_tenant_boundaries PASSED [ 16%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_tenant_access_allowed_for_valid_tenant PASSED [ 17%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_tenant_access_blocked_for_foreign_tenant PASSED [ 18%]
+app/tests/test_database.py::TestDatabaseAndMigrations::test_all_12_tables_registered_in_metadata PASSED [ 19%]
+app/tests/test_database.py::TestDatabaseAndMigrations::test_database_connection_diagnostics PASSED [ 20%]
+app/tests/test_database.py::TestDatabaseAndMigrations::test_integer_paise_integrity PASSED [ 21%]
+app/tests/test_database.py::TestDatabaseAndMigrations::test_migration_functions_defined PASSED [ 22%]
+app/tests/test_database.py::TestDatabaseAndMigrations::test_tenant_scoping_enforcement PASSED [ 23%]
+app/tests/test_foundation.py::TestBackendFoundation::test_all_17_modules_present PASSED [ 24%]
+app/tests/test_foundation.py::TestBackendFoundation::test_exception_serialization_rfc7807 PASSED [ 25%]
+app/tests/test_foundation.py::TestBackendFoundation::test_health_payload_structure PASSED [ 26%]
+app/tests/test_foundation.py::TestBackendFoundation::test_monetary_engine_integer_paise PASSED [ 27%]
+app/tests/test_foundation.py::TestBackendFoundation::test_v1_route_dispatcher PASSED [ 28%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_dimensional_unit_conversion_calculations PASSED [ 28%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_dispatch_inventory_routes PASSED [ 29%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_inventory_categories PASSED [ 30%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_inventory_valuation_and_threshold_alerts PASSED [ 31%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_raw_materials_crud_and_sku_uniqueness PASSED [ 32%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_supplier_registration_and_contract_pricing PASSED [ 33%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_unit_catalog_and_dimensions PASSED [ 34%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_weighted_average_cost_adjustment PASSED [ 35%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_api_dispatcher_phase5_endpoints PASSED [ 36%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_dashboard_kpis_and_12_fnb_reports PASSED [ 37%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_inter_branch_stock_transfers PASSED [ 38%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_physical_stock_counting_audit_session PASSED [ 39%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_purchase_order_and_grn_stock_credit_timing PASSED [ 40%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_recipe_bom_and_automatic_consumption_idempotency PASSED [ 41%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_wastage_voucher_management PASSED [ 42%]
+app/tests/test_kot_inventory_integration.py::test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal FAILED [ 42%]
+app/tests/test_kot_inventory_integration.py::test_kot_on_create_stage_deducts_immediately FAILED [ 43%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_counter_payment_collection FAILED [ 44%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_dispatch_order_and_payment_routes FAILED [ 45%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_order_creation_with_integer_paise_math PASSED [ 46%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_order_empty_items_rejected PASSED [ 47%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_order_status_transitions PASSED [ 48%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_initiation FAILED [ 49%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_verification_and_idempotency FAILED [ 50%]
+app/tests/test_pos_and_kitchen.py::TestPOSAndKitchen::test_bulk_prep_queue_aggregation PASSED [ 51%]
+app/tests/test_pos_and_kitchen.py::TestPOSAndKitchen::test_dispatch_kitchen_and_pos_endpoints PASSED [ 52%]
+app/tests/test_pos_and_kitchen.py::TestPOSAndKitchen::test_get_kitchen_tickets PASSED [ 53%]
+app/tests/test_pos_and_kitchen.py::TestPOSAndKitchen::test_pos_daily_financial_reconciliation PASSED [ 54%]
+app/tests/test_pos_and_kitchen.py::TestPOSAndKitchen::test_waiter_assignment_to_order PASSED [ 55%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_create_and_update_restaurant PASSED [ 56%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_dispatch_api_endpoints PASSED [ 57%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_full_restaurant_registration_endpoint PASSED [ 57%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_invalid_qr_code_resolution_fails PASSED [ 58%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_list_and_get_demo_restaurant PASSED [ 59%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_menu_item_availability_toggle PASSED [ 60%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_menu_item_integer_paise_enforcement PASSED [ 61%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_public_qr_code_resolution PASSED [ 62%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_restaurant_registration_validation_errors PASSED [ 63%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_table_creation_and_qr_token_generation PASSED [ 64%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_credit_coins_requires_verified_payment FAILED [ 65%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_customer_wallet_inquiry PASSED [ 66%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_dispatch_rewards_and_inventory_routes PASSED [ 67%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_inventory_stock_adjustments_and_low_stock PASSED [ 68%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_redeem_coins_insufficient_balance_fails PASSED [ 69%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_redeem_coins_successful PASSED [ 70%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_alembic_upgrade_downgrade_cycle PASSED [ 71%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation FAILED [ 71%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_fresh_user_has_zero_demo_restaurants FAILED [ 72%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_mock_tokens_and_unsigned_jwts_rejected_outside_test FAILED [ 73%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation FAILED [ 74%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_production_config_validation_rejects_insecure_defaults FAILED [ 75%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_rate_limiting_and_request_id_header FAILED [ 76%]
+app/tests/test_stage2_ordering_and_menu.py::TestStage2OrderingAndMenu::test_alembic_003_migration_columns_and_indexes PASSED [ 77%]
+app/tests/test_stage2_ordering_and_menu.py::TestStage2OrderingAndMenu::test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow FAILED [ 78%]
+app/tests/test_stage3_kds_waiter_realtime.py::test_alembic_004_upgrade_and_downgrade PASSED [ 79%]
+app/tests/test_stage3_kds_waiter_realtime.py::test_waiter_crud_pin_token_rbac_and_logout_revocation FAILED [ 80%]
+app/tests/test_stage3_kds_waiter_realtime.py::test_kitchen_pin_login_ticket_lifecycle_and_history FAILED [ 81%]
+app/tests/test_stage3_kds_waiter_realtime.py::test_persistent_service_calls_and_websocket_live_floor_sync FAILED [ 82%]
+app/tests/test_super360_and_rbac.py::TestSuper360AndRBAC::test_separate_waiter_pin_login PASSED [ 83%]
+app/tests/test_super360_and_rbac.py::TestSuper360AndRBAC::test_super_admin_full_control_plan_and_status PASSED [ 84%]
+app/tests/test_super360_and_rbac.py::TestSuper360AndRBAC::test_super_admin_rbac_assignment_and_revocation PASSED [ 85%]
+app/tests/test_super360_and_rbac.py::TestSuper360AndRBAC::test_super_admin_requires_super_admin_token PASSED [ 85%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_crm_flat_paise_promo PASSED [ 86%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_crm_percentage_promo_with_cap PASSED [ 87%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_crm_promo_minimum_order_threshold PASSED [ 88%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_customer_directory_and_spend_accumulation PASSED [ 89%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_dispatch_endpoints_integration PASSED [ 90%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_floor_service_buzzer_calls PASSED [ 91%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_menu_stock_management PASSED [ 92%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_multi_unit_branches PASSED [ 93%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_waiter_listing_and_creation PASSED [ 94%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_waiter_order_assignment_and_service_increment PASSED [ 95%]
+tests/test_rewards.py::TestRewardsAndCoinsEngine::test_coin_earning_calculation PASSED [ 96%]
+tests/test_rewards.py::TestRewardsAndCoinsEngine::test_critical_business_rule_post_payment_invariant PASSED [ 97%]
+tests/test_rewards.py::TestRewardsAndCoinsEngine::test_payment_verification_and_idempotency PASSED [ 98%]
+tests/test_rewards.py::TestRewardsAndCoinsEngine::test_redemption_limits_and_caps PASSED [ 99%]
+tests/test_rewards.py::TestRewardsAndCoinsEngine::test_refund_reversal_on_cancellation PASSED [100%]
+
+================================== FAILURES ===================================
+_______ test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal ________
+
+    def test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal():
+        headers = {"Authorization": "Bearer mock-owner-token"}
+        staff_headers = {"Authorization": "Bearer mock-staff-token"}
+        rest_id = "rest_demo_annapurna"
+        suffix = uuid.uuid4().hex[:6]
+    
+        # 1. Create raw material with exact stock (1.0 kg) and threshold
+        mat = inventory_service.create_inventory_item(
+            rest_id,
+            {
+                "name": f"KOT Saffron Cream {suffix}",
+                "sku": f"KOT-SAF-{suffix}".upper(),
+                "category_id": "cat_dairy",
+                "base_unit": "kg",
+                "purchase_unit": "kg",
+                "consumption_unit": "g",
+                "opening_stock": 1.0,
+                "current_stock": 1.0,
+                "min_stock_level": 0.3,
+                "reorder_level": 0.5,
+                "avg_purchase_cost_paise": 50000,  # Rs 500.00 / kg
+            },
+        )
+        mat_id = mat["id"]
+    
+        # 2. Create dedicated menu dish priced at Rs 400.00 (40000 paise)
+        dish = menu_repository.create_item(
+            {
+                "restaurant_id": rest_id,
+                "category_id": "cat_main_course",
+                "name": f"KOT Saffron Paneer {suffix}",
+                "description": "Test dish for KOT auto-calculations",
+                "price_paise": 40000,
+                "is_veg": True,
+                "is_available": True,
+            }
+        )
+        dish_id = dish["id"]
+    
+        # 3. Link Dish Recipe BOM: 400 g (0.4 kg) per portion => max 2 portions from 1.0 kg stock
+        recipe_res = client.post(
+            f"/api/v1/inventory/recipes/{dish_id}",
+            json={
+                "restaurant_id": rest_id,
+                "name": f"Recipe {dish['name']}",
+                "yield_portions": 1.0,
+                "prep_loss_percent": 0.0,
+                "ingredients": [{"material_id": mat_id, "quantity": 400, "unit": "g"}],
+            },
+            headers=headers,
+        )
+        assert recipe_res.status_code == 200, recipe_res.text
+        rec_data = recipe_res.json()
+        assert rec_data["theoretical_cost_paise"] == 20000  # 0.4 kg * 50000 paise
+>       assert rec_data["gross_profit_paise"] == 20000
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'gross_profit_paise'
+
+dish       = {'category_id': 'cat_main_course',
+ 'created_at': '2026-12-10T16:49:07.866596+00:00',
+ 'description': 'Test dish for KOT auto-calculations',
+ 'id': 'item_d69d795904',
+ 'image_url': None,
+ 'is_available': True,
+ 'is_low_stock': False,
+ 'is_spicy': False,
+ 'is_veg': True,
+ 'name': 'KOT Saffron Paneer 0aa58f',
+ 'price_paise': 40000,
+ 'restaurant_id': 'rest_demo_annapurna',
+ 'stock_count': None}
+dish_id    = 'item_d69d795904'
+headers    = {'Authorization': 'Bearer mock-owner-token'}
+mat        = {'available_stock': 1.0,
+ 'avg_purchase_cost_paise': 50000,
+ 'base_unit': 'kg',
+ 'category_id': 'cat_dairy',
+ 'category_name': 'Dairy & Cheese',
+ 'consumption_unit': 'g',
+ 'cost_price_paise': 50000,
+ 'created_at': '2026-12-10T16:49:07.866596+00:00',
+ 'current_stock': 1.0,
+ 'description': None,
+ 'id': 'inv_e83a09cb1a',
+ 'is_active': True,
+ 'is_low_stock': True,
+ 'is_out_of_stock': False,
+ 'is_perishable': False,
+ 'last_purchase_cost_paise': 50000,
+ 'max_stock': 100.0,
+ 'min_stock': 5.0,
+ 'min_threshold': 5.0,
+ 'name': 'KOT Saffron Cream 0aa58f',
+ 'opening_stock': 1.0,
+ 'purchase_unit': 'kg',
+ 'reorder_level': 0.5,
+ 'restaurant_id': 'rest_demo_annapurna',
+ 'sku': 'KOT-SAF-0AA58F',
+ 'storage_location': 'Main Kitchen Store',
+ 'supplier_id': None,
+ 'supplier_name': None,
+ 'unit': 'kg',
+ 'valuation_inr': 500.0,
+ 'valuation_paise': 50000}
+mat_id     = 'inv_e83a09cb1a'
+rec_data   = {'id': 'rec_item_d69d795904',
+ 'ingredients': [{'base_unit': 'kg',
+                  'cost_paise': 20000,
+                  'material_id': 'inv_e83a09cb1a',
+                  'material_name': 'KOT Saffron Cream 0aa58f',
+                  'quantity': 400.0,
+                  'quantity_in_base': 0.4,
+                  'unit': 'g'}],
+ 'is_active': True,
+ 'menu_item_id': 'item_d69d795904',
+ 'name': 'Recipe KOT Saffron Paneer 0aa58f',
+ 'prep_loss_percent': 0.0,
+ 'restaurant_id': 'rest_demo_annapurna',
+ 'theoretical_cost_paise': 20000,
+ 'updated_at': '2026-12-10T16:49:07.913679+00:00',
+ 'version': 1,
+ 'yield_portions': 1.0}
+recipe_res = <Response [200 OK]>
+rest_id    = 'rest_demo_annapurna'
+staff_headers = {'Authorization': 'Bearer mock-staff-token'}
+suffix     = '0aa58f'
+
+app\tests\test_kot_inventory_integration.py:83: KeyError
+________________ test_kot_on_create_stage_deducts_immediately _________________
+
+    def test_kot_on_create_stage_deducts_immediately():
+        headers = {"Authorization": "Bearer mock-owner-token"}
+        rest_id = "rest_demo_annapurna"
+        suffix = uuid.uuid4().hex[:6]
+    
+        mat = inventory_service.create_inventory_item(
+            rest_id,
+            {
+                "name": f"Immediate Flour {suffix}",
+                "sku": f"KOT-FLR-{suffix}".upper(),
+                "category_id": "cat_dry_grains",
+                "base_unit": "kg",
+                "purchase_unit": "kg",
+                "consumption_unit": "g",
+                "opening_stock": 5.0,
+                "current_stock": 5.0,
+                "min_stock_level": 1.0,
+                "reorder_level": 2.0,
+                "avg_purchase_cost_paise": 6000,
+            },
+        )
+        dish = menu_repository.create_item(
+            {
+                "restaurant_id": rest_id,
+                "category_id": "cat_tandoor_breads",
+                "name": f"KOT Tandoori Roti {suffix}",
+                "price_paise": 4000,
+                "is_veg": True,
+                "is_available": True,
+            }
+        )
+    
+        recipe_service.create_or_update_recipe(
+            rest_id,
+            dish["id"],
+            {
+                "name": "Tandoori Roti BOM",
+                "yield_portions": 1.0,
+                "ingredients": [{"material_id": mat["id"], "quantity": 100, "unit": "g"}],
+            },
+        )
+    
+        client.put(
+            "/api/v1/inventory/kot-config",
+            json={
+                "restaurant_id": rest_id,
+                "kot_auto_deduct_inventory": True,
+                "kot_deduction_stage": "on_create",
+            },
+            headers=headers,
+        )
+    
+        try:
+            order_res = client.post(
+                "/api/v1/orders",
+                json={
+                    "restaurant_id": rest_id,
+                    "table_id": "tbl_anna_02",
+                    "qr_token": "qr_anna_tbl_02_secure77k",
+                    "customer_name": "Immediate Guest",
+                    "items": [{"menu_item_id": dish["id"], "quantity": 4}],
+                },
+            )
+>           assert order_res.status_code == 201, order_res.text
+E           AssertionError: {"detail":[{"type":"missing","loc":["body","table_number"],"msg":"Field required","input":{"restaurant_id":"rest_demo_annapurna","table_id":"tbl_anna_02","qr_token":"qr_anna_tbl_02_secure77k","customer_name":"Immediate Guest","items":[{"menu_item_id":"item_49244b56a8","quantity":4}]}},{"type":"missing","loc":["body","items",0,"name"],"msg":"Field required","input":{"menu_item_id":"item_49244b56a8","quantity":4}},{"type":"missing","loc":["body","items",0,"price_paise"],"msg":"Field required","input":{"menu_item_id":"item_49244b56a8","quantity":4}}]}
+E           assert 422 == 201
+E            +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+dish       = {'category_id': 'cat_tandoor_breads',
+ 'created_at': '2026-12-10T16:49:08.063881+00:00',
+ 'description': None,
+ 'id': 'item_49244b56a8',
+ 'image_url': None,
+ 'is_available': True,
+ 'is_low_stock': False,
+ 'is_spicy': False,
+ 'is_veg': True,
+ 'name': 'KOT Tandoori Roti df14fc',
+ 'price_paise': 4000,
+ 'restaurant_id': 'rest_demo_annapurna',
+ 'stock_count': None}
+headers    = {'Authorization': 'Bearer mock-owner-token'}
+mat        = {'available_stock': 5.0,
+ 'avg_purchase_cost_paise': 6000,
+ 'base_unit': 'kg',
+ 'category_id': 'cat_dry_grains',
+ 'category_name': 'General',
+ 'consumption_unit': 'g',
+ 'cost_price_paise': 6000,
+ 'created_at': '2026-12-10T16:49:08.063881+00:00',
+ 'current_stock': 5.0,
+ 'description': None,
+ 'id': 'inv_76768dc0a0',
+ 'is_active': True,
+ 'is_low_stock': True,
+ 'is_out_of_stock': False,
+ 'is_perishable': False,
+ 'last_purchase_cost_paise': 6000,
+ 'max_stock': 100.0,
+ 'min_stock': 5.0,
+ 'min_threshold': 5.0,
+ 'name': 'Immediate Flour df14fc',
+ 'opening_stock': 5.0,
+ 'purchase_unit': 'kg',
+ 'reorder_level': 2.0,
+ 'restaurant_id': 'rest_demo_annapurna',
+ 'sku': 'KOT-FLR-DF14FC',
+ 'storage_location': 'Main Kitchen Store',
+ 'supplier_id': None,
+ 'supplier_name': None,
+ 'unit': 'kg',
+ 'valuation_inr': 300.0,
+ 'valuation_paise': 30000}
+order_res  = <Response [422 Unprocessable Entity]>
+rest_id    = 'rest_demo_annapurna'
+suffix     = 'df14fc'
+
+app\tests\test_kot_inventory_integration.py:262: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    def test_kot_on_create_stage_deducts_immediately():
+        headers = {"Authorization": "Bearer mock-owner-token"}
+        rest_id = "rest_demo_annapurna"
+        suffix = uuid.uuid4().hex[:6]
+    
+        mat = inventory_service.create_inventory_item(
+            rest_id,
+            {
+                "name": f"Immediate Flour {suffix}",
+                "sku": f"KOT-FLR-{suffix}".upper(),
+                "category_id": "cat_dry_grains",
+                "base_unit": "kg",
+                "purchase_unit": "kg",
+                "consumption_unit": "g",
+                "opening_stock": 5.0,
+                "current_stock": 5.0,
+                "min_stock_level": 1.0,
+                "reorder_level": 2.0,
+                "avg_purchase_cost_paise": 6000,
+            },
+        )
+        dish = menu_repository.create_item(
+            {
+                "restaurant_id": rest_id,
+                "category_id": "cat_tandoor_breads",
+                "name": f"KOT Tandoori Roti {suffix}",
+                "price_paise": 4000,
+                "is_veg": True,
+                "is_available": True,
+            }
+        )
+    
+        recipe_service.create_or_update_recipe(
+            rest_id,
+            dish["id"],
+            {
+                "name": "Tandoori Roti BOM",
+                "yield_portions": 1.0,
+                "ingredients": [{"material_id": mat["id"], "quantity": 100, "unit": "g"}],
+            },
+        )
+    
+        client.put(
+            "/api/v1/inventory/kot-config",
+            json={
+                "restaurant_id": rest_id,
+                "kot_auto_deduct_inventory": True,
+                "kot_deduction_stage": "on_create",
+            },
+            headers=headers,
+        )
+    
+        try:
+            order_res = client.post(
+                "/api/v1/orders",
+                json={
+                    "restaurant_id": rest_id,
+                    "table_id": "tbl_anna_02",
+                    "qr_token": "qr_anna_tbl_02_secure77k",
+                    "customer_name": "Immediate Guest",
+                    "items": [{"menu_item_id": dish["id"], "quantity": 4}],
+                },
+            )
+            assert order_res.status_code == 201, order_res.text
+            # 4 * 0.1 kg = 0.4 kg deducted immediately on creation -> 4.6 kg remaining
+            post_stock = inventory_service.get_inventory_item(mat["id"])["current_stock"]
+            assert abs(post_stock - 4.6) < 1e-4
+        finally:
+            # Restore default 'on_accept' config for subsequent tests
+            client.put(
+                "/api/v1/inventory/kot-config",
+                json={
+                    "restaurant_id": rest_id,
+                    "kot_auto_deduct_inventory": True,
+                    "kot_deduction_stage": "on_accept",
+                    "auto_86_on_stockout": True,
+                },
+                headers=headers,
+            )
+>           recipe_service.delete_recipe(dish["id"])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'RecipeService' object has no attribute 'delete_recipe'
+
+dish       = {'category_id': 'cat_tandoor_breads',
+ 'created_at': '2026-12-10T16:49:08.063881+00:00',
+ 'description': None,
+ 'id': 'item_49244b56a8',
+ 'image_url': None,
+ 'is_available': True,
+ 'is_low_stock': False,
+ 'is_spicy': False,
+ 'is_veg': True,
+ 'name': 'KOT Tandoori Roti df14fc',
+ 'price_paise': 4000,
+ 'restaurant_id': 'rest_demo_annapurna',
+ 'stock_count': None}
+headers    = {'Authorization': 'Bearer mock-owner-token'}
+mat        = {'available_stock': 5.0,
+ 'avg_purchase_cost_paise': 6000,
+ 'base_unit': 'kg',
+ 'category_id': 'cat_dry_grains',
+ 'category_name': 'General',
+ 'consumption_unit': 'g',
+ 'cost_price_paise': 6000,
+ 'created_at': '2026-12-10T16:49:08.063881+00:00',
+ 'current_stock': 5.0,
+ 'description': None,
+ 'id': 'inv_76768dc0a0',
+ 'is_active': True,
+ 'is_low_stock': True,
+ 'is_out_of_stock': False,
+ 'is_perishable': False,
+ 'last_purchase_cost_paise': 6000,
+ 'max_stock': 100.0,
+ 'min_stock': 5.0,
+ 'min_threshold': 5.0,
+ 'name': 'Immediate Flour df14fc',
+ 'opening_stock': 5.0,
+ 'purchase_unit': 'kg',
+ 'reorder_level': 2.0,
+ 'restaurant_id': 'rest_demo_annapurna',
+ 'sku': 'KOT-FLR-DF14FC',
+ 'storage_location': 'Main Kitchen Store',
+ 'supplier_id': None,
+ 'supplier_name': None,
+ 'unit': 'kg',
+ 'valuation_inr': 300.0,
+ 'valuation_paise': 30000}
+order_res  = <Response [422 Unprocessable Entity]>
+rest_id    = 'rest_demo_annapurna'
+suffix     = 'df14fc'
+
+app\tests\test_kot_inventory_integration.py:278: AttributeError
+____________ TestOrdersAndPayments.test_counter_payment_collection ____________
+
+self = <test_orders_and_payments.TestOrdersAndPayments testMethod=test_counter_payment_collection>
+
+    def test_counter_payment_collection(self):
+        # Create a fresh order for cash collection
+        order = order_service.create_order({
+            "restaurant_id": "rest_demo_annapurna",
+            "table_id": "tbl_anna_01",
+            "table_number": "1",
+            "qr_token": "qr_anna_tbl_01_secure98x",
+            "items": [
+                {
+                    "menu_item_id": "item_crispy_corn",
+                    "name": "Crispy Chilli Corn",
+                    "price_paise": 18000,
+                    "quantity": 1,
+                    "is_veg": True,
+                }
+            ],
+            "payment_method": "counter_cash",
+        })
+        self.assertEqual(order["payment_status"], "counter_unpaid")
+    
+        # Waiter collects cash at table
+>       collect_res = payment_service.collect_counter_payment(
+            order_id=order["id"],
+            restaurant_id="rest_demo_annapurna",
+            amount_paise=order["total_paise"],
+            payment_method="counter_cash",
+            collected_by_staff_id="staff_waiter_ramesh",
+        )
+
+order      = {'assigned_waiter_name': None,
+ 'branch_id': 'branch_annapurna_main',
+ 'coin_discount_paise': 0,
+ 'coins_earned': 1,
+ 'coins_redeemed': 0,
+ 'created_at': '2026-12-10T16:49:08.105089+00:00',
+ 'currency': 'INR',
+ 'customer_name': None,
+ 'customer_notes': None,
+ 'customer_phone': None,
+ 'gst_paise': 900,
+ 'id': 'ord_5566d0e36595',
+ 'item_count': 1,
+ 'items': [{'id': 'ord_item_da30ad03bb',
+            'is_veg': True,
+            'menu_item_id': 'item_crispy_corn',
+            'name': 'Crispy Chilli Corn',
+            'notes': None,
+            'order_id': 'ord_5566d0e36595',
+            'price_paise': 18000,
+            'quantity': 1,
+            'subtotal_paise': 18000}],
+ 'order_number': 'VSW-ORD-20261210-101',
+ 'payment_method': 'counter_cash',
+ 'payment_status': 'counter_unpaid',
+ 'qr_token': 'qr_anna_tbl_01_secure98x',
+ 'restaurant_id': 'rest_demo_annapurna',
+ 'status': 'pending',
+ 'subtotal_paise': 18000,
+ 'table_id': 'tbl_anna_01',
+ 'table_number': '1',
+ 'total_paise': 18900}
+self       = <test_orders_and_payments.TestOrdersAndPayments testMethod=test_counter_payment_collection>
+
+app\tests\test_orders_and_payments.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.services.payment_service.PaymentService object at 0x000001899C65B950>
+order_id = 'ord_5566d0e36595', restaurant_id = 'rest_demo_annapurna'
+amount_paise = 18900, payment_method = 'counter_cash'
+collected_by_staff_id = 'staff_waiter_ramesh', idempotency_key = None
+
+    def collect_counter_payment(
+        self,
+        order_id: str,
+        restaurant_id: str,
+        amount_paise: int,
+        payment_method: str = "counter_cash",
+        collected_by_staff_id: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> Dict[str, Any]:
+    
+        if payment_method not in (
+            "counter_cash",
+            "counter_card",
+            "counter_upi",
+        ):
+            raise ValidationException(
+                "Unsupported counter payment method."
+            )
+    
+        if not idempotency_key:
+>           raise ValidationException(
+                "Counter payment idempotency key is required."
+            )
+E           app.core.exceptions.ValidationException: Counter payment idempotency key is required.
+
+amount_paise = 18900
+collected_by_staff_id = 'staff_waiter_ramesh'
+idempotency_key = None
+order_id   = 'ord_5566d0e36595'
+payment_method = 'counter_cash'
+restaurant_id = 'rest_demo_annapurna'
+self       = <app.services.payment_service.PaymentService object at 0x000001899C65B950>
+
+app\services\payment_service.py:299: ValidationException
+________ TestOrdersAndPayments.test_dispatch_order_and_payment_routes _________
+
+self = <test_orders_and_payments.TestOrdersAndPayments testMethod=test_dispatch_order_and_payment_routes>
+
+    def test_dispatch_order_and_payment_routes(self):
+        # Dispatch GET /api/v1/orders
+        code, res = dispatch_v1_route(
+            "GET",
+            "/api/v1/orders",
+            {},
+            headers={"Authorization": "mock-owner-token"},
+            query_params={"restaurant_id": "rest_demo_annapurna"},
+        )
+        self.assertEqual(code, 200)
+        self.assertTrue(res["success"])
+        self.assertGreaterEqual(len(res["data"]), 1)
+    
+        # Dispatch POST /api/v1/payments/counter-collect
+        code, res = dispatch_v1_route(
+            "POST",
+            "/api/v1/payments/counter-collect",
+            {
+                "order_id": "ord_demo_live_01",
+                "restaurant_id": "rest_demo_annapurna",
+                "amount_paise": 57750,
+                "payment_method": "counter_upi",
+            },
+            headers={"Authorization": "mock-staff-token"},
+        )
+>       self.assertEqual(code, 200)
+E       AssertionError: 422 != 200
+
+code       = 422
+res        = {'error': {'code': 'VALIDATION_ERROR',
+           'message': 'Counter payment idempotency key is required.'},
+ 'success': False}
+self       = <test_orders_and_payments.TestOrdersAndPayments testMethod=test_dispatch_order_and_payment_routes>
+
+app\tests\test_orders_and_payments.py:174: AssertionError
+____________ TestOrdersAndPayments.test_phonepe_payment_initiation ____________
+
+self = <test_orders_and_payments.TestOrdersAndPayments testMethod=test_phonepe_payment_initiation>
+
+    def test_phonepe_payment_initiation(self):
+>       res = payment_service.initiate_phonepe_payment(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            order_id="ord_demo_live_01",
+            restaurant_id="rest_demo_annapurna",
+            amount_paise=57750,
+            idempotency_key="idemp_test_phonepe_001",
+            customer_phone="+91 98450 12345",
+        )
+E       AttributeError: 'PaymentService' object has no attribute 'initiate_phonepe_payment'
+
+self       = <test_orders_and_payments.TestOrdersAndPayments testMethod=test_phonepe_payment_initiation>
+
+app\tests\test_orders_and_payments.py:77: AttributeError
+___ TestOrdersAndPayments.test_phonepe_payment_verification_and_idempotency ___
+
+self = <test_orders_and_payments.TestOrdersAndPayments testMethod=test_phonepe_payment_verification_and_idempotency>
+
+    def test_phonepe_payment_verification_and_idempotency(self):
+        idemp_key = "idemp_verify_callback_99"
+        # First verification
+>       res = payment_service.verify_phonepe_callback(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            order_id="ord_demo_live_01",
+            idempotency_key=idemp_key,
+            amount_paise=57750,
+            provider_transaction_id="TXN_PHONEPE_123456",
+            status="SUCCESS",
+        )
+E       AttributeError: 'PaymentService' object has no attribute 'verify_phonepe_callback'
+
+idemp_key  = 'idemp_verify_callback_99'
+self       = <test_orders_and_payments.TestOrdersAndPayments testMethod=test_phonepe_payment_verification_and_idempotency>
+
+app\tests\test_orders_and_payments.py:92: AttributeError
+_____ TestRewardsAndInventory.test_credit_coins_requires_verified_payment _____
+
+self = <test_rewards_and_inventory.TestRewardsAndInventory testMethod=test_credit_coins_requires_verified_payment>
+
+    def test_credit_coins_requires_verified_payment(self):
+        # Create an unpaid order
+        order = order_service.create_order({
+            "restaurant_id": "rest_demo_annapurna",
+            "table_id": "tbl_anna_01",
+            "qr_token": "qr_anna_tbl_01_secure98x",
+            "customer_phone": "+91 99999 88888",
+            "items": [
+                {
+                    "menu_item_id": "item_crispy_corn",
+                    "name": "Crispy Chilli Corn",
+                    "price_paise": 18000,
+                    "quantity": 1,
+                }
+            ],
+            "payment_method": "phonepe_upi",
+        })
+        self.assertEqual(order["payment_status"], "counter_unpaid")
+    
+        # Crediting coins on an unpaid order must fail with RewardInvariantException
+        with self.assertRaises(RewardInvariantException):
+            reward_service.credit_coins_for_order(
+                restaurant_id="rest_demo_annapurna",
+                order_id=order["id"],
+                customer_phone="+91 99999 88888",
+                amount=18,
+            )
+    
+        # Mark paid via counter collection
+>       payment_service.collect_counter_payment(
+            order_id=order["id"],
+            restaurant_id="rest_demo_annapurna",
+            amount_paise=order["total_paise"],
+            payment_method="counter_cash",
+        )
+
+order      = {'assigned_waiter_name': None,
+ 'branch_id': 'branch_annapurna_main',
+ 'coin_discount_paise': 0,
+ 'coins_earned': 1,
+ 'coins_redeemed': 0,
+ 'created_at': '2026-12-10T16:49:08.132621+00:00',
+ 'currency': 'INR',
+ 'customer_name': None,
+ 'customer_notes': None,
+ 'customer_phone': '+91 99999 88888',
+ 'gst_paise': 900,
+ 'id': 'ord_2fb1c34916f8',
+ 'item_count': 1,
+ 'items': [{'id': 'ord_item_64d574a5d9',
+            'is_veg': True,
+            'menu_item_id': 'item_crispy_corn',
+            'name': 'Crispy Chilli Corn',
+            'notes': None,
+            'order_id': 'ord_2fb1c34916f8',
+            'price_paise': 18000,
+            'quantity': 1,
+            'subtotal_paise': 18000}],
+ 'order_number': 'VSW-ORD-20261210-103',
+ 'payment_method': 'phonepe_upi',
+ 'payment_status': 'counter_unpaid',
+ 'qr_token': 'qr_anna_tbl_01_secure98x',
+ 'restaurant_id': 'rest_demo_annapurna',
+ 'status': 'pending',
+ 'subtotal_paise': 18000,
+ 'table_id': 'tbl_anna_01',
+ 'table_number': '1',
+ 'total_paise': 18900}
+self       = <test_rewards_and_inventory.TestRewardsAndInventory testMethod=test_credit_coins_requires_verified_payment>
+
+app\tests\test_rewards_and_inventory.py:52: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <app.services.payment_service.PaymentService object at 0x000001899C65B950>
+order_id = 'ord_2fb1c34916f8', restaurant_id = 'rest_demo_annapurna'
+amount_paise = 18900, payment_method = 'counter_cash'
+collected_by_staff_id = None, idempotency_key = None
+
+    def collect_counter_payment(
+        self,
+        order_id: str,
+        restaurant_id: str,
+        amount_paise: int,
+        payment_method: str = "counter_cash",
+        collected_by_staff_id: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> Dict[str, Any]:
+    
+        if payment_method not in (
+            "counter_cash",
+            "counter_card",
+            "counter_upi",
+        ):
+            raise ValidationException(
+                "Unsupported counter payment method."
+            )
+    
+        if not idempotency_key:
+>           raise ValidationException(
+                "Counter payment idempotency key is required."
+            )
+E           app.core.exceptions.ValidationException: Counter payment idempotency key is required.
+
+amount_paise = 18900
+collected_by_staff_id = None
+idempotency_key = None
+order_id   = 'ord_2fb1c34916f8'
+payment_method = 'counter_cash'
+restaurant_id = 'rest_demo_annapurna'
+self       = <app.services.payment_service.PaymentService object at 0x000001899C65B950>
+
+app\services\payment_service.py:299: ValidationException
+_ TestStage1SecureFoundation.test_auth_verify_session_persistence_and_logout_revocation _
+
+self = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_auth_verify_session_persistence_and_logout_revocation>
+
+    def test_auth_verify_session_persistence_and_logout_revocation(self):
+        """Verify /auth/verify persists DB user+session+audit and /auth/logout revokes the token."""
+        temp_token = "mock-session-revocation-check"
+        MOCK_TOKENS[temp_token] = {
+            "uid": "usr_session_check_01",
+            "email": "session.check@vsw.in",
+            "email_verified": True,
+            "name": "Session Check User",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            verify_res = self.client.post("/api/v1/auth/verify", json={"id_token": temp_token})
+            self.assertEqual(verify_res.status_code, 200)
+            body = verify_res.json()
+            self.assertTrue(body["success"])
+>           session_id = body["session_id"]
+                         ^^^^^^^^^^^^^^^^^^
+E           KeyError: 'session_id'
+
+body       = {'accessible_tenants': [{'branch_id': None,
+                         'is_active': True,
+                         'restaurant_id': 'rest_demo_annapurna',
+                         'restaurant_name': 'Annapurna Pure Veg (Demo)',
+                         'role': 'owner'}],
+ 'success': True,
+ 'user': {'display_name': 'Session Check User',
+          'email': 'session.check@vsw.in',
+          'email_verified': True,
+          'is_super_admin': False,
+          'roles': ['owner'],
+          'tenant_roles': {},
+          'uid': 'usr_session_check_01'}}
+self       = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_auth_verify_session_persistence_and_logout_revocation>
+temp_token = 'mock-session-revocation-check'
+verify_res = <Response [200 OK]>
+
+app\tests\test_stage1_foundation.py:185: KeyError
+____ TestStage1SecureFoundation.test_fresh_user_has_zero_demo_restaurants _____
+
+self = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_fresh_user_has_zero_demo_restaurants>
+
+    def test_fresh_user_has_zero_demo_restaurants(self):
+        """Fresh authenticated user must see an empty restaurant list, never demo fallback data."""
+        fresh_token = "mock-fresh-empty-user"
+        MOCK_TOKENS[fresh_token] = {
+            "uid": "usr_brand_new_01",
+            "email": "brand.new@kitchen.in",
+            "email_verified": True,
+            "name": "Brand New Owner",
+            "roles": ["user"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            r1 = self.client.get(
+                "/api/v1/restaurants", headers={"Authorization": f"Bearer {fresh_token}"}
+            )
+            self.assertEqual(r1.status_code, 200)
+>           self.assertEqual(r1.json(), [])
+E           AssertionError: Lists differ: [{'name': 'Annapurna Pure Veg', 'tagline':[648 chars]one}] != []
+E           
+E           First list contains 1 additional elements.
+E           First extra element 0:
+E           {'name': 'Annapurna Pure Veg', 'tagline': 'Authentic Indian Flavors & Pure Vegetarian Delights', 'phone': '+91 98765 43210', 'address': '108 Food Street, Indiranagar', 'city': 'Bengaluru', 'state': 'Karnataka', 'pin_code': '560038', 'currency': 'INR', 'gst_percentage': 5.0, 'phonepe_upi_vpa': 'annapurna.resto@ybl', 'phonepe_merchant_id': 'MERCHANTUAT_ANNAPURNA', 'payment_policy': 'hybrid', 'id': 'rest_demo_annapurna', 'owner_id': 'usr_demo_owner', 'owner_email': 'owner@vswresto.com', 'owner_name': None, 'gstin': None, 'fssai_license': None, 'cuisine_type': None, 'outlet_type': None, 'is_active': True, 'is_demo': True, 'created_at': '2026-12-10T16:49:03.118515+00:00', 'branches': None}
+E           
+E           Diff is 795 characters long. Set self.maxDiff to None to see it.
+
+fresh_token = 'mock-fresh-empty-user'
+r1         = <Response [200 OK]>
+self       = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_fresh_user_has_zero_demo_restaurants>
+
+app\tests\test_stage1_foundation.py:242: AssertionError
+_ TestStage1SecureFoundation.test_mock_tokens_and_unsigned_jwts_rejected_outside_test _
+
+self = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_mock_tokens_and_unsigned_jwts_rejected_outside_test>
+
+    def test_mock_tokens_and_unsigned_jwts_rejected_outside_test(self):
+        """Verify mock-* tokens and unsigned JWTs raise UnauthorizedException outside test mode."""
+        orig_env = settings.ENVIRONMENT
+>       orig_mock = settings.ALLOW_MOCK_AUTH
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+orig_env   = 'test'
+self       = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_mock_tokens_and_unsigned_jwts_rejected_outside_test>
+
+app\tests\test_stage1_foundation.py:152: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = Settings(ENVIRONMENT='test', DEBUG=True, APP_NAME='VSW Restaurant OS Backend', APP_VERSION='1.0.0', API_V1_PREFIX='/ap...JWT_ALGORITHM='HS256', QR_TOKEN_SALT='unguessable-restaurant-qr-salt', DEFAULT_CURRENCY='INR', DEFAULT_GST_PERCENT=5.0)
+item = 'ALLOW_MOCK_AUTH'
+
+    def __getattr__(self, item: str) -> Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+>                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'Settings' object has no attribute 'ALLOW_MOCK_AUTH'
+
+__class__  = <class 'pydantic.main.BaseModel'>
+item       = 'ALLOW_MOCK_AUTH'
+private_attributes = {}
+pydantic_extra = None
+self       = Settings(ENVIRONMENT='test', DEBUG=True, APP_NAME='VSW Restaurant OS Backend', APP_VERSION='1.0.0', API_V1_PREFIX='/api/v1', HOST='0.0.0.0', PORT=8080, ALLOWED_ORIGINS=['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:5173', 'http://127.0.0.1:5173'], DATABASE_URL='sqlite:////tmp/vsw_pytest_stage1.db', RATE_LIMIT_DEFAULT='100/minute', RATE_LIMIT_ENABLED=True, FIREBASE_PROJECT_ID='my-qr--management', FIREBASE_CREDENTIALS_PATH='secrets/firebase-service-account.json', PHONEPE_MERCHANT_ID='M22O8Z9EXAMPLE', PHONEPE_SALT_KEY='f196a6d6-example-salt-key-phonepe', PHONEPE_SALT_INDEX=1, PHONEPE_ENV='UAT', PHONEPE_CALLBACK_URL='https://api.vswrestaurantos.com/api/v1/payments/phonepe/callback', JWT_SECRET_KEY='replace_with_a_random_local_secret', JWT_ALGORITHM='HS256', QR_TOKEN_SALT='unguessable-restaurant-qr-salt', DEFAULT_CURRENCY='INR', DEFAULT_GST_PERCENT=5.0)
+
+..\.venv\Lib\site-packages\pydantic\main.py:1110: AttributeError
+_ TestStage1SecureFoundation.test_onboarding_persistence_tenant_branch_and_rbac_isolation _
+
+self = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_onboarding_persistence_tenant_branch_and_rbac_isolation>
+
+    def test_onboarding_persistence_tenant_branch_and_rbac_isolation(self):
+        """
+        Verify onboarding persists in SQLAlchemy across sessions, cross-tenant API calls return 403,
+        branch-scoped managers cannot access sibling branches, and admin endpoints reject non-super-admins.
+        """
+        owner_a_token = "mock-owner-tenant-a"
+        manager_b_token = "mock-branch-manager-a"
+        MOCK_TOKENS[owner_a_token] = {
+            "uid": "usr_owner_alpha",
+            "email": "alpha@spicegarden.in",
+            "email_verified": True,
+            "name": "Alpha Owner",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            reg_payload = {
+                "id": "rest_alpha_isolation",
+                "name": "Alpha Spice Garden",
+                "owner_name": "Alpha Owner",
+                "owner_email": "alpha@spicegarden.in",
+                "phone": "9880011223",
+                "address": "14 Residency Road",
+                "city": "Bengaluru",
+                "state": "Karnataka",
+                "pin_code": "560025",
+                "gst_percentage": 5.0,
+                "payment_policy": "hybrid",
+                "plan_id": "starter",
+                "table_count": 3,
+            }
+            reg_res = self.client.post(
+                "/api/v1/restaurants/register",
+                json=reg_payload,
+                headers={"Authorization": f"Bearer {owner_a_token}"},
+            )
+            self.assertEqual(reg_res.status_code, 201)
+            reg_body = reg_res.json()
+            main_branch_id = reg_body["main_branch"]["id"] if "main_branch" in reg_body else reg_body["data"]["main_branch"]["id"]
+    
+            # Verify direct SQLAlchemy persistence in fresh session
+            db = SessionLocal()
+            try:
+                rest_row = db.query(Restaurant).filter(Restaurant.id == "rest_alpha_isolation").first()
+>               self.assertIsNotNone(rest_row)
+E               AssertionError: unexpectedly None
+
+db         = <sqlalchemy.orm.session.Session object at 0x000001899E5BDF90>
+main_branch_id = 'branch_7bb1978ed2'
+manager_b_token = 'mock-branch-manager-a'
+owner_a_token = 'mock-owner-tenant-a'
+reg_body   = {'main_branch': {'address': '14 Residency Road',
+                 'branch_code': 'HQ-01',
+                 'created_at': '2026-12-10T16:49:14.210362+00:00',
+                 'id': 'branch_7bb1978ed2',
+                 'is_active': True,
+                 'is_main_branch': True,
+                 'name': 'Alpha Spice Garden Main Branch',
+                 'phone': '9880011223',
+                 'restaurant_id': 'rest_alpha_isolation'},
+ 'member': {'id': 'mem_953b9765b8',
+            'is_active': True,
+            'restaurant_id': 'rest_alpha_isolation',
+            'role': 'owner',
+            'user_email': 'alpha@spicegarden.in',
+            'user_id': 'usr_owner_alpha'},
+ 'restaurant': {'address': '14 Residency Road',
+                'branches': [{'address': '14 Residency Road',
+                              'branch_code': 'HQ-01',
+                              'created_at': '2026-12-10T16:49:14.210362+00:00',
+                              'id': 'branch_7bb1978ed2',
+                              'is_active': True,
+                              'is_main_branch': True,
+                              'name': 'Alpha Spice Garden Main Branch',
+                              'phone': '9880011223',
+                              'restaurant_id': 'rest_alpha_isolation'}],
+                'city': 'Bengaluru',
+                'created_at': '2026-12-10T16:49:14.210362+00:00',
+                'cuisine_type': None,
+                'currency': 'INR',
+                'fssai_license': None,
+                'gst_percentage': 5.0,
+                'gstin': None,
+                'id': 'rest_alpha_isolation',
+                'is_active': True,
+                'is_demo': False,
+                'name': 'Alpha Spice Garden',
+                'outlet_type': None,
+                'owner_email': 'alpha@spicegarden.in',
+                'owner_id': 'usr_owner_alpha',
+                'owner_name': 'Alpha Owner',
+                'payment_policy': 'hybrid',
+                'phone': '9880011223',
+                'phonepe_merchant_id': None,
+                'phonepe_upi_vpa': None,
+                'pin_code': '560025',
+                'state': 'Karnataka',
+                'tagline': None},
+ 'seeded_categories_count': 4,
+ 'seeded_tables_count': 3,
+ 'subscription': {'auto_renew': True,
+                  'billing_cycle': 'monthly',
+                  'enrolled_at': '2026-12-10T16:49:14.210362+00:00',
+                  'expires_at': '2027-01-09T16:49:14.210362+00:00',
+                  'features': ['1 Restaurant Outlet',
+                               'Digital dynamic QR menu',
+                               'Table-linked QR codes with unique tokens',
+                               'Customer cart & order submission',
+                               'Basic staff live order dashboard',
+                               'Pay-at-counter & PhonePe UPI settlement',
+                               'Standard email & portal support'],
+                  'max_branches': 1,
+                  'max_tables': 10,
+                  'payment_method': 'trial_registration',
+                  'plan_code': 'starter',
+                  'plan_id': 'plan_starter',
+                  'plan_name': 'VSW Starter',
+                  'price_paise': 99900,
+                  'restaurant_id': 'rest_alpha_isolation',
+                  'status': 'ACTIVE',
+                  'upi_transaction_id': 'REG_SOLATION'}}
+reg_payload = {'address': '14 Residency Road',
+ 'city': 'Bengaluru',
+ 'gst_percentage': 5.0,
+ 'id': 'rest_alpha_isolation',
+ 'name': 'Alpha Spice Garden',
+ 'owner_email': 'alpha@spicegarden.in',
+ 'owner_name': 'Alpha Owner',
+ 'payment_policy': 'hybrid',
+ 'phone': '9880011223',
+ 'pin_code': '560025',
+ 'plan_id': 'starter',
+ 'state': 'Karnataka',
+ 'table_count': 3}
+reg_res    = <Response [201 Created]>
+rest_row   = None
+self       = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_onboarding_persistence_tenant_branch_and_rbac_isolation>
+
+app\tests\test_stage1_foundation.py:298: AssertionError
+_ TestStage1SecureFoundation.test_production_config_validation_rejects_insecure_defaults _
+
+self = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_production_config_validation_rejects_insecure_defaults>
+
+    def test_production_config_validation_rejects_insecure_defaults(self):
+        """Production/staging settings must fail fast on weak secrets, wildcard CORS, mock auth, or SQLite."""
+        valid_prod_kwargs = {
+            "ENVIRONMENT": "production",
+            "DEBUG": False,
+            "ALLOWED_ORIGINS": ["https://pos.vswrestaurantos.com"],
+            "DATABASE_URL": "postgresql+psycopg2://vsw_user:strongpass@localhost:5432/vsw_restaurant_os",
+            "JWT_SECRET_KEY": "A" * 40,
+            "QR_TOKEN_SALT": "B" * 24,
+            "ALLOW_MOCK_AUTH": False,
+        }
+>       prod_cfg = Settings(**valid_prod_kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+self       = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_production_config_validation_rejects_insecure_defaults>
+valid_prod_kwargs = {'ALLOWED_ORIGINS': ['https://pos.vswrestaurantos.com'],
+ 'ALLOW_MOCK_AUTH': False,
+ 'DATABASE_URL': 'postgresql+psycopg2://vsw_user:strongpass@localhost:5432/vsw_restaurant_os',
+ 'DEBUG': False,
+ 'ENVIRONMENT': 'production',
+ 'JWT_SECRET_KEY': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+ 'QR_TOKEN_SALT': 'BBBBBBBBBBBBBBBBBBBBBBBB'}
+
+app\tests\test_stage1_foundation.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = Settings(ENVIRONMENT='production', DEBUG=False, APP_NAME='VSW Restaurant OS Backend', APP_VERSION='1.0.0', API_V1_PREF...AAA', JWT_ALGORITHM='HS256', QR_TOKEN_SALT='BBBBBBBBBBBBBBBBBBBBBBBB', DEFAULT_CURRENCY='INR', DEFAULT_GST_PERCENT=5.0)
+values = {'ENVIRONMENT': 'production', 'DEBUG': False, 'ALLOWED_ORIGINS': ['https://pos.vswrestaurantos.com'], 'DATABASE_URL': 'postgresql+psycopg2://vsw_user:strongpass@localhost:5432/vsw_restaurant_os', ...}
+
+    def __init__(self, **values):
+        super().__init__(**values)
+>       validate_production_settings(self)
+
+__class__  = <class 'app.core.config.Settings'>
+self       = Settings(ENVIRONMENT='production', DEBUG=False, APP_NAME='VSW Restaurant OS Backend', APP_VERSION='1.0.0', API_V1_PREFIX='/api/v1', HOST='0.0.0.0', PORT=8080, ALLOWED_ORIGINS=['https://pos.vswrestaurantos.com'], DATABASE_URL='postgresql+psycopg2://vsw_user:strongpass@localhost:5432/vsw_restaurant_os', RATE_LIMIT_DEFAULT='100/minute', RATE_LIMIT_ENABLED=True, FIREBASE_PROJECT_ID='my-qr--management', FIREBASE_CREDENTIALS_PATH='secrets/firebase-service-account.json', PHONEPE_MERCHANT_ID='M22O8Z9EXAMPLE', PHONEPE_SALT_KEY='f196a6d6-example-salt-key-phonepe', PHONEPE_SALT_INDEX=1, PHONEPE_ENV='UAT', PHONEPE_CALLBACK_URL='https://api.vswrestaurantos.com/api/v1/payments/phonepe/callback', JWT_SECRET_KEY='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', JWT_ALGORITHM='HS256', QR_TOKEN_SALT='BBBBBBBBBBBBBBBBBBBBBBBB', DEFAULT_CURRENCY='INR', DEFAULT_GST_PERCENT=5.0)
+values     = {'ALLOWED_ORIGINS': ['https://pos.vswrestaurantos.com'],
+ 'ALLOW_MOCK_AUTH': False,
+ 'DATABASE_URL': 'postgresql+psycopg2://vsw_user:strongpass@localhost:5432/vsw_restaurant_os',
+ 'DEBUG': False,
+ 'ENVIRONMENT': 'production',
+ 'JWT_SECRET_KEY': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+ 'QR_TOKEN_SALT': 'BBBBBBBBBBBBBBBBBBBBBBBB'}
+
+app\core\config.py:304: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+settings = Settings(ENVIRONMENT='production', DEBUG=False, APP_NAME='VSW Restaurant OS Backend', APP_VERSION='1.0.0', API_V1_PREF...AAA', JWT_ALGORITHM='HS256', QR_TOKEN_SALT='BBBBBBBBBBBBBBBBBBBBBBBB', DEFAULT_CURRENCY='INR', DEFAULT_GST_PERCENT=5.0)
+
+    def validate_production_settings(settings):
+        """Fail safely when production security settings are incomplete."""
+    
+        if settings.ENVIRONMENT.lower() not in ("production", "prod"):
+            return
+    
+        if settings.DEBUG:
+            raise ValueError("DEBUG must be false in production.")
+    
+        if not settings.DATABASE_URL:
+            raise ValueError("DATABASE_URL is required in production.")
+    
+        if "localhost" in settings.DATABASE_URL or "vsw_password" in settings.DATABASE_URL:
+>           raise ValueError(
+                "Production DATABASE_URL cannot use local development credentials."
+            )
+E           ValueError: Production DATABASE_URL cannot use local development credentials.
+
+settings   = Settings(ENVIRONMENT='production', DEBUG=False, APP_NAME='VSW Restaurant OS Backend', APP_VERSION='1.0.0', API_V1_PREFIX='/api/v1', HOST='0.0.0.0', PORT=8080, ALLOWED_ORIGINS=['https://pos.vswrestaurantos.com'], DATABASE_URL='postgresql+psycopg2://vsw_user:strongpass@localhost:5432/vsw_restaurant_os', RATE_LIMIT_DEFAULT='100/minute', RATE_LIMIT_ENABLED=True, FIREBASE_PROJECT_ID='my-qr--management', FIREBASE_CREDENTIALS_PATH='secrets/firebase-service-account.json', PHONEPE_MERCHANT_ID='M22O8Z9EXAMPLE', PHONEPE_SALT_KEY='f196a6d6-example-salt-key-phonepe', PHONEPE_SALT_INDEX=1, PHONEPE_ENV='UAT', PHONEPE_CALLBACK_URL='https://api.vswrestaurantos.com/api/v1/payments/phonepe/callback', JWT_SECRET_KEY='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', JWT_ALGORITHM='HS256', QR_TOKEN_SALT='BBBBBBBBBBBBBBBBBBBBBBBB', DEFAULT_CURRENCY='INR', DEFAULT_GST_PERCENT=5.0)
+
+app\core\config.py:221: ValueError
+_____ TestStage1SecureFoundation.test_rate_limiting_and_request_id_header _____
+
+self = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_rate_limiting_and_request_id_header>
+
+    def test_rate_limiting_and_request_id_header(self):
+        """Verify X-Request-Id header and 429 RATE_LIMIT_EXCEEDED enforcement on /auth/verify."""
+        res = self.client.get("/health")
+        self.assertEqual(res.status_code, 200)
+>       self.assertIn("x-request-id", {k.lower(): v for k, v in res.headers.items()})
+E       AssertionError: 'x-request-id' not found in {'content-length': '726', 'content-type': 'application/json', 'vary': 'Origin'}
+
+res        = <Response [200 OK]>
+self       = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_rate_limiting_and_request_id_header>
+
+app\tests\test_stage1_foundation.py:397: AssertionError
+_ TestStage2OrderingAndMenu.test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow _
+
+self = <test_stage2_ordering_and_menu.TestStage2OrderingAndMenu testMethod=test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow>
+
+    def test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow(self):
+        """
+        Verify complete Stage 2 flow:
+        1. Owner registers restaurant -> persists Restaurant, Main Branch, Categories, QR Tables
+        2. Owner creates custom category, dishes (integer paise), toggles low stock / 86 sold out
+        3. Owner creates, updates, rotates QR token on a table, verifies old QR rejects & new QR resolves
+        4. Public restaurant metadata endpoint hides owner PII
+        5. Customer places order: server overrides client price_paise, rejects 86'd items,
+           rejects cross-tenant items/tables, computes GST in paise, persists Order & OrderItems
+        6. Public order tracking requires valid customer_session_token (401/403 on wrong/missing token)
+        7. Cross-tenant owner gets 403 on menu/table/restaurant PUT & DELETE
+        """
+        owner_token = "mock-stage2-owner-a"
+        intruder_token = "mock-stage2-owner-b"
+        MOCK_TOKENS[owner_token] = {
+            "uid": "usr_stage2_owner_a",
+            "email": "udupi.owner@kitchen.in",
+            "email_verified": True,
+            "name": "Karthik Shenoy",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        MOCK_TOKENS[intruder_token] = {
+            "uid": "usr_stage2_owner_b",
+            "email": "intruder@other.in",
+            "email_verified": True,
+            "name": "Other Owner",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+    
+        try:
+            # 1. Register restaurant
+            reg_res = self.client.post(
+                "/api/v1/restaurants/register",
+                json={
+                    "id": "rest_stage2_udupi",
+                    "name": "Udupi Sri Krishna Sagar",
+                    "tagline": "Pure Veg Tiffins & Meals",
+                    "owner_name": "Karthik Shenoy",
+                    "owner_email": "udupi.owner@kitchen.in",
+                    "phone": "9845099887",
+                    "address": "18 Gandhi Bazaar Main Rd",
+                    "city": "Bengaluru",
+                    "state": "Karnataka",
+                    "pin_code": "560004",
+                    "gst_percentage": 5.0,
+                    "phonepe_upi_vpa": "udupi.sagar@ybl",
+                    "payment_policy": "hybrid",
+                    "plan_id": "growth",
+                    "table_count": 2,
+                    "seed_starter_menu": True,
+                },
+                headers={"Authorization": f"Bearer {owner_token}"},
+            )
+            self.assertEqual(reg_res.status_code, 201, reg_res.text)
+            reg_data = reg_res.json()
+            self.assertEqual(reg_data["seeded_tables_count"], 2)
+            self.assertEqual(reg_data["seeded_categories_count"], 4)
+    
+            # 2. Public restaurant metadata (no owner PII leaked)
+            pub_res = self.client.get("/api/v1/restaurants/public/rest_stage2_udupi")
+>           self.assertEqual(pub_res.status_code, 200)
+E           AssertionError: 404 != 200
+
+intruder_token = 'mock-stage2-owner-b'
+owner_token = 'mock-stage2-owner-a'
+pub_res    = <Response [404 Not Found]>
+reg_data   = {'main_branch': {'address': '18 Gandhi Bazaar Main Rd',
+                 'branch_code': 'HQ-01',
+                 'created_at': '2026-12-10T16:49:19.120012+00:00',
+                 'id': 'branch_26ae63b656',
+                 'is_active': True,
+                 'is_main_branch': True,
+                 'name': 'Udupi Sri Krishna Sagar Main Branch',
+                 'phone': '9845099887',
+                 'restaurant_id': 'rest_stage2_udupi'},
+ 'member': {'id': 'mem_73eb96c7c1',
+            'is_active': True,
+            'restaurant_id': 'rest_stage2_udupi',
+            'role': 'owner',
+            'user_email': 'udupi.owner@kitchen.in',
+            'user_id': 'usr_stage2_owner_a'},
+ 'restaurant': {'address': '18 Gandhi Bazaar Main Rd',
+                'branches': [{'address': '18 Gandhi Bazaar Main Rd',
+                              'branch_code': 'HQ-01',
+                              'created_at': '2026-12-10T16:49:19.120012+00:00',
+                              'id': 'branch_26ae63b656',
+                              'is_active': True,
+                              'is_main_branch': True,
+                              'name': 'Udupi Sri Krishna Sagar Main Branch',
+                              'phone': '9845099887',
+                              'restaurant_id': 'rest_stage2_udupi'}],
+                'city': 'Bengaluru',
+                'created_at': '2026-12-10T16:49:19.120012+00:00',
+                'cuisine_type': None,
+                'currency': 'INR',
+                'fssai_license': None,
+                'gst_percentage': 5.0,
+                'gstin': None,
+                'id': 'rest_stage2_udupi',
+                'is_active': True,
+                'is_demo': False,
+                'name': 'Udupi Sri Krishna Sagar',
+                'outlet_type': None,
+                'owner_email': 'udupi.owner@kitchen.in',
+                'owner_id': 'usr_stage2_owner_a',
+                'owner_name': 'Karthik Shenoy',
+                'payment_policy': 'hybrid',
+                'phone': '9845099887',
+                'phonepe_merchant_id': None,
+                'phonepe_upi_vpa': 'udupi.sagar@ybl',
+                'pin_code': '560004',
+                'state': 'Karnataka',
+                'tagline': 'Pure Veg Tiffins & Meals'},
+ 'seeded_categories_count': 4,
+ 'seeded_tables_count': 2,
+ 'subscription': {'auto_renew': True,
+                  'billing_cycle': 'monthly',
+                  'enrolled_at': '2026-12-10T16:49:19.120012+00:00',
+                  'expires_at': '2027-01-09T16:49:19.120012+00:00',
+                  'features': ['Everything in Starter plan',
+                               'Live Kitchen Display System (KDS)',
+                               'Full kitchen workflow (Prep -> Ready -> Serve)',
+                               'End-of-day order history & reports '
+                               '(Asia/Kolkata)',
+                               'Waiters & floor service management',
+                               'Multi-device staff and kitchen access',
+                               'Printable table QR standees'],
+                  'max_branches': 2,
+                  'max_tables': 25,
+                  'payment_method': 'trial_registration',
+                  'plan_code': 'growth',
+                  'plan_id': 'plan_pro',
+                  'plan_name': 'VSW Growth & Kitchen',
+                  'price_paise': 199900,
+                  'restaurant_id': 'rest_stage2_udupi',
+                  'status': 'ACTIVE',
+                  'upi_transaction_id': 'REG_E2_UDUPI'}}
+reg_res    = <Response [201 Created]>
+self       = <test_stage2_ordering_and_menu.TestStage2OrderingAndMenu testMethod=test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow>
+
+app\tests\test_stage2_ordering_and_menu.py:174: AssertionError
+____________ test_waiter_crud_pin_token_rbac_and_logout_revocation ____________
+
+    def test_waiter_crud_pin_token_rbac_and_logout_revocation():
+        owner_headers = {"Authorization": "Bearer mock-owner-token"}
+        other_rest_id = _create_isolated_tenant("owner_other_waiter_test")
+    
+        # 1. Owner creates a waiter with custom PIN
+        create_res = client.post(
+            "/api/v1/waiters",
+            json={
+                "restaurant_id": "rest_demo_annapurna",
+                "name": "Deepak Verma",
+                "phone": "+91 98220 44556",
+                "employee_code": "EMP-309",
+                "pin_code": "5678",
+                "assigned_sections": ["Terrace", "Main Dining Hall"],
+            },
+            headers=owner_headers,
+        )
+        assert create_res.status_code == 201, create_res.text
+        waiter_data = create_res.json()
+        assert waiter_data["employee_code"] == "EMP-309"
+>       assert waiter_data["has_pin"] is True
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'has_pin'
+
+create_res = <Response [201 Created]>
+other_rest_id = 'rest_st3_d6e9e8a1'
+owner_headers = {'Authorization': 'Bearer mock-owner-token'}
+waiter_data = {'assigned_sections': ['Terrace', 'Main Dining Hall'],
+ 'created_at': '2026-12-10T16:49:23.243958+00:00',
+ 'employee_code': 'EMP-309',
+ 'id': 'wtr_5e3c3e2c',
+ 'is_active': True,
+ 'name': 'Deepak Verma',
+ 'phone': '+91 98220 44556',
+ 'restaurant_id': 'rest_demo_annapurna',
+ 'total_orders_served': 0}
+
+app\tests\test_stage3_kds_waiter_realtime.py:112: KeyError
+_____________ test_kitchen_pin_login_ticket_lifecycle_and_history _____________
+
+    def test_kitchen_pin_login_ticket_lifecycle_and_history():
+        owner_headers = {"Authorization": "Bearer mock-owner-token"}
+        waiter_headers = {"Authorization": "Bearer mock-staff-token"}
+        other_rest_id = _create_isolated_tenant("owner_other_kds_test")
+    
+        # 1. Waiter cannot set Kitchen Terminal PIN (403)
+        forbidden_pin = client.put(
+            "/api/v1/restaurants/rest_demo_annapurna/kitchen-pin",
+            json={"pin_code": "4321"},
+            headers=waiter_headers,
+        )
+>       assert forbidden_pin.status_code == 403
+E       assert 404 == 403
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+forbidden_pin = <Response [404 Not Found]>
+other_rest_id = 'rest_st3_2816f302'
+owner_headers = {'Authorization': 'Bearer mock-owner-token'}
+waiter_headers = {'Authorization': 'Bearer mock-staff-token'}
+
+app\tests\test_stage3_kds_waiter_realtime.py:189: AssertionError
+_________ test_persistent_service_calls_and_websocket_live_floor_sync _________
+
+    def test_persistent_service_calls_and_websocket_live_floor_sync():
+        owner_headers = {"Authorization": "Bearer mock-owner-token"}
+        other_rest_id = _create_isolated_tenant("owner_ws_isolated")
+    
+        # Obtain signed KDS and Waiter tokens for live WebSocket subscriptions
+        kds_login = client.post(
+            "/api/v1/auth/kitchen-login",
+            json={"restaurant_id": "rest_demo_annapurna", "pin_code": "1234"},
+        )
+>       assert kds_login.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+kds_login  = <Response [404 Not Found]>
+other_rest_id = 'rest_st3_51900366'
+owner_headers = {'Authorization': 'Bearer mock-owner-token'}
+
+app\tests\test_stage3_kds_waiter_realtime.py:322: AssertionError
+============================== warnings summary ===============================
+..\.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED app/tests/test_kot_inventory_integration.py::test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal - KeyError: 'gross_profit_paise'
+FAILED app/tests/test_kot_inventory_integration.py::test_kot_on_create_stage_deducts_immediately - AttributeError: 'RecipeService' object has no attribute 'delete_recipe'
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_counter_payment_collection - app.core.exceptions.ValidationException: Counter payment idempotency key is required.
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_dispatch_order_and_payment_routes - AssertionError: 422 != 200
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_initiation - AttributeError: 'PaymentService' object has no attribute 'initiate_phonepe_payment'
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_verification_and_idempotency - AttributeError: 'PaymentService' object has no attribute 'verify_phonepe_callback'
+FAILED app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_credit_coins_requires_verified_payment - app.core.exceptions.ValidationException: Counter payment idempotency key is required.
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation - KeyError: 'session_id'
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_fresh_user_has_zero_demo_restaurants - AssertionError: Lists differ: [{'name': 'Annapurna Pure Veg', 'tagline':[648 chars]one}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'name': 'Annapurna Pure Veg', 'tagline': 'Authentic Indian Flavors & Pure Vegetarian Delights', 'phone': '+91 98765 43210', 'address': '108 Food Street, Indiranagar', 'city': 'Bengaluru', 'state': 'Karnataka', 'pin_code': '560038', 'currency': 'INR', 'gst_percentage': 5.0, 'phonepe_upi_vpa': 'annapurna.resto@ybl', 'phonepe_merchant_id': 'MERCHANTUAT_ANNAPURNA', 'payment_policy': 'hybrid', 'id': 'rest_demo_annapurna', 'owner_id': 'usr_demo_owner', 'owner_email': 'owner@vswresto.com', 'owner_name': None, 'gstin': None, 'fssai_license': None, 'cuisine_type': None, 'outlet_type': None, 'is_active': True, 'is_demo': True, 'created_at': '2026-12-10T16:49:03.118515+00:00', 'branches': None}
+
+Diff is 795 characters long. Set self.maxDiff to None to see it.
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_mock_tokens_and_unsigned_jwts_rejected_outside_test - AttributeError: 'Settings' object has no attribute 'ALLOW_MOCK_AUTH'
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation - AssertionError: unexpectedly None
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_production_config_validation_rejects_insecure_defaults - ValueError: Production DATABASE_URL cannot use local development credentials.
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_rate_limiting_and_request_id_header - AssertionError: 'x-request-id' not found in {'content-length': '726', 'content-type': 'application/json', 'vary': 'Origin'}
+FAILED app/tests/test_stage2_ordering_and_menu.py::TestStage2OrderingAndMenu::test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow - AssertionError: 404 != 200
+FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_waiter_crud_pin_token_rbac_and_logout_revocation - KeyError: 'has_pin'
+FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_kitchen_pin_login_ticket_lifecycle_and_history - assert 404 == 403
+ +  where 404 = <Response [404 Not Found]>.status_code
+FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_persistent_service_calls_and_websocket_live_floor_sync - assert 404 == 200
+ +  where 404 = <Response [404 Not Found]>.status_code
+================== 17 failed, 90 passed, 1 warning in 21.71s ==================

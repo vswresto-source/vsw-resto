@@ -82,9 +82,6 @@ class RestaurantRepository:
             if m.get("user_id") == user_id and m.get("is_active"):
                 accessible_ids.add(m.get("restaurant_id"))
         
-        # Include demo restaurant if none yet configured
-        if not accessible_ids:
-            accessible_ids.add(DEMO_RESTAURANT_ID)
 
         return [r for r_id, r in self._restaurants.items() if r_id in accessible_ids and r.get("is_active")]
 

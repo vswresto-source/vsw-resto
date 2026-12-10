@@ -1,34 +1,70 @@
+
 """
 Firebase Admin Authentication Integration.
 Verifies Firebase ID tokens, extracts claims, and maps user tenant authorization.
-Supports production Firebase Admin SDK verification with development mock fallbacks.
 """
 
+import logging
 import os
-from typing import Optional, Dict, Any
+from typing import Any, Dict
+
+import firebase_admin
+from firebase_admin import auth as firebase_auth
+from firebase_admin import credentials
+
 from app.core.config import settings
 from app.core.exceptions import UnauthorizedException
 from app.schemas.auth import UserContext
 
-# Optional Firebase Admin SDK initialization
-_firebase_initialized = False
-try:
-    import firebase_admin
-    from firebase_admin import auth as firebase_auth, credentials
-
-    if not firebase_admin._apps:
-        cred_path = settings.FIREBASE_CREDENTIALS_PATH
-        if cred_path and os.path.exists(cred_path):
-            cred = credentials.Certificate(cred_path)
-            firebase_admin.initialize_app(cred, {"projectId": settings.FIREBASE_PROJECT_ID})
-        elif settings.FIREBASE_PROJECT_ID:
-            firebase_admin.initialize_app(options={"projectId": settings.FIREBASE_PROJECT_ID})
-    _firebase_initialized = True
-except Exception:
-    _firebase_initialized = False
+logger = logging.getLogger(__name__)
 
 
-# Well-known test tokens for deterministic testing & offline local dev
+# ============================================================
+# FIREBASE ADMIN INITIALIZATION
+# ============================================================
+
+def initialize_firebase():
+    """
+    Initialize Firebase Admin using the configured service account.
+    Supports Render Secret Files and reuses an existing default app.
+    """
+
+    # Use the public Firebase Admin API.
+    try:
+        return firebase_admin.get_app()
+    except ValueError:
+        pass
+
+    cred_path = settings.FIREBASE_CREDENTIALS_PATH
+    project_id = settings.FIREBASE_PROJECT_ID
+
+    if not cred_path:
+        raise RuntimeError(
+            "FIREBASE_CREDENTIALS_PATH is not configured."
+        )
+
+    if not os.path.isfile(cred_path):
+        raise FileNotFoundError(
+            f"Firebase credentials file not found: {cred_path}"
+        )
+
+    if not project_id:
+        raise RuntimeError(
+            "FIREBASE_PROJECT_ID is not configured."
+        )
+
+    cred = credentials.Certificate(cred_path)
+
+    return firebase_admin.initialize_app(
+        cred,
+        {"projectId": project_id},
+    )
+
+
+# ============================================================
+# DEVELOPMENT MOCK TOKENS
+# ============================================================
+
 MOCK_TOKENS: Dict[str, Dict[str, Any]] = {
     "mock-owner-token": {
         "uid": "owner_demo_annapurna",
@@ -60,21 +96,49 @@ MOCK_TOKENS: Dict[str, Dict[str, Any]] = {
 }
 
 
+def _is_development_environment() -> bool:
+    """Mock authentication is permitted only outside production."""
+    environment = str(
+        getattr(settings, "ENVIRONMENT", "production")
+    ).strip().lower()
+
+    return environment in {
+        "development",
+        "dev",
+        "test",
+        "testing",
+    }
+
+
+# ============================================================
+# FIREBASE TOKEN VERIFICATION
+# ============================================================
+
 def verify_firebase_id_token(id_token: str) -> UserContext:
     """
-    Verifies a Firebase Authentication ID token.
-    Returns structured UserContext or raises UnauthorizedException.
+    Verify a Firebase Authentication ID token and return UserContext.
+    Rejects invalid tokens and Firebase configuration failures.
     """
+
     if not id_token or not isinstance(id_token, str):
-        raise UnauthorizedException("Authorization token is missing or malformed.")
+        raise UnauthorizedException(
+            "Authorization token is missing or malformed."
+        )
 
     clean_token = id_token.strip()
+
     if clean_token.lower().startswith("bearer "):
         clean_token = clean_token[7:].strip()
 
-    # 1. Check development & testing mock tokens
-    if clean_token in MOCK_TOKENS:
+    if not clean_token:
+        raise UnauthorizedException(
+            "Authorization token is empty."
+        )
+
+    # Mock tokens are strictly restricted to development/testing.
+    if _is_development_environment() and clean_token in MOCK_TOKENS:
         data = MOCK_TOKENS[clean_token]
+
         return UserContext(
             uid=data["uid"],
             email=data["email"],
@@ -85,76 +149,105 @@ def verify_firebase_id_token(id_token: str) -> UserContext:
             tenant_roles=data["tenant_roles"],
         )
 
-    # 2. Production Firebase Admin SDK verification
-    if _firebase_initialized:
-        try:
-            decoded = firebase_auth.verify_id_token(clean_token)
-            uid = str(decoded.get("uid") or decoded.get("sub"))
-            email = str(decoded.get("email", f"{uid}@firebase.user"))
-            email_verified = bool(decoded.get("email_verified", False))
-            name = decoded.get("name")
-            is_super_admin = decoded.get("super_admin", False) or email in (
-                "v1suwagaraj@gmail.com",
-                "admin@vswrestaurantos.com",
-            )
-            roles = ["user"]
-            if is_super_admin:
-                roles.append("super_admin")
+    # Initialize Firebase Admin.
+    try:
+        app = initialize_firebase()
 
-            merged_tenant_roles = dict(decoded.get("tenant_roles", {}))
-            try:
-                from app.repositories.restaurant_repo import restaurant_repository
-                merged_tenant_roles.update(restaurant_repository.get_tenant_roles_for_user(uid))
-            except Exception:
-                pass
-            if merged_tenant_roles and "owner" not in roles:
-                roles.append("owner")
-
-            return UserContext(
-                uid=uid,
-                email=email,
-                email_verified=email_verified,
-                display_name=name,
-                is_super_admin=is_super_admin,
-                roles=roles,
-                tenant_roles=merged_tenant_roles,
-            )
-        except Exception as e:
-            raise UnauthorizedException(f"Firebase token verification failed: {str(e)}")
-
-    # 3. Fallback for self-contained JWT tokens in offline mode
-    if clean_token.startswith("ey"):
-        import base64
-        import json
-        simulated_uid = f"user_{abs(hash(clean_token)) % 1000000}"
-        email = f"{simulated_uid}@annapurna.com"
-        name = "Registered Restaurant Owner"
-        try:
-            parts = clean_token.split(".")
-            if len(parts) >= 2:
-                padded = parts[1] + "=" * ((4 - len(parts[1]) % 4) % 4)
-                claims = json.loads(base64.urlsafe_b64decode(padded.encode("utf-8")).decode("utf-8"))
-                simulated_uid = str(claims.get("user_id") or claims.get("sub") or simulated_uid)
-                email = str(claims.get("email") or email)
-                name = claims.get("name") or name
-        except Exception:
-            pass
-
-        tenant_roles: Dict[str, str] = {"rest_demo_annapurna": "owner"}
-        try:
-            from app.repositories.restaurant_repo import restaurant_repository
-            tenant_roles.update(restaurant_repository.get_tenant_roles_for_user(simulated_uid))
-        except Exception:
-            pass
-
-        return UserContext(
-            uid=simulated_uid,
-            email=email,
-            email_verified=True,
-            display_name=name,
-            is_super_admin=email == "v1suwagaraj@gmail.com",
-            roles=["user", "owner"],
-            tenant_roles=tenant_roles,
+    except Exception as e:
+        logger.exception(
+            "Firebase Admin initialization failed: %s",
+            type(e).__name__,
         )
 
-    raise UnauthorizedException("Invalid or expired authentication credentials.")
+        raise UnauthorizedException(
+            f"Firebase configuration error: {type(e).__name__}: {e}"
+        ) from e
+
+    # Verify the actual Firebase ID token.
+    try:
+        decoded = firebase_auth.verify_id_token(
+            clean_token,
+            app=app,
+            check_revoked=True,
+        )
+
+    except Exception as e:
+        logger.warning(
+            "Firebase token verification failed: %s",
+            type(e).__name__,
+        )
+
+        raise UnauthorizedException(
+            f"Firebase token verification failed: {e}"
+        ) from e
+
+    uid = str(decoded.get("uid") or decoded.get("sub") or "")
+
+    if not uid:
+        raise UnauthorizedException(
+            "Firebase token does not contain a valid user ID."
+        )
+
+    email = str(
+        decoded.get("email") or f"{uid}@firebase.user"
+    )
+
+    email_verified = bool(
+        decoded.get("email_verified", False)
+    )
+
+    name = decoded.get("name")
+
+    is_super_admin = bool(
+        decoded.get("super_admin", False)
+        or email.lower() in {
+            "v1suwagaraj@gmail.com",
+            "admin@vswrestaurantos.com",
+        }
+    )
+
+    roles = ["user"]
+
+    if is_super_admin:
+        roles.append("super_admin")
+
+    # Load tenant authorization from verified claims and repository.
+    claims_roles = decoded.get("tenant_roles") or {}
+
+    if not isinstance(claims_roles, dict):
+        raise UnauthorizedException(
+            "Invalid tenant authorization claims."
+        )
+
+    merged_tenant_roles = dict(claims_roles)
+
+    try:
+        from app.repositories.restaurant_repo import (
+            restaurant_repository,
+        )
+
+        repository_roles = (
+            restaurant_repository.get_tenant_roles_for_user(uid)
+        )
+
+        if isinstance(repository_roles, dict):
+            merged_tenant_roles.update(repository_roles)
+
+    except Exception:
+        logger.exception(
+            "Failed to load tenant roles for uid=%s",
+            uid,
+        )
+
+    if merged_tenant_roles and "owner" not in roles:
+        roles.append("owner")
+
+    return UserContext(
+        uid=uid,
+        email=email,
+        email_verified=email_verified,
+        display_name=name,
+        is_super_admin=is_super_admin,
+        roles=roles,
+        tenant_roles=merged_tenant_roles,
+    )

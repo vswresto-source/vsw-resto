@@ -1,0 +1,129 @@
+.............................................FFFF...FF...............F.. [ 67%]
+....FFFFFF.F.FFF...................                                      [100%]
+================================== FAILURES ===================================
+_______ test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal ________
+app\tests\test_kot_inventory_integration.py:83: in test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal
+    assert rec_data["gross_profit_paise"] == 20000
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'gross_profit_paise'
+________________ test_kot_on_create_stage_deducts_immediately _________________
+app\tests\test_kot_inventory_integration.py:262: in test_kot_on_create_stage_deducts_immediately
+    assert order_res.status_code == 201, order_res.text
+E   AssertionError: {"detail":[{"type":"missing","loc":["body","table_number"],"msg":"Field required","input":{"restaurant_id":"rest_demo_annapurna","table_id":"tbl_anna_02","qr_token":"qr_anna_tbl_02_secure77k","customer_name":"Immediate Guest","items":[{"menu_item_id":"item_15c6620f68","quantity":4}]}},{"type":"missing","loc":["body","items",0,"name"],"msg":"Field required","input":{"menu_item_id":"item_15c6620f68","quantity":4}},{"type":"missing","loc":["body","items",0,"price_paise"],"msg":"Field required","input":{"menu_item_id":"item_15c6620f68","quantity":4}}]}
+E   assert 422 == 201
+E    +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+During handling of the above exception, another exception occurred:
+app\tests\test_kot_inventory_integration.py:278: in test_kot_on_create_stage_deducts_immediately
+    recipe_service.delete_recipe(dish["id"])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'RecipeService' object has no attribute 'delete_recipe'
+____________ TestOrdersAndPayments.test_counter_payment_collection ____________
+app\tests\test_orders_and_payments.py:134: in test_counter_payment_collection
+    collect_res = payment_service.collect_counter_payment(
+app\services\payment_service.py:299: in collect_counter_payment
+    raise ValidationException(
+E   app.core.exceptions.ValidationException: Counter payment idempotency key is required.
+________ TestOrdersAndPayments.test_dispatch_order_and_payment_routes _________
+app\tests\test_orders_and_payments.py:174: in test_dispatch_order_and_payment_routes
+    self.assertEqual(code, 200)
+E   AssertionError: 422 != 200
+____________ TestOrdersAndPayments.test_phonepe_payment_initiation ____________
+app\tests\test_orders_and_payments.py:77: in test_phonepe_payment_initiation
+    res = payment_service.initiate_phonepe_payment(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'PaymentService' object has no attribute 'initiate_phonepe_payment'
+___ TestOrdersAndPayments.test_phonepe_payment_verification_and_idempotency ___
+app\tests\test_orders_and_payments.py:92: in test_phonepe_payment_verification_and_idempotency
+    res = payment_service.verify_phonepe_callback(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'PaymentService' object has no attribute 'verify_phonepe_callback'
+_____ TestRewardsAndInventory.test_credit_coins_requires_verified_payment _____
+app\tests\test_rewards_and_inventory.py:52: in test_credit_coins_requires_verified_payment
+    payment_service.collect_counter_payment(
+app\services\payment_service.py:299: in collect_counter_payment
+    raise ValidationException(
+E   app.core.exceptions.ValidationException: Counter payment idempotency key is required.
+_ TestStage1SecureFoundation.test_auth_verify_session_persistence_and_logout_revocation _
+app\tests\test_stage1_foundation.py:185: in test_auth_verify_session_persistence_and_logout_revocation
+    session_id = body["session_id"]
+                 ^^^^^^^^^^^^^^^^^^
+E   KeyError: 'session_id'
+____ TestStage1SecureFoundation.test_fresh_user_has_zero_demo_restaurants _____
+app\tests\test_stage1_foundation.py:242: in test_fresh_user_has_zero_demo_restaurants
+    self.assertEqual(r1.json(), [])
+E   AssertionError: Lists differ: [{'name': 'Annapurna Pure Veg', 'tagline':[648 chars]one}] != []
+E   
+E   First list contains 1 additional elements.
+E   First extra element 0:
+E   {'name': 'Annapurna Pure Veg', 'tagline': 'Authentic Indian Flavors & Pure Vegetarian Delights', 'phone': '+91 98765 43210', 'address': '108 Food Street, Indiranagar', 'city': 'Bengaluru', 'state': 'Karnataka', 'pin_code': '560038', 'currency': 'INR', 'gst_percentage': 5.0, 'phonepe_upi_vpa': 'annapurna.resto@ybl', 'phonepe_merchant_id': 'MERCHANTUAT_ANNAPURNA', 'payment_policy': 'hybrid', 'id': 'rest_demo_annapurna', 'owner_id': 'usr_demo_owner', 'owner_email': 'owner@vswresto.com', 'owner_name': None, 'gstin': None, 'fssai_license': None, 'cuisine_type': None, 'outlet_type': None, 'is_active': True, 'is_demo': True, 'created_at': '2026-12-09T04:02:51.169725+00:00', 'branches': None}
+E   
+E   Diff is 795 characters long. Set self.maxDiff to None to see it.
+_ TestStage1SecureFoundation.test_mock_tokens_and_unsigned_jwts_rejected_outside_test _
+app\tests\test_stage1_foundation.py:152: in test_mock_tokens_and_unsigned_jwts_rejected_outside_test
+    orig_mock = settings.ALLOW_MOCK_AUTH
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+..\.venv\Lib\site-packages\pydantic\main.py:1110: in __getattr__
+    raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E   AttributeError: 'Settings' object has no attribute 'ALLOW_MOCK_AUTH'
+_ TestStage1SecureFoundation.test_onboarding_persistence_tenant_branch_and_rbac_isolation _
+app\tests\test_stage1_foundation.py:298: in test_onboarding_persistence_tenant_branch_and_rbac_isolation
+    self.assertIsNotNone(rest_row)
+E   AssertionError: unexpectedly None
+_ TestStage1SecureFoundation.test_production_config_validation_rejects_insecure_defaults _
+app\tests\test_stage1_foundation.py:128: in test_production_config_validation_rejects_insecure_defaults
+    prod_cfg = Settings(**valid_prod_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app\core\config.py:304: in __init__
+    validate_production_settings(self)
+app\core\config.py:221: in validate_production_settings
+    raise ValueError(
+E   ValueError: Production DATABASE_URL cannot use local development credentials.
+_____ TestStage1SecureFoundation.test_rate_limiting_and_request_id_header _____
+app\tests\test_stage1_foundation.py:397: in test_rate_limiting_and_request_id_header
+    self.assertIn("x-request-id", {k.lower(): v for k, v in res.headers.items()})
+E   AssertionError: 'x-request-id' not found in {'content-length': '726', 'content-type': 'application/json', 'vary': 'Origin'}
+_ TestStage2OrderingAndMenu.test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow _
+app\tests\test_stage2_ordering_and_menu.py:174: in test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow
+    self.assertEqual(pub_res.status_code, 200)
+E   AssertionError: 404 != 200
+____________ test_waiter_crud_pin_token_rbac_and_logout_revocation ____________
+app\tests\test_stage3_kds_waiter_realtime.py:112: in test_waiter_crud_pin_token_rbac_and_logout_revocation
+    assert waiter_data["has_pin"] is True
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'has_pin'
+_____________ test_kitchen_pin_login_ticket_lifecycle_and_history _____________
+app\tests\test_stage3_kds_waiter_realtime.py:189: in test_kitchen_pin_login_ticket_lifecycle_and_history
+    assert forbidden_pin.status_code == 403
+E   assert 404 == 403
+E    +  where 404 = <Response [404 Not Found]>.status_code
+_________ test_persistent_service_calls_and_websocket_live_floor_sync _________
+app\tests\test_stage3_kds_waiter_realtime.py:322: in test_persistent_service_calls_and_websocket_live_floor_sync
+    assert kds_login.status_code == 200
+E   assert 404 == 200
+E    +  where 404 = <Response [404 Not Found]>.status_code
+============================== warnings summary ===============================
+..\.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED app/tests/test_kot_inventory_integration.py::test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal
+FAILED app/tests/test_kot_inventory_integration.py::test_kot_on_create_stage_deducts_immediately
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_counter_payment_collection
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_dispatch_order_and_payment_routes
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_initiation
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_verification_and_idempotency
+FAILED app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_credit_coins_requires_verified_payment
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_fresh_user_has_zero_demo_restaurants
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_mock_tokens_and_unsigned_jwts_rejected_outside_test
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_production_config_validation_rejects_insecure_defaults
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_rate_limiting_and_request_id_header
+FAILED app/tests/test_stage2_ordering_and_menu.py::TestStage2OrderingAndMenu::test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow
+FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_waiter_crud_pin_token_rbac_and_logout_revocation
+FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_kitchen_pin_login_ticket_lifecycle_and_history
+FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_persistent_service_calls_and_websocket_live_floor_sync
+17 failed, 90 passed, 1 warning in 40.97s

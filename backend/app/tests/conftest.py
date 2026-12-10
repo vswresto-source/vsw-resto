@@ -12,6 +12,7 @@ TEST_DB_PATH = "/tmp/vsw_pytest_stage1.db"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["ALLOW_MOCK_AUTH"] = "true"
 os.environ["TEST_DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"
+os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
 os.environ["RATE_LIMIT_ENABLED"] = "true"
 
 BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))

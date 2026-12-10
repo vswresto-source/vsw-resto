@@ -1,0 +1,235 @@
+6-    assert rec_data["gross_profit_paise"] == 20000
+7-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+8:E   KeyError: 'gross_profit_paise'
+9-________________ test_kot_on_create_stage_deducts_immediately _________________
+10-app\tests\test_kot_inventory_integration.py:262: in test_kot_on_create_stage_deducts_immediately
+11-    assert order_res.status_code == 201, order_res.text
+12:E   AssertionError: {"detail":[{"type":"missing","loc":["body","table_number"],"msg":"Field required","input":{"restaurant_id":"rest_demo_annapurna","table_id":"tbl_anna_02","qr_token":"qr_anna_tbl_02_secure77k","customer_name":"Immediate Guest","items":[{"menu_item_id":"item_0cb0b5bddc","quantity":4}]}},{"type":"missing","loc":["body","items",0,"name"],"msg":"Field required","input":{"menu_item_id":"item_0cb0b5bddc","quantity":4}},{"type":"missing","loc":["body","items",0,"price_paise"],"msg":"Field required","input":{"menu_item_id":"item_0cb0b5bddc","quantity":4}}]}
+13:E   assert 422 == 201
+14:E    +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+15-
+16-During handling of the above exception, another exception occurred:
+17-app\tests\test_kot_inventory_integration.py:278: in test_kot_on_create_stage_deducts_immediately
+18-    recipe_service.delete_recipe(dish["id"])
+19-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+20:E   AttributeError: 'RecipeService' object has no attribute 'delete_recipe'
+21-____________ TestOrdersAndPayments.test_counter_payment_collection ____________
+22-app\tests\test_orders_and_payments.py:134: in test_counter_payment_collection
+23-    collect_res = payment_service.collect_counter_payment(
+24-app\services\payment_service.py:299: in collect_counter_payment
+25-    raise ValidationException(
+26:E   app.core.exceptions.ValidationException: Counter payment idempotency key is required.
+27-________ TestOrdersAndPayments.test_dispatch_order_and_payment_routes _________
+28-app\tests\test_orders_and_payments.py:174: in test_dispatch_order_and_payment_routes
+29-    self.assertEqual(code, 200)
+30:E   AssertionError: 422 != 200
+31-____________ TestOrdersAndPayments.test_phonepe_payment_initiation ____________
+32-app\tests\test_orders_and_payments.py:77: in test_phonepe_payment_initiation
+33-    res = payment_service.initiate_phonepe_payment(
+34-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+35:E   AttributeError: 'PaymentService' object has no attribute 'initiate_phonepe_payment'
+36-___ TestOrdersAndPayments.test_phonepe_payment_verification_and_idempotency ___
+37-app\tests\test_orders_and_payments.py:92: in test_phonepe_payment_verification_and_idempotency
+38-    res = payment_service.verify_phonepe_callback(
+39-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+40:E   AttributeError: 'PaymentService' object has no attribute 'verify_phonepe_callback'
+41-_____ TestRewardsAndInventory.test_credit_coins_requires_verified_payment _____
+42-app\tests\test_rewards_and_inventory.py:52: in test_credit_coins_requires_verified_payment
+43-    payment_service.collect_counter_payment(
+44-app\services\payment_service.py:299: in collect_counter_payment
+45-    raise ValidationException(
+46:E   app.core.exceptions.ValidationException: Counter payment idempotency key is required.
+47-_ TestStage1SecureFoundation.test_auth_verify_session_persistence_and_logout_revocation _
+48-app\tests\test_stage1_foundation.py:185: in test_auth_verify_session_persistence_and_logout_revocation
+49-    session_id = body["session_id"]
+50-                 ^^^^^^^^^^^^^^^^^^
+51:E   KeyError: 'session_id'
+52-____ TestStage1SecureFoundation.test_fresh_user_has_zero_demo_restaurants _____
+53-app\tests\test_stage1_foundation.py:242: in test_fresh_user_has_zero_demo_restaurants
+54-    self.assertEqual(r1.json(), [])
+55:E   AssertionError: Lists differ: [{'name': 'Annapurna Pure Veg', 'tagline':[648 chars]one}] != []
+56:E   
+57:E   First list contains 1 additional elements.
+58:E   First extra element 0:
+59:E   {'name': 'Annapurna Pure Veg', 'tagline': 'Authentic Indian Flavors & Pure Vegetarian Delights', 'phone': '+91 98765 43210', 'address': '108 Food Street, Indiranagar', 'city': 'Bengaluru', 'state': 'Karnataka', 'pin_code': '560038', 'currency': 'INR', 'gst_percentage': 5.0, 'phonepe_upi_vpa': 'annapurna.resto@ybl', 'phonepe_merchant_id': 'MERCHANTUAT_ANNAPURNA', 'payment_policy': 'hybrid', 'id': 'rest_demo_annapurna', 'owner_id': 'usr_demo_owner', 'owner_email': 'owner@vswresto.com', 'owner_name': None, 'gstin': None, 'fssai_license': None, 'cuisine_type': None, 'outlet_type': None, 'is_active': True, 'is_demo': True, 'created_at': '2026-12-08T21:19:17.271041+00:00', 'branches': None}
+60:E   
+61:E   Diff is 795 characters long. Set self.maxDiff to None to see it.
+62-_ TestStage1SecureFoundation.test_mock_tokens_and_unsigned_jwts_rejected_outside_test _
+63-app\tests\test_stage1_foundation.py:152: in test_mock_tokens_and_unsigned_jwts_rejected_outside_test
+64-    orig_mock = settings.ALLOW_MOCK_AUTH
+65-                ^^^^^^^^^^^^^^^^^^^^^^^^
+66-..\.venv\Lib\site-packages\pydantic\main.py:1110: in __getattr__
+67:    raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+68:E   AttributeError: 'Settings' object has no attribute 'ALLOW_MOCK_AUTH'
+69-_ TestStage1SecureFoundation.test_onboarding_persistence_tenant_branch_and_rbac_isolation _
+70-app\tests\test_stage1_foundation.py:298: in test_onboarding_persistence_tenant_branch_and_rbac_isolation
+71-    self.assertIsNotNone(rest_row)
+72:E   AssertionError: unexpectedly None
+73-_ TestStage1SecureFoundation.test_production_config_validation_rejects_insecure_defaults _
+74-app\tests\test_stage1_foundation.py:128: in test_production_config_validation_rejects_insecure_defaults
+75-    prod_cfg = Settings(**valid_prod_kwargs)
+76-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+77-app\core\config.py:304: in __init__
+--
+79-app\core\config.py:221: in validate_production_settings
+80-    raise ValueError(
+81:E   ValueError: Production DATABASE_URL cannot use local development credentials.
+82-_____ TestStage1SecureFoundation.test_rate_limiting_and_request_id_header _____
+83-app\tests\test_stage1_foundation.py:397: in test_rate_limiting_and_request_id_header
+84-    self.assertIn("x-request-id", {k.lower(): v for k, v in res.headers.items()})
+85:E   AssertionError: 'x-request-id' not found in {'content-length': '726', 'content-type': 'application/json', 'vary': 'Origin'}
+86-__ TestStage2OrderingAndMenu.test_alembic_003_migration_columns_and_indexes ___
+87-app\tests\test_stage2_ordering_and_menu.py:64: in test_alembic_003_migration_columns_and_indexes
+88-    self.assertEqual(res_up.returncode, 0, f"alembic upgrade head failed: {res_up.stderr}\n{res_up.stdout}")
+89:E   AssertionError: 1 != 0 : alembic upgrade head failed: INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+90:E   INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+91:E   INFO  [alembic.runtime.migration] Running upgrade  -> 001_initial_schema, Initial database schema for VSW Restaurant OS
+92:E   Traceback (most recent call last):
+93:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1977, in _exec_single_context
+94:E       self.dialect.do_execute(
+95:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1192, in do_execute
+96:E       cursor.execute(statement, parameters)
+97:E   sqlite3.OperationalError: table restaurants already exists
+98:E   
+99:E   The above exception was the direct cause of the following exception:
+100:E   
+101:E   Traceback (most recent call last):
+102:E     File "<frozen runpy>", line 198, in _run_module_as_main
+103:E     File "<frozen runpy>", line 88, in _run_code
+104:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Scripts\alembic.exe\__main__.py", line 5, in <module>
+105:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\config.py", line 1039, in main
+106:E       CommandLine(prog=prog).main(argv=argv)
+107:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\config.py", line 1029, in main
+108:E       self.run_cmd(cfg, options)
+109:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\config.py", line 963, in run_cmd
+110:E       fn(
+111:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\command.py", line 487, in upgrade
+112:E       script.run_env()
+113:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\script\base.py", line 550, in run_env
+114:E       util.load_python_file(self.dir, "env.py")
+115:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\util\pyfiles.py", line 114, in load_python_file
+116:E       module = load_module_py(module_id, path)
+117:E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+118:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\util\pyfiles.py", line 132, in load_module_py
+119:E       spec.loader.exec_module(module)  # type: ignore
+120:E       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+121:E     File "<frozen importlib._bootstrap_external>", line 940, in exec_module
+122:E     File "<frozen importlib._bootstrap>", line 241, in _call_with_frames_removed
+123:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend\alembic\env.py", line 67, in <module>
+124:E       run_migrations_online()
+125:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend\alembic\env.py", line 61, in run_migrations_online
+126:E       context.run_migrations()
+127:E     File "<string>", line 8, in run_migrations
+128:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\runtime\environment.py", line 970, in run_migrations
+129:E       self.get_context().run_migrations(**kw)
+130:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\runtime\migration.py", line 616, in run_migrations
+131:E       step.migration_fn(**kw)
+132:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend\alembic\versions\001_initial_schema.py", line 24, in upgrade
+133:E       op.create_table(
+134:E     File "<string>", line 8, in create_table
+135:E     File "<string>", line 3, in create_table
+136:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\operations\ops.py", line 1323, in create_table
+137:E       return operations.invoke(op)
+138:E              ^^^^^^^^^^^^^^^^^^^^^
+139:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\operations\base.py", line 448, in invoke
+140:E       return fn(self, operation)
+141:E              ^^^^^^^^^^^^^^^^^^^
+142:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\operations\toimpl.py", line 139, in create_table
+143:E       operations.impl.create_table(table, **kw)
+144:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\ddl\impl.py", line 434, in create_table
+145:E       self._exec(schema.CreateTable(table, **kw))
+146:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\alembic\ddl\impl.py", line 252, in _exec
+147:E       return conn.execute(construct, params)
+148:E              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+149:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1494, in execute
+150:E       return meth(
+151:E              ^^^^^
+152:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\sqlalchemy\sql\ddl.py", line 203, in _execute_on_connection
+153:E       return connection._execute_ddl(
+154:E              ^^^^^^^^^^^^^^^^^^^^^^^^
+155:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1603, in _execute_ddl
+156:E       ret = self._execute_context(
+157:E             ^^^^^^^^^^^^^^^^^^^^^^
+158:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1868, in _execute_context
+159:E       return self._exec_single_context(
+160:E              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+161:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1996, in _exec_single_context
+162:E       self._handle_dbapi_exception(
+163:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2351, in _handle_dbapi_exception
+164:E       raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+165:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1977, in _exec_single_context
+166:E       self.dialect.do_execute(
+167:E     File "C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 1192, in do_execute
+168:E       cursor.execute(statement, parameters)
+169:E   sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) table restaurants already exists
+170:E   [SQL: 
+171:E   CREATE TABLE restaurants (
+172:E   	id VARCHAR(36) NOT NULL, 
+173:E   	name VARCHAR(128) NOT NULL, 
+174:E   	tagline VARCHAR(256), 
+175:E   	owner_id VARCHAR(128) NOT NULL, 
+176:E   	owner_email VARCHAR(128) NOT NULL, 
+177:E   	phone VARCHAR(20) NOT NULL, 
+178:E   	address TEXT NOT NULL, 
+179:E   	city VARCHAR(64) NOT NULL, 
+180:E   	state VARCHAR(64) NOT NULL, 
+181:E   	pin_code VARCHAR(10) NOT NULL, 
+182:E   	currency VARCHAR(8) DEFAULT 'INR' NOT NULL, 
+183:E   	gst_percentage FLOAT DEFAULT '5.0' NOT NULL, 
+184:E   	phonepe_upi_vpa VARCHAR(128), 
+185:E   	phonepe_merchant_id VARCHAR(128), 
+186:E   	is_active BOOLEAN DEFAULT 'true' NOT NULL, 
+187:E   	is_demo BOOLEAN DEFAULT 'false' NOT NULL, 
+188:E   	created_at DATETIME NOT NULL, 
+189:E   	updated_at DATETIME NOT NULL, 
+190:E   	is_deleted BOOLEAN DEFAULT 'false' NOT NULL, 
+191:E   	PRIMARY KEY (id)
+192:E   )
+193:E   
+194:E   ]
+195:E   (Background on this error at: https://sqlalche.me/e/21/e3q8)
+196-_ TestStage2OrderingAndMenu.test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow _
+197-app\tests\test_stage2_ordering_and_menu.py:173: in test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow
+198-    self.assertEqual(pub_res.status_code, 200)
+199:E   AssertionError: 404 != 200
+200-____________ test_waiter_crud_pin_token_rbac_and_logout_revocation ____________
+201-app\tests\test_stage3_kds_waiter_realtime.py:112: in test_waiter_crud_pin_token_rbac_and_logout_revocation
+202-    assert waiter_data["has_pin"] is True
+203-           ^^^^^^^^^^^^^^^^^^^^^^
+204:E   KeyError: 'has_pin'
+205-_____________ test_kitchen_pin_login_ticket_lifecycle_and_history _____________
+206-app\tests\test_stage3_kds_waiter_realtime.py:189: in test_kitchen_pin_login_ticket_lifecycle_and_history
+207-    assert forbidden_pin.status_code == 403
+208:E   assert 404 == 403
+209:E    +  where 404 = <Response [404 Not Found]>.status_code
+210-_________ test_persistent_service_calls_and_websocket_live_floor_sync _________
+211-app\tests\test_stage3_kds_waiter_realtime.py:322: in test_persistent_service_calls_and_websocket_live_floor_sync
+212-    assert kds_login.status_code == 200
+213:E   assert 404 == 200
+214:E    +  where 404 = <Response [404 Not Found]>.status_code
+215-============================== warnings summary ===============================
+216-..\.venv\Lib\site-packages\fastapi\testclient.py:1
+217-  C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+218-    from starlette.testclient import TestClient as TestClient  # noqa
+219-
+220--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+221-=========================== short test summary info ===========================
+222:FAILED app/tests/test_kot_inventory_integration.py::test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal
+223:FAILED app/tests/test_kot_inventory_integration.py::test_kot_on_create_stage_deducts_immediately
+224:FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_counter_payment_collection
+225:FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_dispatch_order_and_payment_routes
+226:FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_initiation
+227:FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_verification_and_idempotency
+228:FAILED app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_credit_coins_requires_verified_payment
+229:FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation
+230:FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_fresh_user_has_zero_demo_restaurants
+231:FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_mock_tokens_and_unsigned_jwts_rejected_outside_test
+232:FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation
+233:FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_production_config_validation_rejects_insecure_defaults
+234:FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_rate_limiting_and_request_id_header
+235:FAILED app/tests/test_stage2_ordering_and_menu.py::TestStage2OrderingAndMenu::test_alembic_003_migration_columns_and_indexes
+236:FAILED app/tests/test_stage2_ordering_and_menu.py::TestStage2OrderingAndMenu::test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow
+237:FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_waiter_crud_pin_token_rbac_and_logout_revocation
+238:FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_kitchen_pin_login_ticket_lifecycle_and_history
+239:FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_persistent_service_calls_and_websocket_live_floor_sync
+240-18 failed, 89 passed, 1 warning in 30.70s

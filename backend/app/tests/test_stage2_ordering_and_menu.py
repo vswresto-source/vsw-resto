@@ -21,7 +21,7 @@ if BACKEND_ROOT not in sys.path:
 
 from app.core.security import limiter
 from app.database.session import SessionLocal
-from app.integrations.firebase_auth import TEST_MOCK_TOKENS
+from app.integrations.firebase_auth import MOCK_TOKENS
 from app.main import app
 from app.models.menu import MenuCategory, MenuItem
 from app.models.order import Order, OrderItem
@@ -51,6 +51,7 @@ class TestStage2OrderingAndMenu(unittest.TestCase):
             "ENVIRONMENT": "test",
             "ALLOW_MOCK_AUTH": "true",
             "TEST_DATABASE_URL": db_url,
+            "DATABASE_URL": db_url,
         }
         try:
             res_up = subprocess.run(
@@ -118,7 +119,7 @@ class TestStage2OrderingAndMenu(unittest.TestCase):
         """
         owner_token = "mock-stage2-owner-a"
         intruder_token = "mock-stage2-owner-b"
-        TEST_MOCK_TOKENS[owner_token] = {
+        MOCK_TOKENS[owner_token] = {
             "uid": "usr_stage2_owner_a",
             "email": "udupi.owner@kitchen.in",
             "email_verified": True,
@@ -128,7 +129,7 @@ class TestStage2OrderingAndMenu(unittest.TestCase):
             "branch_scopes": {},
             "is_super_admin": False,
         }
-        TEST_MOCK_TOKENS[intruder_token] = {
+        MOCK_TOKENS[intruder_token] = {
             "uid": "usr_stage2_owner_b",
             "email": "intruder@other.in",
             "email_verified": True,
@@ -429,8 +430,8 @@ class TestStage2OrderingAndMenu(unittest.TestCase):
                 404,
             )
         finally:
-            TEST_MOCK_TOKENS.pop(owner_token, None)
-            TEST_MOCK_TOKENS.pop(intruder_token, None)
+            MOCK_TOKENS.pop(owner_token, None)
+            MOCK_TOKENS.pop(intruder_token, None)
 
 
 if __name__ == "__main__":

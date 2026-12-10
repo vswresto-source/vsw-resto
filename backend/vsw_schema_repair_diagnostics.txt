@@ -1,0 +1,1831 @@
+
+==========================================================================================
+FILE: alembic/versions/001_initial_schema.py
+==========================================================================================
+"""Initial database schema for VSW Restaurant OS
+
+Revision ID: 001_initial_schema
+Revises: 
+Create Date: 2026-11-03 01:50:00.000000
+
+"""
+from typing import Sequence, Union
+try:
+    from alembic import op
+    import sqlalchemy as sa
+except ImportError:
+    op = None  # type: ignore
+    sa = None  # type: ignore
+
+revision: str = '001_initial_schema'
+down_revision: Union[str, None] = None
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    # 1. Restaurants table
+    op.create_table(
+        'restaurants',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('name', sa.String(length=128), nullable=False),
+        sa.Column('tagline', sa.String(length=256), nullable=True),
+        sa.Column('owner_id', sa.String(length=128), nullable=False),
+        sa.Column('owner_email', sa.String(length=128), nullable=False),
+        sa.Column('phone', sa.String(length=20), nullable=False),
+        sa.Column('address', sa.Text(), nullable=False),
+        sa.Column('city', sa.String(length=64), nullable=False),
+        sa.Column('state', sa.String(length=64), nullable=False),
+        sa.Column('pin_code', sa.String(length=10), nullable=False),
+        sa.Column('currency', sa.String(length=8), server_default='INR', nullable=False),
+        sa.Column('gst_percentage', sa.Float(), server_default='5.0', nullable=False),
+        sa.Column('phonepe_upi_vpa', sa.String(length=128), nullable=True),
+        sa.Column('phonepe_merchant_id', sa.String(length=128), nullable=True),
+        sa.Column('is_active', sa.Boolean(), server_default='true', nullable=False),
+        sa.Column('is_demo', sa.Boolean(), server_default='false', nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index('ix_restaurants_owner_id', 'restaurants', ['owner_id'])
+
+    # 2. Branches table
+    op.create_table(
+        'branches',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('restaurant_id', sa.String(length=64), nullable=False),
+        sa.Column('name', sa.String(length=128), nullable=False),
+        sa.Column('branch_code', sa.String(length=32), nullable=False),
+        sa.Column('phone', sa.String(length=20), nullable=False),
+        sa.Column('address', sa.Text(), nullable=False),
+        sa.Column('is_main_branch', sa.Boolean(), server_default='false', nullable=False),
+        sa.Column('is_active', sa.Boolean(), server_default='true', nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['restaurant_id'], ['restaurants.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index('ix_branches_restaurant_id', 'branches', ['restaurant_id'])
+
+    # 3. Restaurant Members (Staff RBAC)
+    op.create_table(
+        'restaurant_members',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('user_id', sa.String(length=128), nullable=False),
+        sa.Column('user_email', sa.String(length=128), nullable=False),
+        sa.Column('restaurant_id', sa.String(length=64), nullable=False),
+        sa.Column('branch_id', sa.String(length=64), nullable=True),
+        sa.Column('role', sa.String(length=32), server_default='staff', nullable=False),
+        sa.Column('is_active', sa.Boolean(), server_default='true', nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['restaurant_id'], ['restaurants.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index('ix_members_user_id', 'restaurant_members', ['user_id'])
+    op.create_index('ix_members_restaurant_id', 'restaurant_members', ['restaurant_id'])
+
+    # 4. Menu Categories
+    op.create_table(
+        'menu_categories',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('restaurant_id', sa.String(length=64), nullable=False),
+        sa.Column('name', sa.String(length=128), nullable=False),
+        sa.Column('description', sa.String(length=256), nullable=True),
+        sa.Column('sort_order', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('is_active', sa.Boolean(), server_default='true', nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['restaurant_id'], ['restaurants.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index('ix_categories_restaurant_id', 'menu_categories', ['restaurant_id'])
+
+    # 5. Menu Items (Integer Paise)
+    op.create_table(
+        'menu_items',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('restaurant_id', sa.String(length=64), nullable=False),
+        sa.Column('category_id', sa.String(length=36), nullable=False),
+        sa.Column('name', sa.String(length=128), nullable=False),
+        sa.Column('description', sa.Text(), nullable=True),
+        sa.Column('price_paise', sa.Integer(), nullable=False),
+        sa.Column('is_veg', sa.Boolean(), server_default='true', nullable=False),
+        sa.Column('is_spicy', sa.Boolean(), server_default='false', nullable=False),
+        sa.Column('is_available', sa.Boolean(), server_default='true', nullable=False),
+        sa.Column('image_url', sa.String(length=512), nullable=True),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['restaurant_id'], ['restaurants.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['category_id'], ['menu_categories.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index('ix_menu_items_restaurant_id', 'menu_items', ['restaurant_id'])
+    op.create_index('ix_menu_items_category_id', 'menu_items', ['category_id'])
+
+    # 6. Restaurant Tables (QR Token)
+    op.create_table(
+        'restaurant_tables',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('restaurant_id', sa.String(length=64), nullable=False),
+        sa.Column('table_number', sa.String(length=32), nullable=False),
+        sa.Column('capacity', sa.Integer(), server_default='4', nullable=False),
+        sa.Column('qr_token', sa.String(length=64), nullable=False),
+        sa.Column('section', sa.String(length=64), server_default='Main Dining', nullable=False),
+        sa.Column('is_active', sa.Boolean(), server_default='true', nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['restaurant_id'], ['restaurants.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('qr_token')
+    )
+    op.create_index('ix_tables_restaurant_id', 'restaurant_tables', ['restaurant_id'])
+
+    # 7. Orders
+    op.create_table(
+        'orders',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('restaurant_id', sa.String(length=64), nullable=False),
+        sa.Column('order_number', sa.String(length=32), nullable=False),
+        sa.Column('table_id', sa.String(length=36), nullable=False),
+        sa.Column('table_number', sa.String(length=32), nullable=False),
+        sa.Column('qr_token', sa.String(length=64), nullable=False),
+        sa.Column('customer_session_token', sa.String(length=64), nullable=False),
+        sa.Column('customer_name', sa.String(length=128), nullable=True),
+        sa.Column('customer_phone', sa.String(length=20), nullable=True),
+        sa.Column('item_count', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('subtotal_paise', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('gst_paise', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('total_paise', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('currency', sa.String(length=8), server_default='INR', nullable=False),
+        sa.Column('status', sa.String(length=32), server_default='pending', nullable=False),
+        sa.Column('payment_status', sa.String(length=32), server_default='counter_unpaid', nullable=False),
+        sa.Column('payment_method', sa.String(length=32), nullable=True),
+        sa.Column('upi_transaction_id', sa.String(length=128), nullable=True),
+        sa.Column('customer_notes', sa.Text(), nullable=True),
+        sa.Column('cancellation_reason', sa.String(length=256), nullable=True),
+        sa.Column('coins_redeemed', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('coin_discount_paise', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('coins_earned', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('coins_credited', sa.Boolean(), server_default='false', nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['restaurant_id'], ['restaurants.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['table_id'], ['restaurant_tables.id'], ondelete='RESTRICT'),
+        sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index('ix_orders_restaurant_id', 'orders', ['restaurant_id'])
+    op.create_index('ix_orders_status', 'orders', ['status'])
+
+    # 8. Order Items
+    op.create_table(
+        'order_items',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('order_id', sa.String(length=36), nullable=False),
+        sa.Column('menu_item_id', sa.String(length=36), nullable=False),
+        sa.Column('name', sa.String(length=128), nullable=False),
+        sa.Column('price_paise', sa.Integer(), nullable=False),
+        sa.Column('quantity', sa.Integer(), server_default='1', nullable=False),
+        sa.Column('subtotal_paise', sa.Integer(), nullable=False),
+        sa.Column('is_veg', sa.Boolean(), server_default='true', nullable=False),
+        sa.Column('notes', sa.String(length=256), nullable=True),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['order_id'], ['orders.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['menu_item_id'], ['menu_items.id'], ondelete='RESTRICT'),
+        sa.PrimaryKeyConstraint('id')
+    )
+
+    # 9. Payment Records (Idempotent)
+    op.create_table(
+        'payment_records',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('restaurant_id', sa.String(length=64), nullable=False),
+        sa.Column('order_id', sa.String(length=36), nullable=False),
+        sa.Column('idempotency_key', sa.String(length=128), nullable=False),
+        sa.Column('amount_paise', sa.Integer(), nullable=False),
+        sa.Column('currency', sa.String(length=8), server_default='INR', nullable=False),
+        sa.Column('provider', sa.String(length=32), server_default='phonepe', nullable=False),
+        sa.Column('provider_transaction_id', sa.String(length=128), nullable=True),
+        sa.Column('provider_response_code', sa.String(length=64), nullable=True),
+        sa.Column('status', sa.String(length=32), server_default='PENDING', nullable=False),
+        sa.Column('raw_gateway_payload', sa.Text(), nullable=True),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['restaurant_id'], ['restaurants.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['order_id'], ['orders.id'], ondelete='RESTRICT'),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('order_id'),
+        sa.UniqueConstraint('idempotency_key')
+    )
+
+    # 10. Reward Configurations
+    op.create_table(
+        'reward_configs',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('restaurant_id', sa.String(length=64), nullable=False),
+        sa.Column('is_enabled', sa.Boolean(), server_default='true', nullable=False),
+        sa.Column('reward_rate_percent', sa.Integer(), server_default='5', nullable=False),
+        sa.Column('coin_value_paise', sa.Integer(), server_default='100', nullable=False),
+        sa.Column('min_bill_amount_paise', sa.Integer(), server_default='10000', nullable=False),
+        sa.Column('max_coins_per_order', sa.Integer(), server_default='250', nullable=False),
+        sa.Column('max_redeem_percent', sa.Integer(), server_default='30', nullable=False),
+        sa.Column('min_coins_to_redeem', sa.Integer(), server_default='10', nullable=False),
+        sa.Column('coin_expiry_days', sa.Integer(), server_default='90', nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['restaurant_id'], ['restaurants.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('restaurant_id')
+    )
+
+    # 11. Customer Wallets
+    op.create_table(
+        'customer_wallets',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('restaurant_id', sa.String(length=64), nullable=False),
+        sa.Column('customer_phone', sa.String(length=20), nullable=False),
+        sa.Column('customer_name', sa.String(length=128), nullable=True),
+        sa.Column('available_coins', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('lifetime_coins_earned', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('lifetime_coins_redeemed', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('lifetime_savings_paise', sa.Integer(), server_default='0', nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['restaurant_id'], ['restaurants.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('restaurant_id', 'customer_phone', name='uq_tenant_customer_wallet')
+    )
+
+    # 12. Reward Ledger Transactions (Double-Entry)
+    op.create_table(
+        'reward_ledger_transactions',
+        sa.Column('id', sa.String(length=36), nullable=False),
+        sa.Column('restaurant_id', sa.String(length=64), nullable=False),
+        sa.Column('customer_phone', sa.String(length=20), nullable=False),
+        sa.Column('order_id', sa.String(length=36), nullable=True),
+        sa.Column('idempotency_key', sa.String(length=128), nullable=False),
+        sa.Column('transaction_type', sa.String(length=32), nullable=False),
+        sa.Column('coins', sa.Integer(), nullable=False),
+        sa.Column('coin_value_paise', sa.Integer(), nullable=False),
+        sa.Column('equivalent_paise', sa.Integer(), nullable=False),
+        sa.Column('balance_before', sa.Integer(), nullable=False),
+        sa.Column('balance_after', sa.Integer(), nullable=False),
+        sa.Column('note', sa.Text(), nullable=True),
+        sa.Column('verified_by', sa.String(length=64), server_default='system', nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('is_deleted', sa.Boolean(), server_default='false', nullable=False),
+        sa.ForeignKeyConstraint(['restaurant_id'], ['restaurants.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('idempotency_key')
+    )
+
+
+def downgrade() -> None:
+    op.drop_table('reward_ledger_transactions')
+    op.drop_table('customer_wallets')
+    op.drop_table('reward_configs')
+    op.drop_table('payment_records')
+    op.drop_table('order_items')
+    op.drop_table('orders')
+    op.drop_table('restaurant_tables')
+    op.drop_table('menu_items')
+    op.drop_table('menu_categories')
+    op.drop_table('restaurant_members')
+    op.drop_table('branches')
+    op.drop_table('restaurants')
+
+==========================================================================================
+FILE: alembic/versions/002_stage1_auth_and_tenancy.py
+==========================================================================================
+"""Stage 1 Auth, RBAC, Tenancy Hardening, and Full Metadata Parity Migration
+
+Revision ID: 002_stage1_auth_and_tenancy
+Revises: 001_initial_schema
+Create Date: 2026-12-01 03:20:00.000000
+
+"""
+from datetime import datetime, timezone
+from typing import Sequence, Union
+import uuid
+
+from alembic import op
+import sqlalchemy as sa
+
+revision: str = "002_stage1_auth_and_tenancy"
+down_revision: Union[str, None] = "001_initial_schema"
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def upgrade() -> None:
+    # 1. Alter existing restaurants and restaurant_members tables for Stage 1 completeness
+    op.add_column("restaurants", sa.Column("owner_name", sa.String(length=128), nullable=True))
+    op.add_column("restaurants", sa.Column("gstin", sa.String(length=20), nullable=True))
+    op.add_column("restaurants", sa.Column("fssai_license", sa.String(length=32), nullable=True))
+    op.add_column("restaurants", sa.Column("cuisine_type", sa.String(length=64), nullable=True))
+    op.add_column("restaurants", sa.Column("outlet_type", sa.String(length=32), nullable=True))
+    op.add_column(
+        "restaurants",
+        sa.Column("payment_policy", sa.String(length=32), server_default="hybrid", nullable=False),
+    )
+
+    op.add_column("restaurant_members", sa.Column("display_name", sa.String(length=128), nullable=True))
+    op.create_index("ix_restaurant_members_user_email", "restaurant_members", ["user_email"])
+    op.create_index(
+        "ix_members_user_restaurant", "restaurant_members", ["user_id", "restaurant_id"]
+    )
+
+    # 2. Users table
+    op.create_table(
+        "users",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("firebase_uid", sa.String(length=128), nullable=False),
+        sa.Column("email", sa.String(length=160), nullable=False),
+        sa.Column("email_verified", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column("display_name", sa.String(length=128), nullable=True),
+        sa.Column("phone", sa.String(length=24), nullable=True),
+        sa.Column("is_super_admin", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column("is_active", sa.Boolean(), server_default="true", nullable=False),
+        sa.Column("last_login_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("firebase_uid"),
+        sa.UniqueConstraint("email"),
+    )
+    op.create_index("ix_users_firebase_uid", "users", ["firebase_uid"])
+    op.create_index("ix_users_email", "users", ["email"])
+
+    # 3. User Sessions table
+    op.create_table(
+        "user_sessions",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("user_id", sa.String(length=36), nullable=False),
+        sa.Column("firebase_uid", sa.String(length=128), nullable=False),
+        sa.Column("token_hash", sa.String(length=128), nullable=False),
+        sa.Column("active_restaurant_id", sa.String(length=64), nullable=True),
+        sa.Column("ip_address", sa.String(length=64), nullable=True),
+        sa.Column("user_agent", sa.String(length=256), nullable=True),
+        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("is_active", sa.Boolean(), server_default="true", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_user_sessions_user_id", "user_sessions", ["user_id"])
+    op.create_index("ix_user_sessions_firebase_uid", "user_sessions", ["firebase_uid"])
+    op.create_index("ix_user_sessions_token_hash", "user_sessions", ["token_hash"])
+    op.create_index("ix_user_sessions_is_active", "user_sessions", ["is_active"])
+
+    # 4. Roles, Permissions, RolePermissions
+    op.create_table(
+        "roles",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("code", sa.String(length=32), nullable=False),
+        sa.Column("name", sa.String(length=64), nullable=False),
+        sa.Column("description", sa.String(length=256), nullable=True),
+        sa.Column("is_system", sa.Boolean(), server_default="true", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("code"),
+    )
+    op.create_index("ix_roles_code", "roles", ["code"])
+
+    op.create_table(
+        "permissions",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("code", sa.String(length=64), nullable=False),
+        sa.Column("module", sa.String(length=32), nullable=False),
+        sa.Column("description", sa.String(length=256), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("code"),
+    )
+    op.create_index("ix_permissions_code", "permissions", ["code"])
+    op.create_index("ix_permissions_module", "permissions", ["module"])
+
+    op.create_table(
+        "role_permissions",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("role_id", sa.String(length=36), nullable=False),
+        sa.Column("permission_id", sa.String(length=36), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["role_id"], ["roles.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["permission_id"], ["permissions.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("role_id", "permission_id", name="uq_role_permission"),
+    )
+
+    # 5. Restaurant Settings, Platform Settings, Audit Logs
+    op.create_table(
+        "restaurant_settings",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("timezone", sa.String(length=64), server_default="Asia/Kolkata", nullable=False),
+        sa.Column("auto_accept_orders", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column("allow_customer_order_cancel", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column("service_charge_percent", sa.Float(), server_default="0.0", nullable=False),
+        sa.Column("packaging_charge_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("kot_print_enabled", sa.Boolean(), server_default="true", nullable=False),
+        sa.Column("receipt_footer_note", sa.String(length=256), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("restaurant_id"),
+    )
+
+    op.create_table(
+        "platform_settings",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("setting_key", sa.String(length=64), nullable=False),
+        sa.Column("setting_value_json", sa.Text(), nullable=False),
+        sa.Column("description", sa.String(length=256), nullable=True),
+        sa.Column("updated_by", sa.String(length=128), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("setting_key"),
+    )
+
+    op.create_table(
+        "audit_logs",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("actor_uid", sa.String(length=128), nullable=True),
+        sa.Column("actor_email", sa.String(length=160), nullable=True),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=True),
+        sa.Column("action", sa.String(length=64), nullable=False),
+        sa.Column("target_type", sa.String(length=64), nullable=True),
+        sa.Column("target_id", sa.String(length=128), nullable=True),
+        sa.Column("ip_address", sa.String(length=64), nullable=True),
+        sa.Column("metadata_json", sa.Text(), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_audit_logs_actor_uid", "audit_logs", ["actor_uid"])
+    op.create_index("ix_audit_logs_restaurant_id", "audit_logs", ["restaurant_id"])
+    op.create_index("ix_audit_logs_action", "audit_logs", ["action"])
+    op.create_index("ix_audit_logs_restaurant_action", "audit_logs", ["restaurant_id", "action"])
+
+    # 6. Existing ORM operational tables not yet included in 001_initial_schema
+    op.create_table(
+        "waiters",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("name", sa.String(length=128), nullable=False),
+        sa.Column("phone", sa.String(length=20), nullable=False),
+        sa.Column("employee_code", sa.String(length=32), nullable=False),
+        sa.Column("assigned_sections", sa.String(length=256), nullable=True),
+        sa.Column("is_active", sa.Boolean(), server_default="true", nullable=False),
+        sa.Column("total_orders_served", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_waiters_restaurant_id", "waiters", ["restaurant_id"])
+    op.create_index("ix_waiters_employee_code", "waiters", ["employee_code"])
+
+    op.create_table(
+        "customers",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("phone", sa.String(length=20), nullable=False),
+        sa.Column("name", sa.String(length=128), nullable=True),
+        sa.Column("email", sa.String(length=128), nullable=True),
+        sa.Column("total_visits", sa.Integer(), server_default="1", nullable=False),
+        sa.Column("lifetime_spend_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("favorite_dishes", sa.String(length=512), nullable=True),
+        sa.Column("last_visit_at", sa.String(length=64), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_customers_restaurant_id", "customers", ["restaurant_id"])
+    op.create_index("ix_customers_phone", "customers", ["phone"])
+
+    op.create_table(
+        "promo_codes",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("code", sa.String(length=32), nullable=False),
+        sa.Column("description", sa.String(length=256), nullable=True),
+        sa.Column("discount_type", sa.String(length=16), server_default="percentage", nullable=False),
+        sa.Column("discount_value", sa.Integer(), nullable=False),
+        sa.Column("min_order_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("max_discount_paise", sa.Integer(), nullable=True),
+        sa.Column("usage_limit", sa.Integer(), nullable=True),
+        sa.Column("times_used", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("is_active", sa.Boolean(), server_default="true", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_promo_codes_restaurant_id", "promo_codes", ["restaurant_id"])
+    op.create_index("ix_promo_codes_code", "promo_codes", ["code"])
+
+    # 7. Inventory 360 tables declared in app/models/inventory.py
+    op.create_table(
+        "inventory_units",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("code", sa.String(length=16), nullable=False),
+        sa.Column("name", sa.String(length=64), nullable=False),
+        sa.Column("dimension", sa.String(length=16), nullable=False),
+        sa.Column("is_base_unit", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column("symbol", sa.String(length=8), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("code"),
+    )
+
+    op.create_table(
+        "unit_conversions",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("from_unit", sa.String(length=16), nullable=False),
+        sa.Column("to_unit", sa.String(length=16), nullable=False),
+        sa.Column("multiplier", sa.Numeric(14, 6), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["from_unit"], ["inventory_units.code"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["to_unit"], ["inventory_units.code"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("from_unit", "to_unit", name="uq_unit_conversion_pair"),
+    )
+
+    op.create_table(
+        "inventory_categories",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("name", sa.String(length=128), nullable=False),
+        sa.Column("description", sa.String(length=256), nullable=True),
+        sa.Column("sort_order", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("is_active", sa.Boolean(), server_default="true", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "raw_materials",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("sku", sa.String(length=64), nullable=False),
+        sa.Column("name", sa.String(length=128), nullable=False),
+        sa.Column("category_id", sa.String(length=36), nullable=True),
+        sa.Column("description", sa.Text(), nullable=True),
+        sa.Column("base_unit", sa.String(length=16), server_default="kg", nullable=False),
+        sa.Column("purchase_unit", sa.String(length=16), server_default="kg", nullable=False),
+        sa.Column("consumption_unit", sa.String(length=16), server_default="g", nullable=False),
+        sa.Column("opening_stock", sa.Numeric(14, 4), server_default="0", nullable=False),
+        sa.Column("min_stock", sa.Numeric(14, 4), server_default="5", nullable=False),
+        sa.Column("reorder_level", sa.Numeric(14, 4), server_default="10", nullable=False),
+        sa.Column("max_stock", sa.Numeric(14, 4), server_default="100", nullable=False),
+        sa.Column("avg_purchase_cost_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("last_purchase_cost_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("storage_location", sa.String(length=64), server_default="Main Kitchen Store", nullable=False),
+        sa.Column("shelf_life_days", sa.Integer(), nullable=True),
+        sa.Column("is_perishable", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column("is_active", sa.Boolean(), server_default="true", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["category_id"], ["inventory_categories.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(["base_unit"], ["inventory_units.code"]),
+        sa.ForeignKeyConstraint(["purchase_unit"], ["inventory_units.code"]),
+        sa.ForeignKeyConstraint(["consumption_unit"], ["inventory_units.code"]),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("restaurant_id", "sku", name="uq_restaurant_material_sku"),
+    )
+
+    op.create_table(
+        "suppliers",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("name", sa.String(length=128), nullable=False),
+        sa.Column("contact_person", sa.String(length=128), nullable=True),
+        sa.Column("phone", sa.String(length=20), nullable=False),
+        sa.Column("email", sa.String(length=128), nullable=True),
+        sa.Column("address", sa.Text(), nullable=True),
+        sa.Column("gstin", sa.String(length=20), nullable=True),
+        sa.Column("category", sa.String(length=64), server_default="General Provisions", nullable=False),
+        sa.Column("payment_terms", sa.String(length=32), server_default="Net 15", nullable=False),
+        sa.Column("credit_period_days", sa.Integer(), server_default="15", nullable=False),
+        sa.Column("bank_details", sa.Text(), nullable=True),
+        sa.Column("is_active", sa.Boolean(), server_default="true", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "supplier_items",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("supplier_id", sa.String(length=36), nullable=False),
+        sa.Column("material_id", sa.String(length=36), nullable=False),
+        sa.Column("supplier_part_code", sa.String(length=64), nullable=True),
+        sa.Column("unit_price_paise", sa.Integer(), nullable=False),
+        sa.Column("minimum_order_quantity", sa.Numeric(14, 4), server_default="1", nullable=False),
+        sa.Column("lead_time_days", sa.Integer(), server_default="1", nullable=False),
+        sa.Column("is_preferred", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["supplier_id"], ["suppliers.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["material_id"], ["raw_materials.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("supplier_id", "material_id", name="uq_supplier_material_map"),
+    )
+
+    op.create_table(
+        "stock_balances",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("branch_id", sa.String(length=64), nullable=True),
+        sa.Column("material_id", sa.String(length=36), nullable=False),
+        sa.Column("storage_location", sa.String(length=64), server_default="Main Kitchen Store", nullable=False),
+        sa.Column("current_stock", sa.Numeric(14, 4), server_default="0", nullable=False),
+        sa.Column("allocated_stock", sa.Numeric(14, 4), server_default="0", nullable=False),
+        sa.Column("available_stock", sa.Numeric(14, 4), server_default="0", nullable=False),
+        sa.Column("valuation_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("is_low_stock", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column("is_out_of_stock", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column("last_counted_at", sa.String(length=64), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["branch_id"], ["branches.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["material_id"], ["raw_materials.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("restaurant_id", "branch_id", "material_id", "storage_location", name="uq_branch_material_balance"),
+    )
+
+    op.create_table(
+        "purchase_orders",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("branch_id", sa.String(length=64), nullable=True),
+        sa.Column("po_number", sa.String(length=64), nullable=False),
+        sa.Column("supplier_id", sa.String(length=36), nullable=False),
+        sa.Column("status", sa.String(length=32), server_default="DRAFT", nullable=False),
+        sa.Column("order_date", sa.String(length=64), nullable=False),
+        sa.Column("expected_delivery_date", sa.String(length=64), nullable=True),
+        sa.Column("subtotal_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("tax_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("discount_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("total_amount_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("notes", sa.Text(), nullable=True),
+        sa.Column("created_by", sa.String(length=128), nullable=True),
+        sa.Column("approved_by", sa.String(length=128), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["branch_id"], ["branches.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["supplier_id"], ["suppliers.id"], ondelete="RESTRICT"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "purchase_order_items",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("po_id", sa.String(length=36), nullable=False),
+        sa.Column("material_id", sa.String(length=36), nullable=False),
+        sa.Column("material_name", sa.String(length=128), nullable=False),
+        sa.Column("ordered_quantity", sa.Numeric(14, 4), nullable=False),
+        sa.Column("received_quantity", sa.Numeric(14, 4), server_default="0", nullable=False),
+        sa.Column("unit", sa.String(length=16), nullable=False),
+        sa.Column("unit_price_paise", sa.Integer(), nullable=False),
+        sa.Column("subtotal_paise", sa.Integer(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["po_id"], ["purchase_orders.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["material_id"], ["raw_materials.id"], ondelete="RESTRICT"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "goods_receipts",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("branch_id", sa.String(length=64), nullable=True),
+        sa.Column("grn_number", sa.String(length=64), nullable=False),
+        sa.Column("po_id", sa.String(length=36), nullable=True),
+        sa.Column("supplier_id", sa.String(length=36), nullable=False),
+        sa.Column("invoice_number", sa.String(length=64), nullable=True),
+        sa.Column("invoice_date", sa.String(length=64), nullable=True),
+        sa.Column("received_date", sa.String(length=64), nullable=False),
+        sa.Column("total_amount_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("status", sa.String(length=32), server_default="CONFIRMED", nullable=False),
+        sa.Column("received_by", sa.String(length=128), nullable=True),
+        sa.Column("notes", sa.Text(), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["branch_id"], ["branches.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["po_id"], ["purchase_orders.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(["supplier_id"], ["suppliers.id"], ondelete="RESTRICT"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "goods_receipt_items",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("grn_id", sa.String(length=36), nullable=False),
+        sa.Column("material_id", sa.String(length=36), nullable=False),
+        sa.Column("material_name", sa.String(length=128), nullable=False),
+        sa.Column("ordered_quantity", sa.Numeric(14, 4), server_default="0", nullable=False),
+        sa.Column("received_quantity", sa.Numeric(14, 4), nullable=False),
+        sa.Column("damaged_quantity", sa.Numeric(14, 4), server_default="0", nullable=False),
+        sa.Column("accepted_quantity", sa.Numeric(14, 4), nullable=False),
+        sa.Column("unit", sa.String(length=16), nullable=False),
+        sa.Column("unit_price_paise", sa.Integer(), nullable=False),
+        sa.Column("subtotal_paise", sa.Integer(), nullable=False),
+        sa.Column("batch_number", sa.String(length=64), nullable=True),
+        sa.Column("expiry_date", sa.String(length=64), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["grn_id"], ["goods_receipts.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["material_id"], ["raw_materials.id"], ondelete="RESTRICT"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "recipes",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("menu_item_id", sa.String(length=36), nullable=False),
+        sa.Column("name", sa.String(length=128), nullable=False),
+        sa.Column("version", sa.Integer(), server_default="1", nullable=False),
+        sa.Column("yield_portions", sa.Numeric(14, 4), server_default="1", nullable=False),
+        sa.Column("prep_loss_percent", sa.Numeric(6, 2), server_default="0", nullable=False),
+        sa.Column("theoretical_cost_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("is_active", sa.Boolean(), server_default="true", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["menu_item_id"], ["menu_items.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "recipe_ingredients",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("recipe_id", sa.String(length=36), nullable=False),
+        sa.Column("material_id", sa.String(length=36), nullable=False),
+        sa.Column("material_name", sa.String(length=128), nullable=False),
+        sa.Column("quantity", sa.Numeric(14, 4), nullable=False),
+        sa.Column("unit", sa.String(length=16), nullable=False),
+        sa.Column("cost_per_unit_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("subtotal_cost_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["recipe_id"], ["recipes.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["material_id"], ["raw_materials.id"], ondelete="RESTRICT"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "stock_movements",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("branch_id", sa.String(length=64), nullable=True),
+        sa.Column("material_id", sa.String(length=36), nullable=False),
+        sa.Column("material_name", sa.String(length=128), nullable=False),
+        sa.Column("movement_type", sa.String(length=32), nullable=False),
+        sa.Column("quantity", sa.Numeric(14, 4), nullable=False),
+        sa.Column("unit", sa.String(length=16), nullable=False),
+        sa.Column("unit_cost_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("total_cost_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("stock_before", sa.Numeric(14, 4), nullable=False),
+        sa.Column("stock_after", sa.Numeric(14, 4), nullable=False),
+        sa.Column("reference_type", sa.String(length=32), nullable=True),
+        sa.Column("reference_id", sa.String(length=64), nullable=True),
+        sa.Column("notes", sa.Text(), nullable=True),
+        sa.Column("recorded_by", sa.String(length=128), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["branch_id"], ["branches.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["material_id"], ["raw_materials.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "wastage_entries",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("branch_id", sa.String(length=64), nullable=True),
+        sa.Column("material_id", sa.String(length=36), nullable=False),
+        sa.Column("material_name", sa.String(length=128), nullable=False),
+        sa.Column("quantity", sa.Numeric(14, 4), nullable=False),
+        sa.Column("unit", sa.String(length=16), nullable=False),
+        sa.Column("estimated_cost_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("reason", sa.String(length=32), server_default="SPOILED", nullable=False),
+        sa.Column("reported_by", sa.String(length=128), nullable=True),
+        sa.Column("status", sa.String(length=32), server_default="APPROVED", nullable=False),
+        sa.Column("notes", sa.Text(), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["branch_id"], ["branches.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["material_id"], ["raw_materials.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "stock_counts",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("branch_id", sa.String(length=64), nullable=True),
+        sa.Column("session_number", sa.String(length=64), nullable=False),
+        sa.Column("status", sa.String(length=32), server_default="IN_PROGRESS", nullable=False),
+        sa.Column("started_at", sa.String(length=64), nullable=False),
+        sa.Column("completed_at", sa.String(length=64), nullable=True),
+        sa.Column("counted_by", sa.String(length=128), nullable=True),
+        sa.Column("variance_total_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("notes", sa.Text(), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["branch_id"], ["branches.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "stock_count_items",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("session_id", sa.String(length=36), nullable=False),
+        sa.Column("material_id", sa.String(length=36), nullable=False),
+        sa.Column("material_name", sa.String(length=128), nullable=False),
+        sa.Column("theoretical_stock", sa.Numeric(14, 4), nullable=False),
+        sa.Column("physical_stock", sa.Numeric(14, 4), nullable=False),
+        sa.Column("variance_quantity", sa.Numeric(14, 4), nullable=False),
+        sa.Column("variance_cost_paise", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("unit", sa.String(length=16), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["session_id"], ["stock_counts.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["material_id"], ["raw_materials.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "stock_transfers",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("from_branch_id", sa.String(length=64), nullable=False),
+        sa.Column("to_branch_id", sa.String(length=64), nullable=False),
+        sa.Column("transfer_number", sa.String(length=64), nullable=False),
+        sa.Column("status", sa.String(length=32), server_default="REQUESTED", nullable=False),
+        sa.Column("request_date", sa.String(length=64), nullable=False),
+        sa.Column("dispatch_date", sa.String(length=64), nullable=True),
+        sa.Column("receive_date", sa.String(length=64), nullable=True),
+        sa.Column("requested_by", sa.String(length=128), nullable=True),
+        sa.Column("dispatched_by", sa.String(length=128), nullable=True),
+        sa.Column("received_by", sa.String(length=128), nullable=True),
+        sa.Column("notes", sa.Text(), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["from_branch_id"], ["branches.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["to_branch_id"], ["branches.id"], ondelete="RESTRICT"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    op.create_table(
+        "stock_transfer_items",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("transfer_id", sa.String(length=36), nullable=False),
+        sa.Column("material_id", sa.String(length=36), nullable=False),
+        sa.Column("material_name", sa.String(length=128), nullable=False),
+        sa.Column("requested_quantity", sa.Numeric(14, 4), nullable=False),
+        sa.Column("dispatched_quantity", sa.Numeric(14, 4), server_default="0", nullable=False),
+        sa.Column("received_quantity", sa.Numeric(14, 4), server_default="0", nullable=False),
+        sa.Column("damaged_quantity", sa.Numeric(14, 4), server_default="0", nullable=False),
+        sa.Column("unit", sa.String(length=16), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("is_deleted", sa.Boolean(), server_default="false", nullable=False),
+        sa.ForeignKeyConstraint(["transfer_id"], ["stock_transfers.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["material_id"], ["raw_materials.id"], ondelete="RESTRICT"),
+        sa.PrimaryKeyConstraint("id"),
+    )
+
+    # 8. Seed system RBAC roles
+    now = _utc_now()
+    roles_table = sa.table(
+        "roles",
+        sa.column("id", sa.String),
+        sa.column("code", sa.String),
+        sa.column("name", sa.String),
+        sa.column("description", sa.String),
+        sa.column("is_system", sa.Boolean),
+        sa.column("created_at", sa.DateTime),
+        sa.column("updated_at", sa.DateTime),
+        sa.column("is_deleted", sa.Boolean),
+    )
+    op.bulk_insert(
+        roles_table,
+        [
+            {
+                "id": str(uuid.uuid4()),
+                "code": code,
+                "name": name,
+                "description": desc,
+                "is_system": True,
+                "created_at": now,
+                "updated_at": now,
+                "is_deleted": False,
+            }
+            for code, name, desc in [
+                ("super_admin", "Super Admin", "VSW SaaS Platform Administrator"),
+                ("owner", "Restaurant Owner", "Full tenant and branch ownership access"),
+                ("manager", "Outlet Manager", "Daily operations, staff, menu, and inventory access"),
+                ("waiter", "Floor Waiter", "Table assignment, order serving, and counter collection"),
+                ("kitchen", "Kitchen Staff", "Kitchen Display System ticket and prep status control"),
+                ("cashier", "POS Cashier", "POS billing, counter collection, and daily reconciliation"),
+            ]
+        ],
+    )
+
+
+def downgrade() -> None:
+    op.drop_table("stock_transfer_items")
+    op.drop_table("stock_transfers")
+    op.drop_table("stock_count_items")
+    op.drop_table("stock_counts")
+    op.drop_table("wastage_entries")
+    op.drop_table("stock_movements")
+    op.drop_table("recipe_ingredients")
+    op.drop_table("recipes")
+    op.drop_table("goods_receipt_items")
+    op.drop_table("goods_receipts")
+    op.drop_table("purchase_order_items")
+    op.drop_table("purchase_orders")
+    op.drop_table("stock_balances")
+    op.drop_table("supplier_items")
+    op.drop_table("suppliers")
+    op.drop_table("raw_materials")
+    op.drop_table("inventory_categories")
+    op.drop_table("unit_conversions")
+    op.drop_table("inventory_units")
+    op.drop_table("promo_codes")
+    op.drop_table("customers")
+    op.drop_table("waiters")
+    op.drop_index("ix_audit_logs_restaurant_action", table_name="audit_logs")
+    op.drop_index("ix_audit_logs_action", table_name="audit_logs")
+    op.drop_index("ix_audit_logs_restaurant_id", table_name="audit_logs")
+    op.drop_index("ix_audit_logs_actor_uid", table_name="audit_logs")
+    op.drop_table("audit_logs")
+    op.drop_table("platform_settings")
+    op.drop_table("restaurant_settings")
+    op.drop_table("role_permissions")
+    op.drop_index("ix_permissions_module", table_name="permissions")
+    op.drop_index("ix_permissions_code", table_name="permissions")
+    op.drop_table("permissions")
+    op.drop_index("ix_roles_code", table_name="roles")
+    op.drop_table("roles")
+    op.drop_index("ix_user_sessions_is_active", table_name="user_sessions")
+    op.drop_index("ix_user_sessions_token_hash", table_name="user_sessions")
+    op.drop_index("ix_user_sessions_firebase_uid", table_name="user_sessions")
+    op.drop_index("ix_user_sessions_user_id", table_name="user_sessions")
+    op.drop_table("user_sessions")
+    op.drop_index("ix_users_email", table_name="users")
+    op.drop_index("ix_users_firebase_uid", table_name="users")
+    op.drop_table("users")
+    op.drop_index("ix_members_user_restaurant", table_name="restaurant_members")
+    op.drop_index("ix_restaurant_members_user_email", table_name="restaurant_members")
+    op.drop_column("restaurant_members", "display_name")
+    op.drop_column("restaurants", "payment_policy")
+    op.drop_column("restaurants", "outlet_type")
+    op.drop_column("restaurants", "cuisine_type")
+    op.drop_column("restaurants", "fssai_license")
+    op.drop_column("restaurants", "gstin")
+    op.drop_column("restaurants", "owner_name")
+
+==========================================================================================
+FILE: alembic/versions/003_stage2_operations_and_ordering.py
+==========================================================================================
+"""Stage 2 Core Operations Schema Parity and Indexes
+
+Revision ID: 003_stage2_operations_and_ordering
+Revises: 002_stage1_auth_and_tenancy
+Create Date: 2026-12-01 03:45:00.000000
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+revision: str = "003_stage2_operations_and_ordering"
+down_revision: Union[str, None] = "002_stage1_auth_and_tenancy"
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    # 1. Menu Items stock tracking columns (sync ORM with DB)
+    op.add_column(
+        "menu_items",
+        sa.Column("is_low_stock", sa.Boolean(), server_default=sa.false(), nullable=False),
+    )
+    op.add_column(
+        "menu_items",
+        sa.Column("stock_count", sa.Integer(), nullable=True),
+    )
+    op.create_index(
+        "ix_menu_items_rest_avail", "menu_items", ["restaurant_id", "is_available"]
+    )
+
+    # 2. Restaurant Tables branch scoping
+    op.add_column(
+        "restaurant_tables",
+        sa.Column("branch_id", sa.String(length=64), nullable=True),
+    )
+    op.create_index("ix_restaurant_tables_branch_id", "restaurant_tables", ["branch_id"])
+    op.create_index(
+        "ix_tables_rest_branch", "restaurant_tables", ["restaurant_id", "branch_id"]
+    )
+
+    # 3. Orders branch scoping, waiter assignment, and serving timestamps
+    op.add_column(
+        "orders",
+        sa.Column("branch_id", sa.String(length=64), nullable=True),
+    )
+    op.add_column(
+        "orders",
+        sa.Column("assigned_waiter_id", sa.String(length=64), nullable=True),
+    )
+    op.add_column(
+        "orders",
+        sa.Column("assigned_waiter_name", sa.String(length=128), nullable=True),
+    )
+    op.add_column(
+        "orders",
+        sa.Column("picked_up_by_waiter_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.add_column(
+        "orders",
+        sa.Column("served_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.create_index("ix_orders_branch_id", "orders", ["branch_id"])
+    op.create_index("ix_orders_assigned_waiter_id", "orders", ["assigned_waiter_id"])
+    op.create_index(
+        "ix_orders_restaurant_created", "orders", ["restaurant_id", "created_at"]
+    )
+
+
+def downgrade() -> None:
+    op.drop_index("ix_orders_restaurant_created", table_name="orders")
+    op.drop_index("ix_orders_assigned_waiter_id", table_name="orders")
+    op.drop_index("ix_orders_branch_id", table_name="orders")
+    op.drop_column("orders", "served_at")
+    op.drop_column("orders", "picked_up_by_waiter_at")
+    op.drop_column("orders", "assigned_waiter_name")
+    op.drop_column("orders", "assigned_waiter_id")
+    op.drop_column("orders", "branch_id")
+
+    op.drop_index("ix_tables_rest_branch", table_name="restaurant_tables")
+    op.drop_index("ix_restaurant_tables_branch_id", table_name="restaurant_tables")
+    op.drop_column("restaurant_tables", "branch_id")
+
+    op.drop_index("ix_menu_items_rest_avail", table_name="menu_items")
+    op.drop_column("menu_items", "stock_count")
+    op.drop_column("menu_items", "is_low_stock")
+
+==========================================================================================
+FILE: alembic/versions/004_stage3_kds_waiter_and_realtime.py
+==========================================================================================
+"""Stage 3 Kitchen Display System, Waiter Registry, Service Calls & Audit History
+
+Revision ID: 004_stage3_kds_waiter_and_realtime
+Revises: 003_stage2_operations_and_ordering
+Create Date: 2026-12-01 05:00:00.000000
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+revision: str = "004_stage3_kds_waiter_and_realtime"
+down_revision: Union[str, None] = "003_stage2_operations_and_ordering"
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    # 1. Waiters: add branch scoping, Argon2id pin_hash, and composite restaurant+code index
+    with op.batch_alter_table("waiters") as batch_op:
+        batch_op.add_column(sa.Column("branch_id", sa.String(length=64), nullable=True))
+        batch_op.add_column(sa.Column("pin_hash", sa.String(length=256), nullable=True))
+
+    op.create_index("ix_waiters_branch_id", "waiters", ["branch_id"])
+    op.create_index(
+        "ix_waiters_rest_code", "waiters", ["restaurant_id", "employee_code"]
+    )
+
+    # 2. Restaurant Settings: Kitchen Display Terminal PIN hash (Argon2id)
+    with op.batch_alter_table("restaurant_settings") as batch_op:
+        batch_op.add_column(
+            sa.Column("kds_pin_hash", sa.String(length=256), nullable=True)
+        )
+
+    # 3. Persistent Table Service Buzzer Calls
+    op.create_table(
+        "service_calls",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("branch_id", sa.String(length=64), nullable=True),
+        sa.Column("table_id", sa.String(length=36), nullable=True),
+        sa.Column("table_number", sa.String(length=32), nullable=False),
+        sa.Column(
+            "service_type", sa.String(length=32), server_default="waiter", nullable=False
+        ),
+        sa.Column("notes", sa.String(length=256), nullable=True),
+        sa.Column(
+            "status", sa.String(length=32), server_default="pending", nullable=False
+        ),
+        sa.Column("resolved_by_waiter_id", sa.String(length=64), nullable=True),
+        sa.Column("resolved_by_waiter_name", sa.String(length=128), nullable=True),
+        sa.Column("resolved_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column(
+            "is_deleted", sa.Boolean(), server_default=sa.false(), nullable=False
+        ),
+        sa.ForeignKeyConstraint(
+            ["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"
+        ),
+        sa.ForeignKeyConstraint(["branch_id"], ["branches.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(
+            ["table_id"], ["restaurant_tables.id"], ondelete="SET NULL"
+        ),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_service_calls_restaurant_id", "service_calls", ["restaurant_id"])
+    op.create_index("ix_service_calls_branch_id", "service_calls", ["branch_id"])
+    op.create_index("ix_service_calls_table_id", "service_calls", ["table_id"])
+    op.create_index("ix_service_calls_status", "service_calls", ["status"])
+    op.create_index(
+        "ix_service_calls_rest_status", "service_calls", ["restaurant_id", "status"]
+    )
+    op.create_index("ix_service_calls_is_deleted", "service_calls", ["is_deleted"])
+
+    # 4. Order Status Transition Audit History
+    op.create_table(
+        "order_status_history",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("order_id", sa.String(length=36), nullable=False),
+        sa.Column("restaurant_id", sa.String(length=64), nullable=False),
+        sa.Column("from_status", sa.String(length=32), nullable=True),
+        sa.Column("to_status", sa.String(length=32), nullable=False),
+        sa.Column("actor_uid", sa.String(length=128), nullable=True),
+        sa.Column("actor_role", sa.String(length=32), nullable=True),
+        sa.Column("actor_name", sa.String(length=128), nullable=True),
+        sa.Column("note", sa.String(length=256), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column(
+            "is_deleted", sa.Boolean(), server_default=sa.false(), nullable=False
+        ),
+        sa.ForeignKeyConstraint(["order_id"], ["orders.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["restaurant_id"], ["restaurants.id"], ondelete="CASCADE"
+        ),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index(
+        "ix_order_status_history_order_id", "order_status_history", ["order_id"]
+    )
+    op.create_index(
+        "ix_order_status_history_restaurant_id",
+        "order_status_history",
+        ["restaurant_id"],
+    )
+    op.create_index(
+        "ix_order_status_history_is_deleted", "order_status_history", ["is_deleted"]
+    )
+
+
+def downgrade() -> None:
+    op.drop_index("ix_order_status_history_is_deleted", table_name="order_status_history")
+    op.drop_index("ix_order_status_history_restaurant_id", table_name="order_status_history")
+    op.drop_index("ix_order_status_history_order_id", table_name="order_status_history")
+    op.drop_table("order_status_history")
+
+    op.drop_index("ix_service_calls_is_deleted", table_name="service_calls")
+    op.drop_index("ix_service_calls_rest_status", table_name="service_calls")
+    op.drop_index("ix_service_calls_status", table_name="service_calls")
+    op.drop_index("ix_service_calls_table_id", table_name="service_calls")
+    op.drop_index("ix_service_calls_branch_id", table_name="service_calls")
+    op.drop_index("ix_service_calls_restaurant_id", table_name="service_calls")
+    op.drop_table("service_calls")
+
+    with op.batch_alter_table("restaurant_settings") as batch_op:
+        batch_op.drop_column("kds_pin_hash")
+
+    op.drop_index("ix_waiters_rest_code", table_name="waiters")
+    op.drop_index("ix_waiters_branch_id", table_name="waiters")
+    with op.batch_alter_table("waiters") as batch_op:
+        batch_op.drop_column("pin_hash")
+        batch_op.drop_column("branch_id")
+
+==========================================================================================
+FILE: alembic/versions/005_kot_inventory_auto_calc.py
+==========================================================================================
+"""Stage 4 KOT & Inventory Auto-Calculation Settings
+
+Revision ID: 005_kot_inventory_auto_calc
+Revises: 004_stage3_kds_waiter_and_realtime
+Create Date: 2026-12-02 06:10:00.000000
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+revision: str = "005_kot_inventory_auto_calc"
+down_revision: Union[str, None] = "004_stage3_kds_waiter_and_realtime"
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    with op.batch_alter_table("restaurant_settings") as batch_op:
+        batch_op.add_column(
+            sa.Column(
+                "kot_auto_deduct_inventory",
+                sa.Boolean(),
+                server_default=sa.true(),
+                nullable=False,
+            )
+        )
+        batch_op.add_column(
+            sa.Column(
+                "kot_deduction_stage",
+                sa.String(length=32),
+                server_default="on_accept",
+                nullable=False,
+            )
+        )
+        batch_op.add_column(
+            sa.Column(
+                "auto_86_on_stockout",
+                sa.Boolean(),
+                server_default=sa.true(),
+                nullable=False,
+            )
+        )
+
+
+def downgrade() -> None:
+    with op.batch_alter_table("restaurant_settings") as batch_op:
+        batch_op.drop_column("auto_86_on_stockout")
+        batch_op.drop_column("kot_deduction_stage")
+        batch_op.drop_column("kot_auto_deduct_inventory")
+
+==========================================================================================
+FILE: app/models/base.py
+==========================================================================================
+"""
+Base ORM model and mixins for SQLAlchemy 2.
+Enforces UUID primary keys, UTC audit timestamps, soft deletes, and multi-tenant scoping.
+"""
+
+import uuid
+from datetime import datetime, timezone
+from typing import Any
+
+try:
+    from sqlalchemy import Column, String, DateTime, Boolean, ForeignKey
+    from sqlalchemy.orm import declared_attr
+    from app.database.session import Base
+
+    def generate_uuid() -> str:
+        return str(uuid.uuid4())
+
+    def utc_now() -> datetime:
+        return datetime.now(timezone.utc)
+
+    class BaseModelMixin:
+        """Common attributes for all models: UUID primary key and audit timestamps."""
+        id = Column(String(36), primary_key=True, default=generate_uuid, index=True)
+        created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+        updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+        is_deleted = Column(Boolean, default=False, nullable=False, index=True)
+
+    class TenantScopedMixin(BaseModelMixin):
+        """Enforces tenant isolation with a non-nullable indexed restaurant_id."""
+        @declared_attr
+        def restaurant_id(cls):
+            return Column(String(64), ForeignKey("restaurants.id", ondelete="CASCADE"), nullable=False, index=True)
+
+except ImportError:
+    class BaseModelMixin:  # type: ignore
+        pass
+
+    class TenantScopedMixin:  # type: ignore
+        pass
+
+==========================================================================================
+FILE: app/models/restaurant.py
+==========================================================================================
+"""
+SQLAlchemy 2 models for Multi-Tenant Restaurant, Branches, and Staff Members.
+"""
+
+try:
+    from sqlalchemy import Column, String, Boolean, Float, Integer, ForeignKey, Text
+    from sqlalchemy.orm import relationship
+    from app.database.session import Base
+    from app.models.base import BaseModelMixin, TenantScopedMixin
+
+    class Restaurant(Base, BaseModelMixin):
+        __tablename__ = "restaurants"
+
+        name = Column(String(128), nullable=False)
+        tagline = Column(String(256), nullable=True)
+        owner_id = Column(String(128), nullable=False, index=True) # Firebase UID
+        owner_email = Column(String(128), nullable=False)
+        phone = Column(String(20), nullable=False)
+        address = Column(Text, nullable=False)
+        city = Column(String(64), nullable=False)
+        state = Column(String(64), nullable=False)
+        pin_code = Column(String(10), nullable=False)
+        currency = Column(String(8), default="INR", nullable=False)
+        gst_percentage = Column(Float, default=5.0, nullable=False)
+        phonepe_upi_vpa = Column(String(128), nullable=True)
+        phonepe_merchant_id = Column(String(128), nullable=True)
+        is_active = Column(Boolean, default=True, nullable=False)
+        is_demo = Column(Boolean, default=False, nullable=False)
+
+        # Relationships
+        branches = relationship("Branch", back_populates="restaurant", cascade="all, delete-orphan")
+        members = relationship("RestaurantMember", back_populates="restaurant", cascade="all, delete-orphan")
+
+    class Branch(Base, BaseModelMixin):
+        __tablename__ = "branches"
+
+        restaurant_id = Column(String(64), ForeignKey("restaurants.id", ondelete="CASCADE"), nullable=False, index=True)
+        name = Column(String(128), nullable=False)
+        branch_code = Column(String(32), nullable=False)
+        phone = Column(String(20), nullable=False)
+        address = Column(Text, nullable=False)
+        is_main_branch = Column(Boolean, default=False, nullable=False)
+        is_active = Column(Boolean, default=True, nullable=False)
+
+        restaurant = relationship("Restaurant", back_populates="branches")
+
+    class RestaurantMember(Base, BaseModelMixin):
+        __tablename__ = "restaurant_members"
+
+        user_id = Column(String(128), nullable=False, index=True) # Firebase UID
+        user_email = Column(String(128), nullable=False)
+        restaurant_id = Column(String(64), ForeignKey("restaurants.id", ondelete="CASCADE"), nullable=False, index=True)
+        branch_id = Column(String(64), nullable=True, index=True)
+        role = Column(String(32), default="staff", nullable=False) # owner, manager, cashier, kitchen, waiter
+        is_active = Column(Boolean, default=True, nullable=False)
+
+        restaurant = relationship("Restaurant", back_populates="members")
+
+except ImportError:
+    class Restaurant:  # type: ignore
+        pass
+
+    class Branch:  # type: ignore
+        pass
+
+    class RestaurantMember:  # type: ignore
+        pass
+
+==========================================================================================
+FILE: app/models/order.py
+==========================================================================================
+"""
+SQLAlchemy 2 models for Customer Dine-In Orders and Order Line Items.
+"""
+
+try:
+    from sqlalchemy import Column, String, Boolean, Integer, ForeignKey, Text
+    from sqlalchemy.orm import relationship
+    from app.database.session import Base
+    from app.models.base import TenantScopedMixin, BaseModelMixin
+
+    class Order(Base, TenantScopedMixin):
+        __tablename__ = "orders"
+
+        order_number = Column(String(32), nullable=False, index=True)
+        table_id = Column(String(36), ForeignKey("restaurant_tables.id", ondelete="RESTRICT"), nullable=False, index=True)
+        table_number = Column(String(32), nullable=False)
+        qr_token = Column(String(64), nullable=False)
+        customer_session_token = Column(String(64), nullable=False, index=True)
+        customer_name = Column(String(128), nullable=True)
+        customer_phone = Column(String(20), nullable=True, index=True)
+        item_count = Column(Integer, default=0, nullable=False)
+        
+        # Strict integer paise arithmetic
+        subtotal_paise = Column(Integer, default=0, nullable=False)
+        gst_paise = Column(Integer, default=0, nullable=False)
+        total_paise = Column(Integer, default=0, nullable=False)
+        currency = Column(String(8), default="INR", nullable=False)
+
+        # Status and workflow
+        status = Column(String(32), default="pending", nullable=False, index=True) # pending, accepted, preparing, ready, served, rejected, cancelled
+        payment_status = Column(String(32), default="counter_unpaid", nullable=False, index=True) # counter_unpaid, counter_collected, phonepe_upi_paid
+        payment_method = Column(String(32), nullable=True) # phonepe_upi, counter_cash, counter_card, counter_upi
+        upi_transaction_id = Column(String(128), nullable=True)
+        customer_notes = Column(Text, nullable=True)
+        cancellation_reason = Column(String(256), nullable=True)
+
+        # Rewards & Coins Module integration
+        coins_redeemed = Column(Integer, default=0, nullable=False)
+        coin_discount_paise = Column(Integer, default=0, nullable=False)
+        coins_earned = Column(Integer, default=0, nullable=False)
+        coins_credited = Column(Boolean, default=False, nullable=False)
+
+        items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+
+    class OrderItem(Base, BaseModelMixin):
+        __tablename__ = "order_items"
+
+        order_id = Column(String(36), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True)
+        menu_item_id = Column(String(36), ForeignKey("menu_items.id", ondelete="RESTRICT"), nullable=False, index=True)
+        name = Column(String(128), nullable=False)
+        price_paise = Column(Integer, nullable=False)
+        quantity = Column(Integer, default=1, nullable=False)
+        subtotal_paise = Column(Integer, nullable=False)
+        is_veg = Column(Boolean, default=True, nullable=False)
+        notes = Column(String(256), nullable=True)
+
+        order = relationship("Order", back_populates="items")
+
+except ImportError:
+    class Order:  # type: ignore
+        pass
+
+    class OrderItem:  # type: ignore
+        pass
+
+==========================================================================================
+FILE: app/models/table.py
+==========================================================================================
+"""
+SQLAlchemy 2 models for Restaurant Tables and Secure QR Tokens.
+"""
+
+try:
+    from sqlalchemy import Column, String, Boolean, Integer
+    from app.database.session import Base
+    from app.models.base import TenantScopedMixin
+
+    class RestaurantTable(Base, TenantScopedMixin):
+        __tablename__ = "restaurant_tables"
+
+        table_number = Column(String(32), nullable=False)
+        capacity = Column(Integer, default=4, nullable=False)
+        qr_token = Column(String(64), nullable=False, unique=True, index=True) # Unguessable token
+        section = Column(String(64), default="Main Dining", nullable=False)
+        is_active = Column(Boolean, default=True, nullable=False)
+
+except ImportError:
+    class RestaurantTable:  # type: ignore
+        pass
+
+==========================================================================================
+FILE: app/models/waiter.py
+==========================================================================================
+"""
+SQLAlchemy 2 models for Waiter Staff and Floor Service Tracking.
+"""
+
+try:
+    from sqlalchemy import Column, String, Boolean, Integer, ForeignKey, Text
+    from app.database.session import Base
+    from app.models.base import TenantScopedMixin
+
+    class WaiterModel(Base, TenantScopedMixin):
+        __tablename__ = "waiters"
+
+        name = Column(String(128), nullable=False)
+        phone = Column(String(20), nullable=False)
+        employee_code = Column(String(32), nullable=False, index=True)
+        assigned_sections = Column(String(256), nullable=True) # e.g. "Main Hall, Garden Patio"
+        is_active = Column(Boolean, default=True, nullable=False)
+        total_orders_served = Column(Integer, default=0, nullable=False)
+
+except ImportError:
+    class WaiterModel:  # type: ignore
+        pass
+
+==========================================================================================
+FILE: app/models/auth.py
+==========================================================================================
+"""
+SQLAlchemy 2 models for Stage 1 Authentication, Sessions, RBAC, Audit Logs, and Platform Settings.
+"""
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import relationship
+
+from app.database.session import Base
+from app.models.base import BaseModelMixin
+
+
+class User(Base, BaseModelMixin):
+    """Canonical user identity synchronized with Firebase Authentication UID."""
+
+    __tablename__ = "users"
+
+    firebase_uid = Column(String(128), unique=True, nullable=False, index=True)
+    email = Column(String(160), unique=True, nullable=False, index=True)
+    email_verified = Column(Boolean, default=False, nullable=False)
+    display_name = Column(String(128), nullable=True)
+    phone = Column(String(24), nullable=True)
+    is_super_admin = Column(Boolean, default=False, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    last_login_at = Column(DateTime(timezone=True), nullable=True)
+
+    sessions = relationship(
+        "UserSession", back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+class UserSession(Base, BaseModelMixin):
+    """Persistent backend user session bound to a verified token digest."""
+
+    __tablename__ = "user_sessions"
+
+    user_id = Column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    firebase_uid = Column(String(128), nullable=False, index=True)
+    token_hash = Column(String(128), nullable=False, index=True)
+    active_restaurant_id = Column(String(64), nullable=True, index=True)
+    ip_address = Column(String(64), nullable=True)
+    user_agent = Column(String(256), nullable=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    is_active = Column(Boolean, default=True, nullable=False, index=True)
+
+    user = relationship("User", back_populates="sessions")
+
+
+class Role(Base, BaseModelMixin):
+    """RBAC system role catalog (super_admin, owner, manager, waiter, kitchen, cashier)."""
+
+    __tablename__ = "roles"
+
+    code = Column(String(32), unique=True, nullable=False, index=True)
+    name = Column(String(64), nullable=False)
+    description = Column(String(256), nullable=True)
+    is_system = Column(Boolean, default=True, nullable=False)
+
+
+class Permission(Base, BaseModelMixin):
+    """Granular permission catalog."""
+
+    __tablename__ = "permissions"
+
+    code = Column(String(64), unique=True, nullable=False, index=True)
+    module = Column(String(32), nullable=False, index=True)
+    description = Column(String(256), nullable=True)
+
+
+class RolePermission(Base, BaseModelMixin):
+    """Mapping between roles and permissions."""
+
+    __tablename__ = "role_permissions"
+
+    role_id = Column(
+        String(36), ForeignKey("roles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    permission_id = Column(
+        String(36),
+        ForeignKey("permissions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    __table_args__ = (
+        UniqueConstraint("role_id", "permission_id", name="uq_role_permission"),
+    )
+
+
+class AuditLog(Base, BaseModelMixin):
+    """Immutable security, RBAC, and tenant admin audit trail."""
+
+    __tablename__ = "audit_logs"
+
+    actor_uid = Column(String(128), nullable=True, index=True)
+    actor_email = Column(String(160), nullable=True)
+    restaurant_id = Column(String(64), nullable=True, index=True)
+    action = Column(String(64), nullable=False, index=True)
+    target_type = Column(String(64), nullable=True)
+    target_id = Column(String(128), nullable=True)
+    ip_address = Column(String(64), nullable=True)
+    metadata_json = Column(Text, nullable=True)
+
+    __table_args__ = (
+        Index("ix_audit_logs_restaurant_action", "restaurant_id", "action"),
+    )
+
+
+class PlatformSetting(Base, BaseModelMixin):
+    """Global SaaS configuration parameters managed by Super Admin."""
+
+    __tablename__ = "platform_settings"
+
+    setting_key = Column(String(64), unique=True, nullable=False, index=True)
+    setting_value_json = Column(Text, nullable=False)
+    description = Column(String(256), nullable=True)
+    updated_by = Column(String(128), nullable=True)
+
+==========================================================================================
+FILE: app/database/session.py
+==========================================================================================
+"""
+Database engine, session management, and Base declarative class for SQLAlchemy 2.
+Provides PostgreSQL connection pooling with automatic local SQLite fallback for dev/testing.
+"""
+
+import os
+import sys
+from typing import Generator, Any
+from datetime import datetime, timezone
+
+# Ensure path resolution
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+from app.core.config import settings
+
+try:
+    from sqlalchemy import create_engine, text, event
+    from sqlalchemy.orm import declarative_base, sessionmaker, Session, DeclarativeBase
+    from sqlalchemy.pool import StaticPool, QueuePool
+
+    class Base(DeclarativeBase):
+        """SQLAlchemy 2 Declarative Base with type annotations."""
+        pass
+
+    # Determine connection string
+    db_url = settings.DATABASE_URL
+    is_sqlite = db_url.startswith("sqlite")
+
+    engine_kwargs: dict[str, Any] = {
+        "echo": settings.DEBUG and settings.ENVIRONMENT == "development",
+        "future": True,
+    }
+
+    if is_sqlite:
+        engine_kwargs["connect_args"] = {"check_same_thread": False}
+        if ":memory:" in db_url:
+            engine_kwargs["poolclass"] = StaticPool
+    else:
+        # PostgreSQL connection pool settings
+        engine_kwargs["poolclass"] = QueuePool
+        engine_kwargs["pool_size"] = 10
+        engine_kwargs["max_overflow"] = 20
+        engine_kwargs["pool_pre_ping"] = True
+        engine_kwargs["pool_recycle"] = 3600
+
+    try:
+        engine = create_engine(db_url, **engine_kwargs)
+        # Test connection
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as e:
+        # Fallback to local SQLite file for development resilience
+        print(f"[DB Warning] Could not connect to primary database ({e}). Falling back to sqlite:///./vsw_local.db")
+        local_sqlite_url = "sqlite:///./vsw_local.db"
+        engine = create_engine(
+            local_sqlite_url,
+            connect_args={"check_same_thread": False},
+            echo=False,
+            future=True,
+        )
+
+    # Enable foreign keys on SQLite connections
+    @event.listens_for(engine, "connect")
+    def set_sqlite_pragma(dbapi_connection, connection_record):
+        if "sqlite" in str(engine.url):
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
+    SessionLocal = sessionmaker(
+        autocommit=False,
+        autoflush=False,
+        bind=engine,
+        expire_on_commit=False,
+    )
+
+    def get_db() -> Generator[Session, None, None]:
+        """FastAPI dependency for database session injection with auto-close."""
+        db = SessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    def check_db_connection() -> dict[str, Any]:
+        """Verifies database connectivity and returns engine details."""
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            return {
+                "status": "connected",
+                "dialect": engine.dialect.name,
+                "url_masked": str(engine.url).split("@")[-1] if "@" in str(engine.url) else str(engine.url),
+            }
+        except Exception as err:
+            return {
+                "status": "disconnected",
+                "error": str(err),
+            }
+
+except ImportError:
+    # Minimal fallback when SQLAlchemy is not installed in the local execution container
+    class Base:  # type: ignore
+        metadata = None
+
+    engine = None  # type: ignore
+    SessionLocal = None  # type: ignore
+
+    def get_db():  # type: ignore
+        yield None
+
+    def check_db_connection():  # type: ignore
+        return {
+            "status": "simulated",
+            "dialect": "sqlite3_standard_library",
+            "note": "SQLAlchemy optional in minimal runner",
+        }

@@ -123,6 +123,7 @@ Production configuration:
 - Vercel frontend: https://vsw-resto.vercel.app
 - Render backend: https://vsw-resto.onrender.com
 - Database: PostgreSQL
+
 """
 
 import json
@@ -262,6 +263,9 @@ try:
         )
 
         DATABASE_URL: str = Field(default="")
+
+        RATE_LIMIT_DEFAULT: str = Field(default="100/minute")
+        RATE_LIMIT_ENABLED: bool = Field(default=True)
 
         FIREBASE_PROJECT_ID: str = Field(default="my-qr--management")
         FIREBASE_CREDENTIALS_PATH: str = Field(default="")
