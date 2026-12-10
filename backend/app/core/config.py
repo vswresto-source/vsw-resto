@@ -283,6 +283,7 @@ try:
         JWT_ALGORITHM: str = Field(default="HS256")
 
         QR_TOKEN_SALT: str = Field(default="")
+        SESSION_TTL_HOURS: int = Field(default=24)
 
         DEFAULT_CURRENCY: str = Field(default="INR")
         DEFAULT_GST_PERCENT: float = Field(default=5.0)
