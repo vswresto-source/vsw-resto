@@ -154,31 +154,42 @@ class AuthRepository:
             return _op(session)
 
     def is_token_revoked(self, raw_token: str, db: Optional[Session] = None) -> bool:
-        """Returns True only if a session matching this token exists and was explicitly revoked."""
+        """
+        Fail closed: a token is rejected when its session is missing,
+        inactive, revoked, or expired.
+        """
+        if not raw_token:
+            return True
+
         token_hash = digest_token(raw_token)
 
         def _op(session: Session) -> bool:
-            sessions = (
+            record = (
                 session.query(UserSession)
                 .filter(UserSession.token_hash == token_hash)
                 .order_by(desc(UserSession.created_at))
-                .all()
+                .first()
             )
-            if not sessions:
-                return False
-            latest = sessions[0]
-            if not latest.is_active or latest.revoked_at is not None:
+
+            # A token without a persisted session is not authenticated.
+            if record is None:
                 return True
-            if latest.expires_at:
-                exp = latest.expires_at
-                if exp.tzinfo is None:
-                    exp = exp.replace(tzinfo=timezone.utc)
-                if exp < datetime.now(timezone.utc):
-                    return True
-            return False
+
+            if not record.is_active or record.revoked_at is not None:
+                return True
+
+            if record.expires_at is None:
+                return True
+
+            expires_at = record.expires_at
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+            return expires_at <= datetime.now(timezone.utc)
 
         if db is not None:
             return _op(db)
+
         with db_session_scope() as session:
             return _op(session)
 

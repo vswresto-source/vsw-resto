@@ -1,0 +1,303 @@
+========== PROJECT ROOT ==========
+/c/Users/kiran/Desktop/VSW_AGENCY_TRACKING_FRESH/VSW_AGENCY_TRACKING_FRESH/product2026/vsw-qr-restaurant-os
+
+========== GIT ROOT ==========
+C:/Users/kiran/Desktop/VSW_AGENCY_TRACKING_FRESH/VSW_AGENCY_TRACKING_FRESH/product2026/vsw-qr-restaurant-os
+
+========== FRONTEND UPI REFERENCES ==========
+frontend/src/components/dashboard/OrderHistoryTab.tsx:38:  const [paymentFilter, setPaymentFilter] = useState<'all' | 'phonepe_upi_paid' | 'counter_collected' | 'counter_unpaid'>('all');
+frontend/src/components/dashboard/OrderHistoryTab.tsx:155:        if (o.paymentStatus === 'phonepe_upi_paid' || o.paymentMethod === 'phonepe_upi') {
+frontend/src/components/dashboard/OrderHistoryTab.tsx:407:              <option value="phonepe_upi_paid">PhonePe UPI Paid</option>
+frontend/src/components/dashboard/OrderHistoryTab.tsx:516:                  const isPaidPhonePe = order.paymentStatus === 'phonepe_upi_paid';
+frontend/src/components/dashboard/OrderHistoryTab.tsx:697:            const isPaidPhonePe = order.paymentStatus === 'phonepe_upi_paid';
+frontend/src/components/payment/PhonePeCheckoutModal.tsx:16:interface PhonePeCheckoutModalProps {
+frontend/src/components/payment/PhonePeCheckoutModal.tsx:36:export const PhonePeCheckoutModal: React.FC<
+frontend/src/components/payment/PhonePeCheckoutModal.tsx:37:  PhonePeCheckoutModalProps
+frontend/src/lib/api.ts:306:  phonePeUpiVpa?: string;
+frontend/src/lib/api.ts:325:  phonePeUpiVpa?: string;
+frontend/src/lib/api.ts:350:    phonePeUpiVpa: raw.phonepe_upi_vpa ?? raw.phonePeUpiVpa ?? undefined,
+frontend/src/lib/api.ts:490:    phonePeUpiVpa: raw.phonepe_upi_vpa ?? undefined,
+frontend/src/lib/api.ts:691:    phonePeUpiVpa: raw.phonepe_upi_vpa ?? undefined,
+frontend/src/lib/api.ts:766:export async function verifyPhonePePaymentBackend(payload: {
+frontend/src/lib/demoData.ts:18:  phonePeUpiVpa: 'annapurna.restaurant@ybl',
+frontend/src/lib/demoData.ts:294:    paymentStatus: 'phonepe_upi_paid' as const,
+frontend/src/lib/demoData.ts:425:    paymentStatus: 'phonepe_upi_paid' as const,
+frontend/src/lib/demoData.ts:555:    paymentStatus: 'phonepe_upi_paid' as const,
+frontend/src/lib/registration.ts:37:  phonePeUpiVpa?: string;
+frontend/src/lib/registration.ts:147:    phonepe_upi_vpa: input.phonePeUpiVpa?.trim() || undefined,
+frontend/src/lib/registration.ts:174:        phonePeUpiVpa: input.phonePeUpiVpa?.trim() || undefined,
+frontend/src/lib/rewards.ts:630:    order.paymentStatus === 'counter_collected' || order.paymentStatus === 'phonepe_upi_paid';
+frontend/src/lib/tenantManager.ts:195:  phonePeUpiVpa?: string;
+frontend/src/lib/tenantManager.ts:241:      phonepe_upi_vpa: input.phonePeUpiVpa?.trim() || undefined,
+frontend/src/lib/tenantManager.ts:264:      phonepe_upi_vpa: input.phonePeUpiVpa?.trim() || undefined,
+frontend/src/lib/tenantManager.ts:293:    phonePeUpiVpa: input.phonePeUpiVpa?.trim() || undefined,
+frontend/src/pages/app/RestaurantApp.tsx:104:import { PhonePeCheckoutModal } from '../../components/payment/PhonePeCheckoutModal';
+frontend/src/pages/app/RestaurantApp.tsx:920:        phonepe_upi_vpa: savedRest.phonePeUpiVpa?.trim() || undefined,
+frontend/src/pages/app/RestaurantApp.tsx:2212:                        const isPhonePe = ord.paymentStatus === 'phonepe_upi_paid';
+frontend/src/pages/app/RestaurantApp.tsx:2411:                  const isPhonePe = ord.paymentStatus === 'phonepe_upi_paid';
+frontend/src/pages/app/RestaurantApp.tsx:4292:                      const isPhonePePaid = ord.paymentStatus === 'phonepe_upi_paid';
+frontend/src/pages/app/RestaurantApp.tsx:4735:                              ord.paymentStatus === 'phonepe_upi_paid'
+frontend/src/pages/app/RestaurantApp.tsx:4742:                            {ord.paymentStatus === 'phonepe_upi_paid'
+frontend/src/pages/app/RestaurantApp.tsx:5001:                      value={restaurant.phonePeUpiVpa || ''}
+frontend/src/pages/app/RestaurantApp.tsx:5003:                        setRestaurant({ ...restaurant, phonePeUpiVpa: e.target.value })
+frontend/src/pages/app/RestaurantApp.tsx:5969:        <PhonePeCheckoutModal
+frontend/src/pages/app/RestaurantApp.tsx:5979:          merchantVpa={restaurant.phonePeUpiVpa || 'annapurna.restaurant@ybl'}
+frontend/src/pages/app/RestaurantApp.tsx:5980:          onPaymentSuccess={async (txnId) => {
+frontend/src/pages/app/RestaurantApp.tsx:5984:                paymentStatus: 'phonepe_upi_paid',
+frontend/src/pages/app/RestaurantApp.tsx:5992:                  ? { ...o, paymentStatus: 'phonepe_upi_paid', upiTransactionId: txnId }
+frontend/src/pages/app/RestaurantApp.tsx:5998:                { ...ord, paymentStatus: 'phonepe_upi_paid', upiTransactionId: txnId },
+frontend/src/pages/app/SuperAdminPage.tsx:284:        .filter((o) => o.paymentStatus === 'phonepe_upi_paid' || o.paymentStatus === 'counter_collected')
+frontend/src/pages/app/SuperAdminPage.tsx:399:    setBizUpiVpa(rest.phonePeUpiVpa || '');
+frontend/src/pages/app/SuperAdminPage.tsx:438:        phonePeUpiVpa: bizUpiVpa,
+frontend/src/pages/app/WaiterAppPage.tsx:32:import { PhonePeCheckoutModal } from '../../components/payment/PhonePeCheckoutModal';
+frontend/src/pages/app/WaiterAppPage.tsx:61:  verifyPhonePePaymentBackend,
+frontend/src/pages/app/WaiterAppPage.tsx:274:          phonePeUpiVpa: pubInfo.phonePeUpiVpa ?? prev.phonePeUpiVpa,
+frontend/src/pages/app/WaiterAppPage.tsx:1107:                  const isPhonePePaid = ord.paymentStatus === 'phonepe_upi_paid';
+frontend/src/pages/app/WaiterAppPage.tsx:1493:                          {ord.paymentStatus === 'phonepe_upi_paid'
+frontend/src/pages/app/WaiterAppPage.tsx:1556:        <PhonePeCheckoutModal
+frontend/src/pages/app/WaiterAppPage.tsx:1566:          merchantVpa={restaurant.phonePeUpiVpa}
+frontend/src/pages/app/WaiterAppPage.tsx:1567:          onPaymentSuccess={async (txnId) => {
+frontend/src/pages/app/WaiterAppPage.tsx:1570:              await verifyPhonePePaymentBackend({
+frontend/src/pages/app/WaiterAppPage.tsx:1583:              paymentStatus: 'phonepe_upi_paid',
+frontend/src/pages/auth/SignupPage.tsx:49:  const [phonePeUpiVpa, setPhonePeUpiVpa] = useState('');
+frontend/src/pages/auth/SignupPage.tsx:156:        phonePeUpiVpa: phonePeUpiVpa.trim() || undefined,
+frontend/src/pages/auth/SignupPage.tsx:519:                  value={phonePeUpiVpa}
+frontend/src/pages/customer/CustomerMenu.tsx:41:  verifyPhonePePaymentBackend,
+frontend/src/pages/customer/CustomerMenu.tsx:68:import { PhonePeCheckoutModal } from '../../components/payment/PhonePeCheckoutModal';
+frontend/src/pages/customer/CustomerMenu.tsx:302:              phonePeUpiVpa: qrInfo.phonePeUpiVpa ?? prev.phonePeUpiVpa,
+frontend/src/pages/customer/CustomerMenu.tsx:337:            phonePeUpiVpa: pubRest.phonePeUpiVpa,
+frontend/src/pages/customer/CustomerMenu.tsx:496:    paymentStatus: 'counter_unpaid' | 'phonepe_upi_paid',
+frontend/src/pages/customer/CustomerMenu.tsx:528:        payment_method: paymentStatus === 'phonepe_upi_paid' ? 'phonepe_upi' : 'counter_cash',
+frontend/src/pages/customer/CustomerMenu.tsx:534:      if (paymentStatus === 'phonepe_upi_paid') {
+frontend/src/pages/customer/CustomerMenu.tsx:537:          await verifyPhonePePaymentBackend({
+frontend/src/pages/customer/CustomerMenu.tsx:544:          finalOrder.paymentStatus = 'phonepe_upi_paid';
+frontend/src/pages/customer/CustomerMenu.tsx:571:      if (finalOrder.paymentStatus === 'phonepe_upi_paid' && cleanPhone.length === 10) {
+frontend/src/pages/customer/CustomerMenu.tsx:1383:        <PhonePeCheckoutModal
+frontend/src/pages/customer/CustomerMenu.tsx:1390:          merchantVpa={restaurant.phonePeUpiVpa || 'annapurna.restaurant@ybl'}
+frontend/src/pages/customer/CustomerMenu.tsx:1391:          onPaymentSuccess={async (txnId) => {
+frontend/src/pages/customer/CustomerMenu.tsx:1392:            await executeOrderSubmission('phonepe_upi_paid', txnId);
+frontend/src/pages/customer/OrderStatusPage.tsx:32:  verifyPhonePePaymentBackend,
+frontend/src/pages/customer/OrderStatusPage.tsx:38:import { PhonePeCheckoutModal } from '../../components/payment/PhonePeCheckoutModal';
+frontend/src/pages/customer/OrderStatusPage.tsx:70:        if (info.phonePeUpiVpa) setRestaurantVpa(info.phonePeUpiVpa);
+frontend/src/pages/customer/OrderStatusPage.tsx:420:            {order.paymentStatus === 'phonepe_upi_paid' || order.paymentStatus === 'counter_collected' ? (
+frontend/src/pages/customer/OrderStatusPage.tsx:427:                        {order.paymentStatus === 'phonepe_upi_paid'
+frontend/src/pages/customer/OrderStatusPage.tsx:588:          <PhonePeCheckoutModal
+frontend/src/pages/customer/OrderStatusPage.tsx:596:            onPaymentSuccess={async (txnId) => {
+frontend/src/pages/customer/OrderStatusPage.tsx:599:                paymentStatus: 'phonepe_upi_paid' as const,
+frontend/src/pages/customer/OrderStatusPage.tsx:606:                await verifyPhonePePaymentBackend({
+frontend/src/pages/customer/OrderStatusPage.tsx:619:                  paymentStatus: 'phonepe_upi_paid',
+frontend/src/types/index.ts:10:export type PaymentStatus = 'counter_unpaid' | 'counter_collected' | 'phonepe_upi_paid';
+frontend/src/types/index.ts:149:  phonePeUpiVpa?: string;
+
+========== BACKEND PAYMENT FILES ==========
+backend/app/api/v1/endpoints/orders.py
+backend/app/api/v1/endpoints/payments.py
+backend/app/api/v1/endpoints/restaurants.py
+backend/app/api/v1/endpoints/__pycache__/orders.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/payments.cpython-311.pyc
+backend/app/api/v1/endpoints/__pycache__/restaurants.cpython-311.pyc
+backend/app/models/order.py
+backend/app/models/payment.py
+backend/app/models/restaurant.py
+backend/app/models/__pycache__/order.cpython-311.pyc
+backend/app/models/__pycache__/payment.cpython-311.pyc
+backend/app/models/__pycache__/restaurant.cpython-311.pyc
+backend/app/repositories/order_repo.py
+backend/app/repositories/payment_repo.py
+backend/app/repositories/restaurant_repo.py
+backend/app/repositories/__pycache__/order_repo.cpython-311.pyc
+backend/app/repositories/__pycache__/payment_repo.cpython-311.pyc
+backend/app/repositories/__pycache__/restaurant_repo.cpython-311.pyc
+backend/app/schemas/order.py
+backend/app/schemas/payment.py
+backend/app/schemas/restaurant.py
+backend/app/schemas/__pycache__/order.cpython-311.pyc
+backend/app/schemas/__pycache__/payment.cpython-311.pyc
+backend/app/schemas/__pycache__/restaurant.cpython-311.pyc
+backend/app/services/order_service.py
+backend/app/services/payment_service.py
+backend/app/services/restaurant_service.py
+backend/app/services/__pycache__/order_service.cpython-311.pyc
+backend/app/services/__pycache__/payment_service.cpython-311.pyc
+backend/app/services/__pycache__/restaurant_service.cpython-311.pyc
+backend/app/tests/test_orders_and_payments.py
+backend/app/tests/test_restaurants_and_menu.py
+backend/app/tests/test_stage2_ordering_and_menu.py
+backend/app/tests/test_stage2_ordering_and_menu.py.bak
+backend/app/tests/__pycache__/test_orders_and_payments.cpython-311-pytest-9.2.0.pyc
+backend/app/tests/__pycache__/test_orders_and_payments.cpython-311.pyc
+backend/app/tests/__pycache__/test_restaurants_and_menu.cpython-311-pytest-9.2.0.pyc
+backend/app/tests/__pycache__/test_restaurants_and_menu.cpython-311.pyc
+backend/app/tests/__pycache__/test_stage2_ordering_and_menu.cpython-311-pytest-9.2.0.pyc
+backend/app/tests/__pycache__/test_stage2_ordering_and_menu.cpython-311.pyc
+
+========== BACKEND UPI REFERENCES ==========
+backend/app/api/v1/endpoints/orders.py:39:        payment_status: Optional[str] = Query(None),
+backend/app/api/v1/endpoints/orders.py:48:            payment_status=payment_status,
+backend/app/api/v1/endpoints/orders.py:114:            payment_status = query_params.get("payment_status")
+backend/app/api/v1/endpoints/orders.py:116:            orders = order_service.list_orders(rest_id, status, payment_status, table_number)
+backend/app/api/v1/endpoints/payments.py:24:    @router.post("/phonepe/initiate", response_model=PhonePeInitiateResponse)
+backend/app/api/v1/endpoints/payments.py:25:    async def initiate_phonepe(
+backend/app/api/v1/endpoints/payments.py:29:        res = payment_service.initiate_phonepe_payment(
+backend/app/api/v1/endpoints/payments.py:38:    @router.post("/phonepe/verify", response_model=PaymentVerificationResponse)
+backend/app/api/v1/endpoints/payments.py:39:    async def verify_phonepe(
+backend/app/api/v1/endpoints/payments.py:46:        res = payment_service.verify_phonepe_callback(
+backend/app/api/v1/endpoints/payments.py:90:        # POST /api/v1/payments/phonepe/initiate
+backend/app/api/v1/endpoints/payments.py:91:        if clean_path == "/api/v1/payments/phonepe/initiate" and method == "POST":
+backend/app/api/v1/endpoints/payments.py:92:            res = payment_service.initiate_phonepe_payment(
+backend/app/api/v1/endpoints/payments.py:101:        # POST /api/v1/payments/phonepe/verify
+backend/app/api/v1/endpoints/payments.py:102:        if clean_path == "/api/v1/payments/phonepe/verify" and method == "POST":
+backend/app/api/v1/endpoints/payments.py:103:            res = payment_service.verify_phonepe_callback(
+backend/app/api/v1/endpoints/subscriptions.py:51:            upi_transaction_id=payload.upi_transaction_id,
+backend/app/api/v1/endpoints/subscriptions.py:98:                payment_method=body.get("payment_method", "phonepe_upi"),
+backend/app/api/v1/endpoints/subscriptions.py:99:                upi_transaction_id=body.get("upi_transaction_id"),
+backend/app/core/config.py:111:            "https://vsw-resto.onrender.com/api/v1/payments/phonepe/callback"
+backend/app/core/logging.py:26:    "phonepe_salt_key",
+backend/app/models/order.py:58:    payment_status = Column(
+backend/app/models/order.py:65:    upi_transaction_id = Column(String(128), nullable=True)
+backend/app/models/payment.py:17:        provider = Column(String(32), default="phonepe", nullable=False) # phonepe, cash, card, counter_upi
+backend/app/models/restaurant.py:47:    phonepe_upi_vpa = Column(String(128), nullable=True)
+backend/app/models/restaurant.py:48:    phonepe_merchant_id = Column(String(128), nullable=True)
+backend/app/repositories/order_repo.py:46:            "payment_status": "counter_unpaid",
+backend/app/repositories/order_repo.py:47:            "payment_method": "phonepe_upi",
+backend/app/repositories/order_repo.py:97:        payment_status: Optional[str] = None,
+backend/app/repositories/order_repo.py:106:            if payment_status and o.get("payment_status") != payment_status:
+backend/app/repositories/order_repo.py:151:            "payment_status": order_data.get("payment_status", "counter_unpaid"),
+backend/app/repositories/order_repo.py:209:        payment_status: str,
+backend/app/repositories/order_repo.py:215:        order["payment_status"] = payment_status
+backend/app/repositories/payment_repo.py:149:    def update_payment_status(
+backend/app/repositories/restaurant_repo.py:32:                "phonepe_upi_vpa": "annapurna.resto@ybl",
+backend/app/repositories/restaurant_repo.py:33:                "phonepe_merchant_id": "MERCHANTUAT_ANNAPURNA",
+backend/app/repositories/restaurant_repo.py:113:            "phonepe_upi_vpa": data.get("phonepe_upi_vpa"),
+backend/app/repositories/restaurant_repo.py:114:            "phonepe_merchant_id": data.get("phonepe_merchant_id"),
+backend/app/schemas/admin_reporting.py:33:        payment_method: str = "phonepe_upi"
+backend/app/schemas/admin_reporting.py:34:        upi_transaction_id: Optional[str] = None
+backend/app/schemas/admin_reporting.py:55:        upi_transaction_id: Optional[str] = None
+backend/app/schemas/admin_reporting.py:105:        payment_method: str = "phonepe_upi"
+backend/app/schemas/admin_reporting.py:106:        upi_transaction_id: Optional[str] = None
+backend/app/schemas/admin_reporting.py:135:        upi_transaction_id: Optional[str] = None
+backend/app/schemas/order.py:31:        payment_method: Optional[str] = "phonepe_upi" # phonepe_upi, counter_cash, counter_card
+backend/app/schemas/order.py:65:        payment_status: str # counter_unpaid, counter_collected, phonepe_upi_paid
+backend/app/schemas/order.py:100:        payment_method: Optional[str] = "phonepe_upi"
+backend/app/schemas/order.py:135:        payment_status: str = "counter_unpaid"
+backend/app/schemas/payment.py:25:        upi_intent_string: str
+backend/app/schemas/payment.py:37:        payment_method: str = "counter_cash" # counter_cash, counter_upi, counter_card
+backend/app/schemas/payment.py:44:        payment_status: str
+backend/app/schemas/payment.py:67:        upi_intent_string: str
+backend/app/schemas/payment.py:99:        payment_status: str
+backend/app/schemas/pos_kitchen.py:41:        phonepe_upi_collected_paise: int
+backend/app/schemas/pos_kitchen.py:86:        phonepe_upi_collected_paise: int
+backend/app/schemas/restaurant.py:39:        phonepe_upi_vpa: Optional[str] = None
+backend/app/schemas/restaurant.py:40:        phonepe_merchant_id: Optional[str] = None
+backend/app/schemas/restaurant.py:68:        phonepe_upi_vpa: Optional[str] = None
+backend/app/schemas/restaurant.py:69:        phonepe_merchant_id: Optional[str] = None
+backend/app/schemas/restaurant.py:134:        phonepe_upi_vpa: Optional[str] = None
+backend/app/schemas/restaurant.py:135:        phonepe_merchant_id: Optional[str] = None
+backend/app/schemas/restaurant.py:165:        phonepe_upi_vpa: Optional[str] = None
+backend/app/schemas/restaurant.py:166:        phonepe_merchant_id: Optional[str] = None
+backend/app/schemas/table.py:48:        phonepe_upi_vpa: Optional[str] = None
+backend/app/schemas/table.py:91:        phonepe_upi_vpa: Optional[str] = None
+backend/app/services/admin_service.py:96:                if o.get("payment_status") in ("phonepe_upi_paid", "counter_collected"):
+backend/app/services/admin_service.py:143:                "payment_method": "phonepe_upi",
+backend/app/services/admin_service.py:144:                "upi_transaction_id": "TXN_INIT_ANNAPURNA_PRO",
+backend/app/services/admin_service.py:153:        payment_method: str = "phonepe_upi",
+backend/app/services/admin_service.py:154:        upi_transaction_id: Optional[str] = None,
+backend/app/services/admin_service.py:188:            "upi_transaction_id": upi_transaction_id or f"TXN_{now.strftime('%Y%m%d%H%M%S')}",
+backend/app/services/admin_service.py:206:            upi_transaction_id=f"SUPER360_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}",
+backend/app/services/order_service.py:29:        payment_status: Optional[str] = None,
+backend/app/services/order_service.py:35:            payment_status=payment_status,
+backend/app/services/order_service.py:105:        payment_method = payload.get("payment_method", "phonepe_upi")
+backend/app/services/order_service.py:106:        payment_status = "counter_unpaid"
+backend/app/services/order_service.py:126:            "payment_status": payment_status,
+backend/app/services/payment_service.py:80:    def initiate_upi_payment(
+backend/app/services/payment_service.py:99:        if order.get("payment_status") in (
+backend/app/services/payment_service.py:100:            "phonepe_upi_paid",
+backend/app/services/payment_service.py:120:                "payment_status": existing["status"],
+backend/app/services/payment_service.py:126:        upi_vpa = (
+backend/app/services/payment_service.py:127:            restaurant.get("upi_vpa")
+backend/app/services/payment_service.py:128:            or restaurant.get("merchant_upi_id")
+backend/app/services/payment_service.py:129:            or restaurant.get("phonepe_upi_vpa")
+backend/app/services/payment_service.py:132:        if not upi_vpa:
+backend/app/services/payment_service.py:145:            "pa": upi_vpa,
+backend/app/services/payment_service.py:153:        upi_intent = (
+backend/app/services/payment_service.py:154:            "upi://pay?" + urllib.parse.urlencode(params)
+backend/app/services/payment_service.py:161:            provider="upi_intent",
+backend/app/services/payment_service.py:172:            "payment_status": "PENDING",
+backend/app/services/payment_service.py:173:            "payment_method": "upi",
+backend/app/services/payment_service.py:175:            "recipient_upi_id": upi_vpa,
+backend/app/services/payment_service.py:176:            "upi_intent_string": upi_intent,
+backend/app/services/payment_service.py:177:            "payment_url": upi_intent,
+backend/app/services/payment_service.py:243:                "payment_status": "paid",
+backend/app/services/payment_service.py:247:        payment = self.payment_repo.update_payment_status(
+backend/app/services/payment_service.py:261:            payment_status="phonepe_upi_paid",
+backend/app/services/payment_service.py:268:            "payment_status": "phonepe_upi_paid",
+backend/app/services/payment_service.py:292:            "counter_upi",
+backend/app/services/payment_service.py:320:                "payment_status": existing["status"],
+backend/app/services/payment_service.py:324:        if order.get("payment_status") in (
+backend/app/services/payment_service.py:325:            "phonepe_upi_paid",
+backend/app/services/payment_service.py:342:            payment_status="counter_collected",
+backend/app/services/payment_service.py:349:            "payment_status": "counter_collected",
+backend/app/services/pos_service.py:45:        phonepe_collected = 0
+backend/app/services/pos_service.py:56:            pay_st = o.get("payment_status")
+backend/app/services/pos_service.py:65:            if pay_st in ("counter_collected", "phonepe_upi_paid"):
+backend/app/services/pos_service.py:68:                if "phonepe" in method or pay_st == "phonepe_upi_paid":
+backend/app/services/pos_service.py:69:                    phonepe_collected += tot
+backend/app/services/pos_service.py:85:            "phonepe_upi_collected_paise": phonepe_collected,
+backend/app/services/reporting_service.py:31:            pay_st = o.get("payment_status")
+backend/app/services/reporting_service.py:40:            if pay_st in ("phonepe_upi_paid", "counter_collected"):
+backend/app/services/restaurant_service.py:149:            upi_transaction_id=f"REG_{rest_id[-8:].upper()}",
+backend/app/services/reward_service.py:36:        if order.get("payment_status") not in ("phonepe_upi_paid", "counter_collected"):
+backend/app/services/table_service.py:70:            "phonepe_upi_vpa": restaurant.get("phonepe_upi_vpa"),
+backend/app/tests/conftest.py:57:                    phonepe_upi_vpa="annapurna.resto@ybl",
+backend/app/tests/conftest.py:58:                    phonepe_merchant_id="M_ANNAPURNA_VSW",
+backend/app/tests/conftest.py:240:                    payment_status="counter_unpaid",
+backend/app/tests/test_orders_and_payments.py:39:            "payment_method": "phonepe_upi",
+backend/app/tests/test_orders_and_payments.py:52:        self.assertEqual(created["payment_status"], "counter_unpaid")
+backend/app/tests/test_orders_and_payments.py:76:    def test_phonepe_payment_initiation(self):
+backend/app/tests/test_orders_and_payments.py:77:        res = payment_service.initiate_phonepe_payment(
+backend/app/tests/test_orders_and_payments.py:81:            idempotency_key="idemp_test_phonepe_001",
+backend/app/tests/test_orders_and_payments.py:85:        self.assertIn("upi://pay?", res["upi_intent_string"])
+backend/app/tests/test_orders_and_payments.py:86:        self.assertIn("am=577.50", res["upi_intent_string"])
+backend/app/tests/test_orders_and_payments.py:87:        self.assertTrue("annapurna.resto%40ybl" in res["upi_intent_string"] or "annapurna.resto@ybl" in res["upi_intent_string"])
+backend/app/tests/test_orders_and_payments.py:89:    def test_phonepe_payment_verification_and_idempotency(self):
+backend/app/tests/test_orders_and_payments.py:92:        res = payment_service.verify_phonepe_callback(
+backend/app/tests/test_orders_and_payments.py:100:        self.assertEqual(res["payment_status"], "phonepe_upi_paid")
+backend/app/tests/test_orders_and_payments.py:103:        res2 = payment_service.verify_phonepe_callback(
+backend/app/tests/test_orders_and_payments.py:131:        self.assertEqual(order["payment_status"], "counter_unpaid")
+backend/app/tests/test_orders_and_payments.py:142:        self.assertEqual(collect_res["payment_status"], "counter_collected")
+backend/app/tests/test_orders_and_payments.py:146:        self.assertEqual(updated_order["payment_status"], "counter_collected")
+backend/app/tests/test_orders_and_payments.py:170:                "payment_method": "counter_upi",
+backend/app/tests/test_orders_and_payments.py:176:        self.assertEqual(res["data"]["payment_status"], "counter_collected")
+backend/app/tests/test_restaurants_and_menu.py:26:            "name": "Dakshin Udupi Cafe",
+backend/app/tests/test_restaurants_and_menu.py:40:            "phonepe_upi_vpa": "dakshin.udupi@okaxis",
+backend/app/tests/test_restaurants_and_menu.py:43:        self.assertEqual(updated["phonepe_upi_vpa"], "dakshin.udupi@okaxis")
+backend/app/tests/test_rewards_and_inventory.py:38:            "payment_method": "phonepe_upi",
+backend/app/tests/test_rewards_and_inventory.py:40:        self.assertEqual(order["payment_status"], "counter_unpaid")
+backend/app/tests/test_stage2_ordering_and_menu.py:124:            "email": "udupi.owner@kitchen.in",
+backend/app/tests/test_stage2_ordering_and_menu.py:148:                    "id": "rest_stage2_udupi",
+backend/app/tests/test_stage2_ordering_and_menu.py:149:                    "name": "Udupi Sri Krishna Sagar",
+backend/app/tests/test_stage2_ordering_and_menu.py:152:                    "owner_email": "udupi.owner@kitchen.in",
+backend/app/tests/test_stage2_ordering_and_menu.py:159:                    "phonepe_upi_vpa": "udupi.sagar@ybl",
+backend/app/tests/test_stage2_ordering_and_menu.py:173:            pub_res = self.client.get("/api/v1/restaurants/public/rest_stage2_udupi")
+backend/app/tests/test_stage2_ordering_and_menu.py:176:            self.assertEqual(pub_json["name"], "Udupi Sri Krishna Sagar")
+backend/app/tests/test_stage2_ordering_and_menu.py:177:            self.assertEqual(pub_json["phonepe_upi_vpa"], "udupi.sagar@ybl")
+backend/app/tests/test_stage2_ordering_and_menu.py:185:                    "restaurant_id": "rest_stage2_udupi",
+backend/app/tests/test_stage2_ordering_and_menu.py:198:                    "restaurant_id": "rest_stage2_udupi",
+backend/app/tests/test_stage2_ordering_and_menu.py:214:                    "restaurant_id": "rest_stage2_udupi",
+backend/app/tests/test_stage2_ordering_and_menu.py:240:                    "restaurant_id": "rest_stage2_udupi",
+backend/app/tests/test_stage2_ordering_and_menu.py:272:            self.assertEqual(qr_ok.json()["restaurant_id"], "rest_stage2_udupi")
+backend/app/tests/test_stage2_ordering_and_menu.py:280:                    "restaurant_id": "rest_stage2_udupi",
+backend/app/tests/test_stage2_ordering_and_menu.py:292:                    "restaurant_id": "rest_stage2_udupi",
+backend/app/tests/test_stage2_ordering_and_menu.py:304:                    "restaurant_id": "rest_stage2_udupi",
+backend/app/tests/test_stage2_ordering_and_menu.py:316:                    "restaurant_id": "rest_stage2_udupi",
+backend/app/tests/test_stage2_ordering_and_menu.py:330:                    "payment_method": "phonepe_upi",
+backend/app/tests/test_stage2_ordering_and_menu.py:346:                self.assertIsNotNone(db.query(Restaurant).filter(Restaurant.id == "rest_stage2_udupi").first())
+backend/app/tests/test_stage2_ordering_and_menu.py:367:            # Verify PhonePe payment callback marks order phonepe_upi_paid in DB
+backend/app/tests/test_stage2_ordering_and_menu.py:369:                "/api/v1/payments/phonepe/verify",
+backend/app/tests/test_stage2_ordering_and_menu.py:379:            self.assertEqual(pp_res.json()["payment_status"], "phonepe_upi_paid")
+backend/app/tests/test_stage2_ordering_and_menu.py:382:            self.assertEqual(tracked_after_pay.json()["payment_status"], "phonepe_upi_paid")
+backend/app/tests/test_stage2_ordering_and_menu.py:383:            self.assertEqual(tracked_after_pay.json()["upi_transaction_id"], "TXN_STAGE2_PP999")
+backend/app/tests/test_stage2_ordering_and_menu.py:393:                ("DELETE", "/api/v1/restaurants/rest_stage2_udupi", None),
+backend/app/tests/test_stage2_ordering_and_menu.py:423:                    "/api/v1/restaurants/rest_stage2_udupi",
+backend/app/tests/test_stage2_ordering_and_menu.py:429:                self.client.get("/api/v1/restaurants/public/rest_stage2_udupi").status_code,
+backend/app/tests/test_stage3_kds_waiter_realtime.py:385:                "payment_method": "phonepe_upi",

@@ -1,0 +1,3090 @@
+C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend\.venv\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 2 items
+
+app/tests/test_kot_inventory_integration.py::test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal FAILED [ 50%]
+app/tests/test_kot_inventory_integration.py::test_kot_on_create_stage_deducts_immediately FAILED [100%]
+
+================================== FAILURES ===================================
+_______ test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal ________
+app\tests\test_kot_inventory_integration.py:80: in test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal
+    assert recipe_res.status_code == 200, recipe_res.text
+E   AssertionError: {"success":false,"error":{"code":"UNAUTHORIZED","message":"Session is missing, expired, or revoked. Please sign in again."}}
+E   assert 401 == 200
+E    +  where 401 = <Response [401 Unauthorized]>.status_code
+---------------------------- Captured stdout setup ----------------------------
+2026-12-12 00:11:02,453 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-12 00:11:02,453 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("users")
+2026-12-12 00:11:02,453 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,454 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("users")
+2026-12-12 00:11:02,454 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,455 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("user_sessions")
+2026-12-12 00:11:02,455 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,455 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("user_sessions")
+2026-12-12 00:11:02,456 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,456 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("roles")
+2026-12-12 00:11:02,456 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,456 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("roles")
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("permissions")
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("permissions")
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("role_permissions")
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("role_permissions")
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("audit_logs")
+2026-12-12 00:11:02,457 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,458 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("audit_logs")
+2026-12-12 00:11:02,458 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,458 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("platform_settings")
+2026-12-12 00:11:02,458 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,458 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("platform_settings")
+2026-12-12 00:11:02,458 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,458 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("restaurants")
+2026-12-12 00:11:02,458 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("restaurants")
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("branches")
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("branches")
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("restaurant_members")
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("restaurant_members")
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("restaurant_settings")
+2026-12-12 00:11:02,459 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,460 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("restaurant_settings")
+2026-12-12 00:11:02,460 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,460 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("menu_categories")
+2026-12-12 00:11:02,460 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,460 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("menu_categories")
+2026-12-12 00:11:02,460 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,460 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("menu_items")
+2026-12-12 00:11:02,460 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,460 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("menu_items")
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("restaurant_tables")
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("restaurant_tables")
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("orders")
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("orders")
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("order_items")
+2026-12-12 00:11:02,461 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("order_items")
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("payment_records")
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("payment_records")
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("reward_configs")
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("reward_configs")
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,462 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("customer_wallets")
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("customer_wallets")
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("reward_ledger_transactions")
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("reward_ledger_transactions")
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("waiters")
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("waiters")
+2026-12-12 00:11:02,463 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,464 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("customers")
+2026-12-12 00:11:02,464 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,464 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("customers")
+2026-12-12 00:11:02,464 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,464 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("promo_codes")
+2026-12-12 00:11:02,464 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,464 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("promo_codes")
+2026-12-12 00:11:02,464 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,464 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("inventory_units")
+2026-12-12 00:11:02,464 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("inventory_units")
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("unit_conversions")
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("unit_conversions")
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("inventory_categories")
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("inventory_categories")
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("raw_materials")
+2026-12-12 00:11:02,465 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,466 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("raw_materials")
+2026-12-12 00:11:02,466 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,466 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("suppliers")
+2026-12-12 00:11:02,466 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,466 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("suppliers")
+2026-12-12 00:11:02,466 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,466 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("supplier_items")
+2026-12-12 00:11:02,466 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,466 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("supplier_items")
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("stock_balances")
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("stock_balances")
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("purchase_orders")
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("purchase_orders")
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("purchase_order_items")
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("purchase_order_items")
+2026-12-12 00:11:02,467 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,468 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("goods_receipts")
+2026-12-12 00:11:02,468 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,468 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("goods_receipts")
+2026-12-12 00:11:02,468 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,468 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("goods_receipt_items")
+2026-12-12 00:11:02,468 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,468 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("goods_receipt_items")
+2026-12-12 00:11:02,468 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,468 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("recipes")
+2026-12-12 00:11:02,468 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("recipes")
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("recipe_ingredients")
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("recipe_ingredients")
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("stock_movements")
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("stock_movements")
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("wastage_entries")
+2026-12-12 00:11:02,469 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("wastage_entries")
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("stock_counts")
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("stock_counts")
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("stock_count_items")
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("stock_count_items")
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("stock_transfers")
+2026-12-12 00:11:02,470 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,471 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("stock_transfers")
+2026-12-12 00:11:02,471 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,472 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("stock_transfer_items")
+2026-12-12 00:11:02,473 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,473 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("stock_transfer_items")
+2026-12-12 00:11:02,473 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-12-12 00:11:02,474 INFO sqlalchemy.engine.Engine 
+CREATE TABLE users (
+	firebase_uid VARCHAR(128) NOT NULL, 
+	email VARCHAR(160) NOT NULL, 
+	email_verified BOOLEAN NOT NULL, 
+	display_name VARCHAR(128), 
+	phone VARCHAR(24), 
+	is_super_admin BOOLEAN NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	last_login_at DATETIME, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+2026-12-12 00:11:02,475 INFO sqlalchemy.engine.Engine [no key 0.00013s] ()
+2026-12-12 00:11:02,479 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_users_firebase_uid ON users (firebase_uid)
+2026-12-12 00:11:02,480 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,484 INFO sqlalchemy.engine.Engine CREATE INDEX ix_users_is_deleted ON users (is_deleted)
+2026-12-12 00:11:02,484 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:02,487 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_users_email ON users (email)
+2026-12-12 00:11:02,488 INFO sqlalchemy.engine.Engine [no key 0.00028s] ()
+2026-12-12 00:11:02,491 INFO sqlalchemy.engine.Engine CREATE INDEX ix_users_id ON users (id)
+2026-12-12 00:11:02,491 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:02,495 INFO sqlalchemy.engine.Engine 
+CREATE TABLE roles (
+	code VARCHAR(32) NOT NULL, 
+	name VARCHAR(64) NOT NULL, 
+	description VARCHAR(256), 
+	is_system BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+2026-12-12 00:11:02,495 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:02,499 INFO sqlalchemy.engine.Engine CREATE INDEX ix_roles_is_deleted ON roles (is_deleted)
+2026-12-12 00:11:02,499 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,503 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_roles_code ON roles (code)
+2026-12-12 00:11:02,504 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:02,507 INFO sqlalchemy.engine.Engine CREATE INDEX ix_roles_id ON roles (id)
+2026-12-12 00:11:02,507 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,510 INFO sqlalchemy.engine.Engine 
+CREATE TABLE permissions (
+	code VARCHAR(64) NOT NULL, 
+	module VARCHAR(32) NOT NULL, 
+	description VARCHAR(256), 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+2026-12-12 00:11:02,511 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,514 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_permissions_code ON permissions (code)
+2026-12-12 00:11:02,514 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:02,518 INFO sqlalchemy.engine.Engine CREATE INDEX ix_permissions_id ON permissions (id)
+2026-12-12 00:11:02,518 INFO sqlalchemy.engine.Engine [no key 0.00039s] ()
+2026-12-12 00:11:02,521 INFO sqlalchemy.engine.Engine CREATE INDEX ix_permissions_is_deleted ON permissions (is_deleted)
+2026-12-12 00:11:02,521 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,525 INFO sqlalchemy.engine.Engine CREATE INDEX ix_permissions_module ON permissions (module)
+2026-12-12 00:11:02,525 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,528 INFO sqlalchemy.engine.Engine 
+CREATE TABLE audit_logs (
+	actor_uid VARCHAR(128), 
+	actor_email VARCHAR(160), 
+	restaurant_id VARCHAR(64), 
+	action VARCHAR(64) NOT NULL, 
+	target_type VARCHAR(64), 
+	target_id VARCHAR(128), 
+	ip_address VARCHAR(64), 
+	metadata_json TEXT, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+2026-12-12 00:11:02,528 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,531 INFO sqlalchemy.engine.Engine CREATE INDEX ix_audit_logs_is_deleted ON audit_logs (is_deleted)
+2026-12-12 00:11:02,531 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,536 INFO sqlalchemy.engine.Engine CREATE INDEX ix_audit_logs_restaurant_action ON audit_logs (restaurant_id, action)
+2026-12-12 00:11:02,536 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,539 INFO sqlalchemy.engine.Engine CREATE INDEX ix_audit_logs_actor_uid ON audit_logs (actor_uid)
+2026-12-12 00:11:02,539 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:02,542 INFO sqlalchemy.engine.Engine CREATE INDEX ix_audit_logs_action ON audit_logs (action)
+2026-12-12 00:11:02,543 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,547 INFO sqlalchemy.engine.Engine CREATE INDEX ix_audit_logs_restaurant_id ON audit_logs (restaurant_id)
+2026-12-12 00:11:02,547 INFO sqlalchemy.engine.Engine [no key 0.00042s] ()
+2026-12-12 00:11:02,551 INFO sqlalchemy.engine.Engine CREATE INDEX ix_audit_logs_id ON audit_logs (id)
+2026-12-12 00:11:02,551 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,556 INFO sqlalchemy.engine.Engine 
+CREATE TABLE platform_settings (
+	setting_key VARCHAR(64) NOT NULL, 
+	setting_value_json TEXT NOT NULL, 
+	description VARCHAR(256), 
+	updated_by VARCHAR(128), 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+2026-12-12 00:11:02,556 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:02,560 INFO sqlalchemy.engine.Engine CREATE INDEX ix_platform_settings_id ON platform_settings (id)
+2026-12-12 00:11:02,560 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:02,563 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_platform_settings_setting_key ON platform_settings (setting_key)
+2026-12-12 00:11:02,564 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:02,568 INFO sqlalchemy.engine.Engine CREATE INDEX ix_platform_settings_is_deleted ON platform_settings (is_deleted)
+2026-12-12 00:11:02,568 INFO sqlalchemy.engine.Engine [no key 0.00026s] ()
+2026-12-12 00:11:02,572 INFO sqlalchemy.engine.Engine 
+CREATE TABLE restaurants (
+	name VARCHAR(128) NOT NULL, 
+	tagline VARCHAR(256), 
+	owner_id VARCHAR(128) NOT NULL, 
+	owner_email VARCHAR(128) NOT NULL, 
+	owner_name VARCHAR(128), 
+	phone VARCHAR(20) NOT NULL, 
+	address TEXT NOT NULL, 
+	city VARCHAR(64) NOT NULL, 
+	state VARCHAR(64) NOT NULL, 
+	pin_code VARCHAR(10) NOT NULL, 
+	gstin VARCHAR(20), 
+	fssai_license VARCHAR(32), 
+	cuisine_type VARCHAR(64), 
+	outlet_type VARCHAR(32), 
+	payment_policy VARCHAR(32) NOT NULL, 
+	currency VARCHAR(8) NOT NULL, 
+	gst_percentage FLOAT NOT NULL, 
+	phonepe_upi_vpa VARCHAR(128), 
+	phonepe_merchant_id VARCHAR(128), 
+	is_active BOOLEAN NOT NULL, 
+	is_demo BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+2026-12-12 00:11:02,572 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,576 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurants_owner_id ON restaurants (owner_id)
+2026-12-12 00:11:02,576 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,580 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurants_id ON restaurants (id)
+2026-12-12 00:11:02,580 INFO sqlalchemy.engine.Engine [no key 0.00028s] ()
+2026-12-12 00:11:02,583 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurants_is_deleted ON restaurants (is_deleted)
+2026-12-12 00:11:02,584 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:02,587 INFO sqlalchemy.engine.Engine 
+CREATE TABLE inventory_units (
+	code VARCHAR(16) NOT NULL, 
+	name VARCHAR(64) NOT NULL, 
+	dimension VARCHAR(16) NOT NULL, 
+	is_base_unit BOOLEAN NOT NULL, 
+	symbol VARCHAR(8) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+2026-12-12 00:11:02,587 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:02,590 INFO sqlalchemy.engine.Engine CREATE INDEX ix_inventory_units_dimension ON inventory_units (dimension)
+2026-12-12 00:11:02,590 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,594 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_inventory_units_code ON inventory_units (code)
+2026-12-12 00:11:02,594 INFO sqlalchemy.engine.Engine [no key 0.00027s] ()
+2026-12-12 00:11:02,599 INFO sqlalchemy.engine.Engine CREATE INDEX ix_inventory_units_id ON inventory_units (id)
+2026-12-12 00:11:02,599 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:02,604 INFO sqlalchemy.engine.Engine CREATE INDEX ix_inventory_units_is_deleted ON inventory_units (is_deleted)
+2026-12-12 00:11:02,604 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:02,608 INFO sqlalchemy.engine.Engine 
+CREATE TABLE user_sessions (
+	user_id VARCHAR(36) NOT NULL, 
+	firebase_uid VARCHAR(128) NOT NULL, 
+	token_hash VARCHAR(128) NOT NULL, 
+	active_restaurant_id VARCHAR(64), 
+	ip_address VARCHAR(64), 
+	user_agent VARCHAR(256), 
+	expires_at DATETIME NOT NULL, 
+	revoked_at DATETIME, 
+	is_active BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,608 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:02,611 INFO sqlalchemy.engine.Engine CREATE INDEX ix_user_sessions_firebase_uid ON user_sessions (firebase_uid)
+2026-12-12 00:11:02,612 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:02,615 INFO sqlalchemy.engine.Engine CREATE INDEX ix_user_sessions_token_hash ON user_sessions (token_hash)
+2026-12-12 00:11:02,615 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:02,620 INFO sqlalchemy.engine.Engine CREATE INDEX ix_user_sessions_active_restaurant_id ON user_sessions (active_restaurant_id)
+2026-12-12 00:11:02,620 INFO sqlalchemy.engine.Engine [no key 0.00028s] ()
+2026-12-12 00:11:02,623 INFO sqlalchemy.engine.Engine CREATE INDEX ix_user_sessions_id ON user_sessions (id)
+2026-12-12 00:11:02,623 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:02,628 INFO sqlalchemy.engine.Engine CREATE INDEX ix_user_sessions_is_deleted ON user_sessions (is_deleted)
+2026-12-12 00:11:02,629 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:02,633 INFO sqlalchemy.engine.Engine CREATE INDEX ix_user_sessions_is_active ON user_sessions (is_active)
+2026-12-12 00:11:02,633 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,637 INFO sqlalchemy.engine.Engine CREATE INDEX ix_user_sessions_user_id ON user_sessions (user_id)
+2026-12-12 00:11:02,637 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,641 INFO sqlalchemy.engine.Engine 
+CREATE TABLE role_permissions (
+	role_id VARCHAR(36) NOT NULL, 
+	permission_id VARCHAR(36) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_role_permission UNIQUE (role_id, permission_id), 
+	FOREIGN KEY(role_id) REFERENCES roles (id) ON DELETE CASCADE, 
+	FOREIGN KEY(permission_id) REFERENCES permissions (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,641 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:02,646 INFO sqlalchemy.engine.Engine CREATE INDEX ix_role_permissions_role_id ON role_permissions (role_id)
+2026-12-12 00:11:02,647 INFO sqlalchemy.engine.Engine [no key 0.00054s] ()
+2026-12-12 00:11:02,651 INFO sqlalchemy.engine.Engine CREATE INDEX ix_role_permissions_permission_id ON role_permissions (permission_id)
+2026-12-12 00:11:02,651 INFO sqlalchemy.engine.Engine [no key 0.00028s] ()
+2026-12-12 00:11:02,654 INFO sqlalchemy.engine.Engine CREATE INDEX ix_role_permissions_id ON role_permissions (id)
+2026-12-12 00:11:02,654 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,659 INFO sqlalchemy.engine.Engine CREATE INDEX ix_role_permissions_is_deleted ON role_permissions (is_deleted)
+2026-12-12 00:11:02,659 INFO sqlalchemy.engine.Engine [no key 0.00035s] ()
+2026-12-12 00:11:02,664 INFO sqlalchemy.engine.Engine 
+CREATE TABLE branches (
+	restaurant_id VARCHAR(64) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	branch_code VARCHAR(32) NOT NULL, 
+	phone VARCHAR(20) NOT NULL, 
+	address TEXT NOT NULL, 
+	is_main_branch BOOLEAN NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,664 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:02,668 INFO sqlalchemy.engine.Engine CREATE INDEX ix_branches_restaurant_id ON branches (restaurant_id)
+2026-12-12 00:11:02,668 INFO sqlalchemy.engine.Engine [no key 0.00033s] ()
+2026-12-12 00:11:02,671 INFO sqlalchemy.engine.Engine CREATE INDEX ix_branches_id ON branches (id)
+2026-12-12 00:11:02,671 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:02,676 INFO sqlalchemy.engine.Engine CREATE INDEX ix_branches_is_deleted ON branches (is_deleted)
+2026-12-12 00:11:02,676 INFO sqlalchemy.engine.Engine [no key 0.00034s] ()
+2026-12-12 00:11:02,681 INFO sqlalchemy.engine.Engine 
+CREATE TABLE restaurant_members (
+	user_id VARCHAR(128) NOT NULL, 
+	user_email VARCHAR(128) NOT NULL, 
+	display_name VARCHAR(128), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	branch_id VARCHAR(64), 
+	role VARCHAR(32) NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,681 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,687 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurant_members_restaurant_id ON restaurant_members (restaurant_id)
+2026-12-12 00:11:02,687 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,691 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurant_members_user_id ON restaurant_members (user_id)
+2026-12-12 00:11:02,692 INFO sqlalchemy.engine.Engine [no key 0.00027s] ()
+2026-12-12 00:11:02,696 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurant_members_branch_id ON restaurant_members (branch_id)
+2026-12-12 00:11:02,696 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:02,699 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurant_members_id ON restaurant_members (id)
+2026-12-12 00:11:02,699 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:02,702 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurant_members_is_deleted ON restaurant_members (is_deleted)
+2026-12-12 00:11:02,703 INFO sqlalchemy.engine.Engine [no key 0.00026s] ()
+2026-12-12 00:11:02,707 INFO sqlalchemy.engine.Engine 
+CREATE TABLE restaurant_settings (
+	restaurant_id VARCHAR(64) NOT NULL, 
+	timezone VARCHAR(64) NOT NULL, 
+	auto_accept_orders BOOLEAN NOT NULL, 
+	allow_customer_order_cancel BOOLEAN NOT NULL, 
+	service_charge_percent FLOAT NOT NULL, 
+	packaging_charge_paise INTEGER NOT NULL, 
+	kot_print_enabled BOOLEAN NOT NULL, 
+	receipt_footer_note VARCHAR(256), 
+	kds_pin_hash VARCHAR(256), 
+	kot_auto_deduct_inventory BOOLEAN NOT NULL, 
+	kot_deduction_stage VARCHAR(32) NOT NULL, 
+	auto_86_on_stockout BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	UNIQUE (restaurant_id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,707 INFO sqlalchemy.engine.Engine [no key 0.00026s] ()
+2026-12-12 00:11:02,712 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurant_settings_id ON restaurant_settings (id)
+2026-12-12 00:11:02,712 INFO sqlalchemy.engine.Engine [no key 0.00029s] ()
+2026-12-12 00:11:02,717 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurant_settings_is_deleted ON restaurant_settings (is_deleted)
+2026-12-12 00:11:02,717 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,722 INFO sqlalchemy.engine.Engine 
+CREATE TABLE menu_categories (
+	name VARCHAR(128) NOT NULL, 
+	description VARCHAR(256), 
+	sort_order INTEGER NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,722 INFO sqlalchemy.engine.Engine [no key 0.00092s] ()
+2026-12-12 00:11:02,728 INFO sqlalchemy.engine.Engine CREATE INDEX ix_menu_categories_id ON menu_categories (id)
+2026-12-12 00:11:02,728 INFO sqlalchemy.engine.Engine [no key 0.00029s] ()
+2026-12-12 00:11:02,732 INFO sqlalchemy.engine.Engine CREATE INDEX ix_menu_categories_restaurant_id ON menu_categories (restaurant_id)
+2026-12-12 00:11:02,733 INFO sqlalchemy.engine.Engine [no key 0.00029s] ()
+2026-12-12 00:11:02,736 INFO sqlalchemy.engine.Engine CREATE INDEX ix_menu_categories_is_deleted ON menu_categories (is_deleted)
+2026-12-12 00:11:02,736 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:02,740 INFO sqlalchemy.engine.Engine 
+CREATE TABLE restaurant_tables (
+	branch_id VARCHAR(64), 
+	table_number VARCHAR(32) NOT NULL, 
+	capacity INTEGER NOT NULL, 
+	qr_token VARCHAR(64) NOT NULL, 
+	section VARCHAR(64) NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,740 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:02,744 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_restaurant_tables_qr_token ON restaurant_tables (qr_token)
+2026-12-12 00:11:02,744 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:02,749 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurant_tables_is_deleted ON restaurant_tables (is_deleted)
+2026-12-12 00:11:02,749 INFO sqlalchemy.engine.Engine [no key 0.00029s] ()
+2026-12-12 00:11:02,755 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurant_tables_id ON restaurant_tables (id)
+2026-12-12 00:11:02,755 INFO sqlalchemy.engine.Engine [no key 0.00031s] ()
+2026-12-12 00:11:02,758 INFO sqlalchemy.engine.Engine CREATE INDEX ix_restaurant_tables_restaurant_id ON restaurant_tables (restaurant_id)
+2026-12-12 00:11:02,759 INFO sqlalchemy.engine.Engine [no key 0.00028s] ()
+2026-12-12 00:11:02,762 INFO sqlalchemy.engine.Engine 
+CREATE TABLE reward_configs (
+	is_enabled BOOLEAN NOT NULL, 
+	reward_rate_percent INTEGER NOT NULL, 
+	coin_value_paise INTEGER NOT NULL, 
+	min_bill_amount_paise INTEGER NOT NULL, 
+	max_coins_per_order INTEGER NOT NULL, 
+	max_redeem_percent INTEGER NOT NULL, 
+	min_coins_to_redeem INTEGER NOT NULL, 
+	coin_expiry_days INTEGER NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,763 INFO sqlalchemy.engine.Engine [no key 0.00028s] ()
+2026-12-12 00:11:02,768 INFO sqlalchemy.engine.Engine CREATE INDEX ix_reward_configs_id ON reward_configs (id)
+2026-12-12 00:11:02,768 INFO sqlalchemy.engine.Engine [no key 0.00026s] ()
+2026-12-12 00:11:02,773 INFO sqlalchemy.engine.Engine CREATE INDEX ix_reward_configs_is_deleted ON reward_configs (is_deleted)
+2026-12-12 00:11:02,773 INFO sqlalchemy.engine.Engine [no key 0.00033s] ()
+2026-12-12 00:11:02,777 INFO sqlalchemy.engine.Engine CREATE INDEX ix_reward_configs_restaurant_id ON reward_configs (restaurant_id)
+2026-12-12 00:11:02,777 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,781 INFO sqlalchemy.engine.Engine 
+CREATE TABLE customer_wallets (
+	customer_phone VARCHAR(20) NOT NULL, 
+	customer_name VARCHAR(128), 
+	available_coins INTEGER NOT NULL, 
+	lifetime_coins_earned INTEGER NOT NULL, 
+	lifetime_coins_redeemed INTEGER NOT NULL, 
+	lifetime_savings_paise INTEGER NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_tenant_customer_wallet UNIQUE (restaurant_id, customer_phone), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,781 INFO sqlalchemy.engine.Engine [no key 0.00026s] ()
+2026-12-12 00:11:02,786 INFO sqlalchemy.engine.Engine CREATE INDEX ix_customer_wallets_restaurant_id ON customer_wallets (restaurant_id)
+2026-12-12 00:11:02,787 INFO sqlalchemy.engine.Engine [no key 0.00047s] ()
+2026-12-12 00:11:02,792 INFO sqlalchemy.engine.Engine CREATE INDEX ix_customer_wallets_is_deleted ON customer_wallets (is_deleted)
+2026-12-12 00:11:02,793 INFO sqlalchemy.engine.Engine [no key 0.00049s] ()
+2026-12-12 00:11:02,798 INFO sqlalchemy.engine.Engine CREATE INDEX ix_customer_wallets_id ON customer_wallets (id)
+2026-12-12 00:11:02,799 INFO sqlalchemy.engine.Engine [no key 0.00063s] ()
+2026-12-12 00:11:02,805 INFO sqlalchemy.engine.Engine CREATE INDEX ix_customer_wallets_customer_phone ON customer_wallets (customer_phone)
+2026-12-12 00:11:02,806 INFO sqlalchemy.engine.Engine [no key 0.00044s] ()
+2026-12-12 00:11:02,813 INFO sqlalchemy.engine.Engine 
+CREATE TABLE reward_ledger_transactions (
+	customer_phone VARCHAR(20) NOT NULL, 
+	order_id VARCHAR(36), 
+	idempotency_key VARCHAR(128) NOT NULL, 
+	transaction_type VARCHAR(32) NOT NULL, 
+	coins INTEGER NOT NULL, 
+	coin_value_paise INTEGER NOT NULL, 
+	equivalent_paise INTEGER NOT NULL, 
+	balance_before INTEGER NOT NULL, 
+	balance_after INTEGER NOT NULL, 
+	note TEXT, 
+	verified_by VARCHAR(64) NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,813 INFO sqlalchemy.engine.Engine [no key 0.00026s] ()
+2026-12-12 00:11:02,820 INFO sqlalchemy.engine.Engine CREATE INDEX ix_reward_ledger_transactions_order_id ON reward_ledger_transactions (order_id)
+2026-12-12 00:11:02,820 INFO sqlalchemy.engine.Engine [no key 0.00048s] ()
+2026-12-12 00:11:02,825 INFO sqlalchemy.engine.Engine CREATE INDEX ix_reward_ledger_transactions_transaction_type ON reward_ledger_transactions (transaction_type)
+2026-12-12 00:11:02,825 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:02,830 INFO sqlalchemy.engine.Engine CREATE INDEX ix_reward_ledger_transactions_restaurant_id ON reward_ledger_transactions (restaurant_id)
+2026-12-12 00:11:02,830 INFO sqlalchemy.engine.Engine [no key 0.00031s] ()
+2026-12-12 00:11:02,836 INFO sqlalchemy.engine.Engine CREATE INDEX ix_reward_ledger_transactions_is_deleted ON reward_ledger_transactions (is_deleted)
+2026-12-12 00:11:02,837 INFO sqlalchemy.engine.Engine [no key 0.00052s] ()
+2026-12-12 00:11:02,845 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_reward_ledger_transactions_idempotency_key ON reward_ledger_transactions (idempotency_key)
+2026-12-12 00:11:02,845 INFO sqlalchemy.engine.Engine [no key 0.00037s] ()
+2026-12-12 00:11:02,851 INFO sqlalchemy.engine.Engine CREATE INDEX ix_reward_ledger_transactions_id ON reward_ledger_transactions (id)
+2026-12-12 00:11:02,852 INFO sqlalchemy.engine.Engine [no key 0.00032s] ()
+2026-12-12 00:11:02,856 INFO sqlalchemy.engine.Engine CREATE INDEX ix_reward_ledger_transactions_customer_phone ON reward_ledger_transactions (customer_phone)
+2026-12-12 00:11:02,857 INFO sqlalchemy.engine.Engine [no key 0.00028s] ()
+2026-12-12 00:11:02,862 INFO sqlalchemy.engine.Engine 
+CREATE TABLE waiters (
+	branch_id VARCHAR(64), 
+	pin_hash VARCHAR(256), 
+	name VARCHAR(128) NOT NULL, 
+	phone VARCHAR(20) NOT NULL, 
+	employee_code VARCHAR(32) NOT NULL, 
+	assigned_sections VARCHAR(256), 
+	is_active BOOLEAN NOT NULL, 
+	total_orders_served INTEGER NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,863 INFO sqlalchemy.engine.Engine [no key 0.00054s] ()
+2026-12-12 00:11:02,868 INFO sqlalchemy.engine.Engine CREATE INDEX ix_waiters_is_deleted ON waiters (is_deleted)
+2026-12-12 00:11:02,869 INFO sqlalchemy.engine.Engine [no key 0.00058s] ()
+2026-12-12 00:11:02,874 INFO sqlalchemy.engine.Engine CREATE INDEX ix_waiters_employee_code ON waiters (employee_code)
+2026-12-12 00:11:02,875 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:02,881 INFO sqlalchemy.engine.Engine CREATE INDEX ix_waiters_id ON waiters (id)
+2026-12-12 00:11:02,881 INFO sqlalchemy.engine.Engine [no key 0.00043s] ()
+2026-12-12 00:11:02,886 INFO sqlalchemy.engine.Engine CREATE INDEX ix_waiters_restaurant_id ON waiters (restaurant_id)
+2026-12-12 00:11:02,886 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,891 INFO sqlalchemy.engine.Engine 
+CREATE TABLE customers (
+	phone VARCHAR(20) NOT NULL, 
+	name VARCHAR(128), 
+	email VARCHAR(128), 
+	total_visits INTEGER NOT NULL, 
+	lifetime_spend_paise INTEGER NOT NULL, 
+	favorite_dishes VARCHAR(512), 
+	last_visit_at VARCHAR(64), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,892 INFO sqlalchemy.engine.Engine [no key 0.00037s] ()
+2026-12-12 00:11:02,897 INFO sqlalchemy.engine.Engine CREATE INDEX ix_customers_restaurant_id ON customers (restaurant_id)
+2026-12-12 00:11:02,897 INFO sqlalchemy.engine.Engine [no key 0.00029s] ()
+2026-12-12 00:11:02,901 INFO sqlalchemy.engine.Engine CREATE INDEX ix_customers_id ON customers (id)
+2026-12-12 00:11:02,901 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:02,905 INFO sqlalchemy.engine.Engine CREATE INDEX ix_customers_phone ON customers (phone)
+2026-12-12 00:11:02,906 INFO sqlalchemy.engine.Engine [no key 0.00026s] ()
+2026-12-12 00:11:02,911 INFO sqlalchemy.engine.Engine CREATE INDEX ix_customers_is_deleted ON customers (is_deleted)
+2026-12-12 00:11:02,911 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:02,917 INFO sqlalchemy.engine.Engine 
+CREATE TABLE promo_codes (
+	code VARCHAR(32) NOT NULL, 
+	description VARCHAR(256), 
+	discount_type VARCHAR(16) NOT NULL, 
+	discount_value INTEGER NOT NULL, 
+	min_order_paise INTEGER NOT NULL, 
+	max_discount_paise INTEGER, 
+	usage_limit INTEGER, 
+	times_used INTEGER NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,917 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,920 INFO sqlalchemy.engine.Engine CREATE INDEX ix_promo_codes_restaurant_id ON promo_codes (restaurant_id)
+2026-12-12 00:11:02,921 INFO sqlalchemy.engine.Engine [no key 0.00031s] ()
+2026-12-12 00:11:02,925 INFO sqlalchemy.engine.Engine CREATE INDEX ix_promo_codes_id ON promo_codes (id)
+2026-12-12 00:11:02,925 INFO sqlalchemy.engine.Engine [no key 0.00026s] ()
+2026-12-12 00:11:02,930 INFO sqlalchemy.engine.Engine CREATE INDEX ix_promo_codes_code ON promo_codes (code)
+2026-12-12 00:11:02,930 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:02,934 INFO sqlalchemy.engine.Engine CREATE INDEX ix_promo_codes_is_deleted ON promo_codes (is_deleted)
+2026-12-12 00:11:02,934 INFO sqlalchemy.engine.Engine [no key 0.00030s] ()
+2026-12-12 00:11:02,939 INFO sqlalchemy.engine.Engine 
+CREATE TABLE unit_conversions (
+	from_unit VARCHAR(16) NOT NULL, 
+	to_unit VARCHAR(16) NOT NULL, 
+	multiplier NUMERIC(14, 6) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_unit_conversion_pair UNIQUE (from_unit, to_unit), 
+	FOREIGN KEY(from_unit) REFERENCES inventory_units (code) ON DELETE CASCADE, 
+	FOREIGN KEY(to_unit) REFERENCES inventory_units (code) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,939 INFO sqlalchemy.engine.Engine [no key 0.00029s] ()
+2026-12-12 00:11:02,945 INFO sqlalchemy.engine.Engine CREATE INDEX ix_unit_conversions_to_unit ON unit_conversions (to_unit)
+2026-12-12 00:11:02,945 INFO sqlalchemy.engine.Engine [no key 0.00039s] ()
+2026-12-12 00:11:02,951 INFO sqlalchemy.engine.Engine CREATE INDEX ix_unit_conversions_id ON unit_conversions (id)
+2026-12-12 00:11:02,951 INFO sqlalchemy.engine.Engine [no key 0.00064s] ()
+2026-12-12 00:11:02,955 INFO sqlalchemy.engine.Engine CREATE INDEX ix_unit_conversions_from_unit ON unit_conversions (from_unit)
+2026-12-12 00:11:02,955 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:02,959 INFO sqlalchemy.engine.Engine CREATE INDEX ix_unit_conversions_is_deleted ON unit_conversions (is_deleted)
+2026-12-12 00:11:02,959 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:02,963 INFO sqlalchemy.engine.Engine 
+CREATE TABLE inventory_categories (
+	name VARCHAR(128) NOT NULL, 
+	description VARCHAR(256), 
+	sort_order INTEGER NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,963 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:02,967 INFO sqlalchemy.engine.Engine CREATE INDEX ix_inventory_categories_is_deleted ON inventory_categories (is_deleted)
+2026-12-12 00:11:02,967 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:02,970 INFO sqlalchemy.engine.Engine CREATE INDEX ix_inventory_categories_id ON inventory_categories (id)
+2026-12-12 00:11:02,971 INFO sqlalchemy.engine.Engine [no key 0.00044s] ()
+2026-12-12 00:11:02,975 INFO sqlalchemy.engine.Engine CREATE INDEX ix_inventory_categories_restaurant_id ON inventory_categories (restaurant_id)
+2026-12-12 00:11:02,976 INFO sqlalchemy.engine.Engine [no key 0.00030s] ()
+2026-12-12 00:11:02,980 INFO sqlalchemy.engine.Engine 
+CREATE TABLE suppliers (
+	name VARCHAR(128) NOT NULL, 
+	contact_person VARCHAR(128), 
+	phone VARCHAR(20) NOT NULL, 
+	email VARCHAR(128), 
+	address TEXT, 
+	gstin VARCHAR(20), 
+	category VARCHAR(64) NOT NULL, 
+	payment_terms VARCHAR(32) NOT NULL, 
+	credit_period_days INTEGER NOT NULL, 
+	bank_details TEXT, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:02,980 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:02,986 INFO sqlalchemy.engine.Engine CREATE INDEX ix_suppliers_restaurant_id ON suppliers (restaurant_id)
+2026-12-12 00:11:02,986 INFO sqlalchemy.engine.Engine [no key 0.00046s] ()
+2026-12-12 00:11:02,991 INFO sqlalchemy.engine.Engine CREATE INDEX ix_suppliers_is_deleted ON suppliers (is_deleted)
+2026-12-12 00:11:02,991 INFO sqlalchemy.engine.Engine [no key 0.00027s] ()
+2026-12-12 00:11:02,995 INFO sqlalchemy.engine.Engine CREATE INDEX ix_suppliers_id ON suppliers (id)
+2026-12-12 00:11:02,995 INFO sqlalchemy.engine.Engine [no key 0.00028s] ()
+2026-12-12 00:11:03,000 INFO sqlalchemy.engine.Engine 
+CREATE TABLE menu_items (
+	category_id VARCHAR(36) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	description TEXT, 
+	price_paise INTEGER NOT NULL, 
+	is_veg BOOLEAN NOT NULL, 
+	is_spicy BOOLEAN NOT NULL, 
+	is_available BOOLEAN NOT NULL, 
+	is_low_stock BOOLEAN NOT NULL, 
+	stock_count INTEGER, 
+	image_url VARCHAR(512), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(category_id) REFERENCES menu_categories (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,000 INFO sqlalchemy.engine.Engine [no key 0.00027s] ()
+2026-12-12 00:11:03,009 INFO sqlalchemy.engine.Engine CREATE INDEX ix_menu_items_id ON menu_items (id)
+2026-12-12 00:11:03,009 INFO sqlalchemy.engine.Engine [no key 0.00043s] ()
+2026-12-12 00:11:03,016 INFO sqlalchemy.engine.Engine CREATE INDEX ix_menu_items_restaurant_id ON menu_items (restaurant_id)
+2026-12-12 00:11:03,017 INFO sqlalchemy.engine.Engine [no key 0.00073s] ()
+2026-12-12 00:11:03,022 INFO sqlalchemy.engine.Engine CREATE INDEX ix_menu_items_is_deleted ON menu_items (is_deleted)
+2026-12-12 00:11:03,022 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:03,026 INFO sqlalchemy.engine.Engine CREATE INDEX ix_menu_items_category_id ON menu_items (category_id)
+2026-12-12 00:11:03,026 INFO sqlalchemy.engine.Engine [no key 0.00035s] ()
+2026-12-12 00:11:03,030 INFO sqlalchemy.engine.Engine 
+CREATE TABLE orders (
+	branch_id VARCHAR(64), 
+	assigned_waiter_id VARCHAR(64), 
+	assigned_waiter_name VARCHAR(128), 
+	picked_up_by_waiter_at DATETIME, 
+	served_at DATETIME, 
+	order_number VARCHAR(32) NOT NULL, 
+	table_id VARCHAR(36) NOT NULL, 
+	table_number VARCHAR(32) NOT NULL, 
+	qr_token VARCHAR(64) NOT NULL, 
+	customer_session_token VARCHAR(64) NOT NULL, 
+	customer_name VARCHAR(128), 
+	customer_phone VARCHAR(20), 
+	item_count INTEGER NOT NULL, 
+	subtotal_paise INTEGER NOT NULL, 
+	gst_paise INTEGER NOT NULL, 
+	total_paise INTEGER NOT NULL, 
+	currency VARCHAR(8) NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	payment_status VARCHAR(32) NOT NULL, 
+	payment_method VARCHAR(32), 
+	upi_transaction_id VARCHAR(128), 
+	customer_notes TEXT, 
+	cancellation_reason VARCHAR(256), 
+	coins_redeemed INTEGER NOT NULL, 
+	coin_discount_paise INTEGER NOT NULL, 
+	coins_earned INTEGER NOT NULL, 
+	coins_credited BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(table_id) REFERENCES restaurant_tables (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,031 INFO sqlalchemy.engine.Engine [no key 0.00027s] ()
+2026-12-12 00:11:03,036 INFO sqlalchemy.engine.Engine CREATE INDEX ix_orders_table_id ON orders (table_id)
+2026-12-12 00:11:03,037 INFO sqlalchemy.engine.Engine [no key 0.00033s] ()
+2026-12-12 00:11:03,042 INFO sqlalchemy.engine.Engine CREATE INDEX ix_orders_status ON orders (status)
+2026-12-12 00:11:03,042 INFO sqlalchemy.engine.Engine [no key 0.00035s] ()
+2026-12-12 00:11:03,047 INFO sqlalchemy.engine.Engine CREATE INDEX ix_orders_customer_session_token ON orders (customer_session_token)
+2026-12-12 00:11:03,047 INFO sqlalchemy.engine.Engine [no key 0.00040s] ()
+2026-12-12 00:11:03,052 INFO sqlalchemy.engine.Engine CREATE INDEX ix_orders_is_deleted ON orders (is_deleted)
+2026-12-12 00:11:03,052 INFO sqlalchemy.engine.Engine [no key 0.00036s] ()
+2026-12-12 00:11:03,058 INFO sqlalchemy.engine.Engine CREATE INDEX ix_orders_restaurant_id ON orders (restaurant_id)
+2026-12-12 00:11:03,058 INFO sqlalchemy.engine.Engine [no key 0.00039s] ()
+2026-12-12 00:11:03,063 INFO sqlalchemy.engine.Engine CREATE INDEX ix_orders_payment_status ON orders (payment_status)
+2026-12-12 00:11:03,063 INFO sqlalchemy.engine.Engine [no key 0.00033s] ()
+2026-12-12 00:11:03,171 INFO sqlalchemy.engine.Engine CREATE INDEX ix_orders_id ON orders (id)
+2026-12-12 00:11:03,171 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:03,175 INFO sqlalchemy.engine.Engine CREATE INDEX ix_orders_customer_phone ON orders (customer_phone)
+2026-12-12 00:11:03,175 INFO sqlalchemy.engine.Engine [no key 0.00029s] ()
+2026-12-12 00:11:03,178 INFO sqlalchemy.engine.Engine CREATE INDEX ix_orders_order_number ON orders (order_number)
+2026-12-12 00:11:03,178 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:03,182 INFO sqlalchemy.engine.Engine 
+CREATE TABLE raw_materials (
+	sku VARCHAR(64) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	category_id VARCHAR(36), 
+	description TEXT, 
+	base_unit VARCHAR(16) NOT NULL, 
+	purchase_unit VARCHAR(16) NOT NULL, 
+	consumption_unit VARCHAR(16) NOT NULL, 
+	opening_stock NUMERIC(14, 4) NOT NULL, 
+	min_stock NUMERIC(14, 4) NOT NULL, 
+	reorder_level NUMERIC(14, 4) NOT NULL, 
+	max_stock NUMERIC(14, 4) NOT NULL, 
+	avg_purchase_cost_paise INTEGER NOT NULL, 
+	last_purchase_cost_paise INTEGER NOT NULL, 
+	storage_location VARCHAR(64) NOT NULL, 
+	shelf_life_days INTEGER, 
+	is_perishable BOOLEAN NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_restaurant_material_sku UNIQUE (restaurant_id, sku), 
+	FOREIGN KEY(category_id) REFERENCES inventory_categories (id) ON DELETE SET NULL, 
+	FOREIGN KEY(base_unit) REFERENCES inventory_units (code), 
+	FOREIGN KEY(purchase_unit) REFERENCES inventory_units (code), 
+	FOREIGN KEY(consumption_unit) REFERENCES inventory_units (code), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,182 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,186 INFO sqlalchemy.engine.Engine CREATE INDEX ix_raw_materials_sku ON raw_materials (sku)
+2026-12-12 00:11:03,186 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:03,190 INFO sqlalchemy.engine.Engine CREATE INDEX ix_raw_materials_category_id ON raw_materials (category_id)
+2026-12-12 00:11:03,191 INFO sqlalchemy.engine.Engine [no key 0.00048s] ()
+2026-12-12 00:11:03,194 INFO sqlalchemy.engine.Engine CREATE INDEX ix_raw_materials_id ON raw_materials (id)
+2026-12-12 00:11:03,194 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,197 INFO sqlalchemy.engine.Engine CREATE INDEX ix_raw_materials_restaurant_id ON raw_materials (restaurant_id)
+2026-12-12 00:11:03,197 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,200 INFO sqlalchemy.engine.Engine CREATE INDEX ix_raw_materials_is_deleted ON raw_materials (is_deleted)
+2026-12-12 00:11:03,200 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,204 INFO sqlalchemy.engine.Engine 
+CREATE TABLE purchase_orders (
+	branch_id VARCHAR(64), 
+	po_number VARCHAR(64) NOT NULL, 
+	supplier_id VARCHAR(36) NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	order_date VARCHAR(64) NOT NULL, 
+	expected_delivery_date VARCHAR(64), 
+	subtotal_paise INTEGER NOT NULL, 
+	tax_paise INTEGER NOT NULL, 
+	discount_paise INTEGER NOT NULL, 
+	total_amount_paise INTEGER NOT NULL, 
+	notes TEXT, 
+	created_by VARCHAR(128), 
+	approved_by VARCHAR(128), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(supplier_id) REFERENCES suppliers (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,204 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,207 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_orders_status ON purchase_orders (status)
+2026-12-12 00:11:03,207 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,211 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_orders_is_deleted ON purchase_orders (is_deleted)
+2026-12-12 00:11:03,211 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:03,214 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_orders_po_number ON purchase_orders (po_number)
+2026-12-12 00:11:03,214 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,218 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_orders_supplier_id ON purchase_orders (supplier_id)
+2026-12-12 00:11:03,218 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,221 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_orders_branch_id ON purchase_orders (branch_id)
+2026-12-12 00:11:03,222 INFO sqlalchemy.engine.Engine [no key 0.00048s] ()
+2026-12-12 00:11:03,225 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_orders_id ON purchase_orders (id)
+2026-12-12 00:11:03,225 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:03,229 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_orders_restaurant_id ON purchase_orders (restaurant_id)
+2026-12-12 00:11:03,229 INFO sqlalchemy.engine.Engine [no key 0.00031s] ()
+2026-12-12 00:11:03,234 INFO sqlalchemy.engine.Engine 
+CREATE TABLE stock_counts (
+	branch_id VARCHAR(64), 
+	session_number VARCHAR(64) NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	started_at VARCHAR(64) NOT NULL, 
+	completed_at VARCHAR(64), 
+	counted_by VARCHAR(128), 
+	variance_total_paise INTEGER NOT NULL, 
+	notes TEXT, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,234 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,238 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_counts_id ON stock_counts (id)
+2026-12-12 00:11:03,238 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,241 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_counts_restaurant_id ON stock_counts (restaurant_id)
+2026-12-12 00:11:03,241 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,244 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_counts_branch_id ON stock_counts (branch_id)
+2026-12-12 00:11:03,245 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,248 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_counts_is_deleted ON stock_counts (is_deleted)
+2026-12-12 00:11:03,248 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,251 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_counts_session_number ON stock_counts (session_number)
+2026-12-12 00:11:03,252 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,257 INFO sqlalchemy.engine.Engine 
+CREATE TABLE stock_transfers (
+	from_branch_id VARCHAR(64) NOT NULL, 
+	to_branch_id VARCHAR(64) NOT NULL, 
+	transfer_number VARCHAR(64) NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	request_date VARCHAR(64) NOT NULL, 
+	dispatch_date VARCHAR(64), 
+	receive_date VARCHAR(64), 
+	requested_by VARCHAR(128), 
+	dispatched_by VARCHAR(128), 
+	received_by VARCHAR(128), 
+	notes TEXT, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(from_branch_id) REFERENCES branches (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(to_branch_id) REFERENCES branches (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,257 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:03,261 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_transfers_from_branch_id ON stock_transfers (from_branch_id)
+2026-12-12 00:11:03,261 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,264 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_transfers_to_branch_id ON stock_transfers (to_branch_id)
+2026-12-12 00:11:03,264 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,267 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_transfers_transfer_number ON stock_transfers (transfer_number)
+2026-12-12 00:11:03,267 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,271 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_transfers_id ON stock_transfers (id)
+2026-12-12 00:11:03,271 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,274 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_transfers_restaurant_id ON stock_transfers (restaurant_id)
+2026-12-12 00:11:03,275 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,277 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_transfers_is_deleted ON stock_transfers (is_deleted)
+2026-12-12 00:11:03,277 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,281 INFO sqlalchemy.engine.Engine 
+CREATE TABLE order_items (
+	order_id VARCHAR(36) NOT NULL, 
+	menu_item_id VARCHAR(36) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	price_paise INTEGER NOT NULL, 
+	quantity INTEGER NOT NULL, 
+	subtotal_paise INTEGER NOT NULL, 
+	is_veg BOOLEAN NOT NULL, 
+	notes VARCHAR(256), 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(order_id) REFERENCES orders (id) ON DELETE CASCADE, 
+	FOREIGN KEY(menu_item_id) REFERENCES menu_items (id) ON DELETE RESTRICT
+)
+
+
+2026-12-12 00:11:03,281 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,286 INFO sqlalchemy.engine.Engine CREATE INDEX ix_order_items_order_id ON order_items (order_id)
+2026-12-12 00:11:03,286 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:03,289 INFO sqlalchemy.engine.Engine CREATE INDEX ix_order_items_is_deleted ON order_items (is_deleted)
+2026-12-12 00:11:03,289 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:03,292 INFO sqlalchemy.engine.Engine CREATE INDEX ix_order_items_menu_item_id ON order_items (menu_item_id)
+2026-12-12 00:11:03,292 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,295 INFO sqlalchemy.engine.Engine CREATE INDEX ix_order_items_id ON order_items (id)
+2026-12-12 00:11:03,296 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,299 INFO sqlalchemy.engine.Engine 
+CREATE TABLE payment_records (
+	order_id VARCHAR(36) NOT NULL, 
+	idempotency_key VARCHAR(128) NOT NULL, 
+	amount_paise INTEGER NOT NULL, 
+	currency VARCHAR(8) NOT NULL, 
+	provider VARCHAR(32) NOT NULL, 
+	provider_transaction_id VARCHAR(128), 
+	provider_response_code VARCHAR(64), 
+	status VARCHAR(32) NOT NULL, 
+	raw_gateway_payload TEXT, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(order_id) REFERENCES orders (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,300 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:03,304 INFO sqlalchemy.engine.Engine CREATE INDEX ix_payment_records_restaurant_id ON payment_records (restaurant_id)
+2026-12-12 00:11:03,304 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,308 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_payment_records_order_id ON payment_records (order_id)
+2026-12-12 00:11:03,308 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,311 INFO sqlalchemy.engine.Engine CREATE INDEX ix_payment_records_status ON payment_records (status)
+2026-12-12 00:11:03,312 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,314 INFO sqlalchemy.engine.Engine CREATE INDEX ix_payment_records_provider_transaction_id ON payment_records (provider_transaction_id)
+2026-12-12 00:11:03,314 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,319 INFO sqlalchemy.engine.Engine CREATE INDEX ix_payment_records_id ON payment_records (id)
+2026-12-12 00:11:03,319 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,322 INFO sqlalchemy.engine.Engine CREATE INDEX ix_payment_records_is_deleted ON payment_records (is_deleted)
+2026-12-12 00:11:03,322 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,325 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_payment_records_idempotency_key ON payment_records (idempotency_key)
+2026-12-12 00:11:03,325 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:03,328 INFO sqlalchemy.engine.Engine 
+CREATE TABLE supplier_items (
+	supplier_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	supplier_part_code VARCHAR(64), 
+	unit_price_paise INTEGER NOT NULL, 
+	minimum_order_quantity NUMERIC(14, 4) NOT NULL, 
+	lead_time_days INTEGER NOT NULL, 
+	is_preferred BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_supplier_material_map UNIQUE (supplier_id, material_id), 
+	FOREIGN KEY(supplier_id) REFERENCES suppliers (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,328 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,332 INFO sqlalchemy.engine.Engine CREATE INDEX ix_supplier_items_id ON supplier_items (id)
+2026-12-12 00:11:03,332 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,335 INFO sqlalchemy.engine.Engine CREATE INDEX ix_supplier_items_restaurant_id ON supplier_items (restaurant_id)
+2026-12-12 00:11:03,335 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,338 INFO sqlalchemy.engine.Engine CREATE INDEX ix_supplier_items_is_deleted ON supplier_items (is_deleted)
+2026-12-12 00:11:03,338 INFO sqlalchemy.engine.Engine [no key 0.00017s] ()
+2026-12-12 00:11:03,342 INFO sqlalchemy.engine.Engine CREATE INDEX ix_supplier_items_material_id ON supplier_items (material_id)
+2026-12-12 00:11:03,342 INFO sqlalchemy.engine.Engine [no key 0.00017s] ()
+2026-12-12 00:11:03,345 INFO sqlalchemy.engine.Engine CREATE INDEX ix_supplier_items_supplier_id ON supplier_items (supplier_id)
+2026-12-12 00:11:03,345 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,350 INFO sqlalchemy.engine.Engine 
+CREATE TABLE stock_balances (
+	branch_id VARCHAR(64), 
+	material_id VARCHAR(36) NOT NULL, 
+	storage_location VARCHAR(64) NOT NULL, 
+	current_stock NUMERIC(14, 4) NOT NULL, 
+	allocated_stock NUMERIC(14, 4) NOT NULL, 
+	available_stock NUMERIC(14, 4) NOT NULL, 
+	valuation_paise INTEGER NOT NULL, 
+	is_low_stock BOOLEAN NOT NULL, 
+	is_out_of_stock BOOLEAN NOT NULL, 
+	last_counted_at VARCHAR(64), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_branch_material_balance UNIQUE (restaurant_id, branch_id, material_id, storage_location), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,350 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:03,353 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_balances_branch_id ON stock_balances (branch_id)
+2026-12-12 00:11:03,353 INFO sqlalchemy.engine.Engine [no key 0.00017s] ()
+2026-12-12 00:11:03,356 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_balances_id ON stock_balances (id)
+2026-12-12 00:11:03,357 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,359 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_balances_is_out_of_stock ON stock_balances (is_out_of_stock)
+2026-12-12 00:11:03,360 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:03,363 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_balances_is_low_stock ON stock_balances (is_low_stock)
+2026-12-12 00:11:03,363 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,366 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_balances_is_deleted ON stock_balances (is_deleted)
+2026-12-12 00:11:03,366 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,369 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_balances_restaurant_id ON stock_balances (restaurant_id)
+2026-12-12 00:11:03,370 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,372 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_balances_material_id ON stock_balances (material_id)
+2026-12-12 00:11:03,373 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,376 INFO sqlalchemy.engine.Engine 
+CREATE TABLE purchase_order_items (
+	po_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	ordered_quantity NUMERIC(14, 4) NOT NULL, 
+	received_quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	unit_price_paise INTEGER NOT NULL, 
+	subtotal_paise INTEGER NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(po_id) REFERENCES purchase_orders (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE RESTRICT
+)
+
+
+2026-12-12 00:11:03,376 INFO sqlalchemy.engine.Engine [no key 0.00046s] ()
+2026-12-12 00:11:03,380 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_order_items_material_id ON purchase_order_items (material_id)
+2026-12-12 00:11:03,380 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,384 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_order_items_is_deleted ON purchase_order_items (is_deleted)
+2026-12-12 00:11:03,384 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,387 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_order_items_id ON purchase_order_items (id)
+2026-12-12 00:11:03,387 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,390 INFO sqlalchemy.engine.Engine CREATE INDEX ix_purchase_order_items_po_id ON purchase_order_items (po_id)
+2026-12-12 00:11:03,390 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,394 INFO sqlalchemy.engine.Engine 
+CREATE TABLE goods_receipts (
+	branch_id VARCHAR(64), 
+	grn_number VARCHAR(64) NOT NULL, 
+	po_id VARCHAR(36), 
+	supplier_id VARCHAR(36) NOT NULL, 
+	invoice_number VARCHAR(64), 
+	invoice_date VARCHAR(64), 
+	received_date VARCHAR(64) NOT NULL, 
+	total_amount_paise INTEGER NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	received_by VARCHAR(128), 
+	notes TEXT, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(po_id) REFERENCES purchase_orders (id) ON DELETE SET NULL, 
+	FOREIGN KEY(supplier_id) REFERENCES suppliers (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,395 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,398 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipts_branch_id ON goods_receipts (branch_id)
+2026-12-12 00:11:03,398 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,401 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipts_id ON goods_receipts (id)
+2026-12-12 00:11:03,401 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,405 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipts_restaurant_id ON goods_receipts (restaurant_id)
+2026-12-12 00:11:03,405 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,410 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipts_grn_number ON goods_receipts (grn_number)
+2026-12-12 00:11:03,410 INFO sqlalchemy.engine.Engine [no key 0.00037s] ()
+2026-12-12 00:11:03,414 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipts_is_deleted ON goods_receipts (is_deleted)
+2026-12-12 00:11:03,414 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,417 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipts_supplier_id ON goods_receipts (supplier_id)
+2026-12-12 00:11:03,417 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,420 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipts_po_id ON goods_receipts (po_id)
+2026-12-12 00:11:03,421 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,425 INFO sqlalchemy.engine.Engine 
+CREATE TABLE recipes (
+	menu_item_id VARCHAR(36) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	version INTEGER NOT NULL, 
+	yield_portions NUMERIC(14, 4) NOT NULL, 
+	prep_loss_percent NUMERIC(6, 2) NOT NULL, 
+	theoretical_cost_paise INTEGER NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(menu_item_id) REFERENCES menu_items (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,425 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,428 INFO sqlalchemy.engine.Engine CREATE INDEX ix_recipes_id ON recipes (id)
+2026-12-12 00:11:03,428 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:03,432 INFO sqlalchemy.engine.Engine CREATE INDEX ix_recipes_is_deleted ON recipes (is_deleted)
+2026-12-12 00:11:03,432 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,434 INFO sqlalchemy.engine.Engine CREATE INDEX ix_recipes_menu_item_id ON recipes (menu_item_id)
+2026-12-12 00:11:03,434 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,439 INFO sqlalchemy.engine.Engine CREATE INDEX ix_recipes_restaurant_id ON recipes (restaurant_id)
+2026-12-12 00:11:03,439 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,443 INFO sqlalchemy.engine.Engine 
+CREATE TABLE stock_movements (
+	branch_id VARCHAR(64), 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	movement_type VARCHAR(32) NOT NULL, 
+	quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	unit_cost_paise INTEGER NOT NULL, 
+	total_cost_paise INTEGER NOT NULL, 
+	stock_before NUMERIC(14, 4) NOT NULL, 
+	stock_after NUMERIC(14, 4) NOT NULL, 
+	reference_type VARCHAR(32), 
+	reference_id VARCHAR(64), 
+	notes TEXT, 
+	recorded_by VARCHAR(128), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,443 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,448 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_movements_movement_type ON stock_movements (movement_type)
+2026-12-12 00:11:03,448 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:03,450 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_movements_material_id ON stock_movements (material_id)
+2026-12-12 00:11:03,450 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,453 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_movements_reference_id ON stock_movements (reference_id)
+2026-12-12 00:11:03,454 INFO sqlalchemy.engine.Engine [no key 0.00018s] ()
+2026-12-12 00:11:03,458 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_movements_id ON stock_movements (id)
+2026-12-12 00:11:03,458 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:03,463 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_movements_is_deleted ON stock_movements (is_deleted)
+2026-12-12 00:11:03,463 INFO sqlalchemy.engine.Engine [no key 0.00026s] ()
+2026-12-12 00:11:03,467 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_movements_branch_id ON stock_movements (branch_id)
+2026-12-12 00:11:03,467 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,471 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_movements_restaurant_id ON stock_movements (restaurant_id)
+2026-12-12 00:11:03,472 INFO sqlalchemy.engine.Engine [no key 0.00022s] ()
+2026-12-12 00:11:03,476 INFO sqlalchemy.engine.Engine 
+CREATE TABLE wastage_entries (
+	branch_id VARCHAR(64), 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	estimated_cost_paise INTEGER NOT NULL, 
+	reason VARCHAR(32) NOT NULL, 
+	reported_by VARCHAR(128), 
+	status VARCHAR(32) NOT NULL, 
+	notes TEXT, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,476 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:03,479 INFO sqlalchemy.engine.Engine CREATE INDEX ix_wastage_entries_id ON wastage_entries (id)
+2026-12-12 00:11:03,479 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,483 INFO sqlalchemy.engine.Engine CREATE INDEX ix_wastage_entries_restaurant_id ON wastage_entries (restaurant_id)
+2026-12-12 00:11:03,483 INFO sqlalchemy.engine.Engine [no key 0.00034s] ()
+2026-12-12 00:11:03,486 INFO sqlalchemy.engine.Engine CREATE INDEX ix_wastage_entries_material_id ON wastage_entries (material_id)
+2026-12-12 00:11:03,487 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:03,491 INFO sqlalchemy.engine.Engine CREATE INDEX ix_wastage_entries_is_deleted ON wastage_entries (is_deleted)
+2026-12-12 00:11:03,491 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,494 INFO sqlalchemy.engine.Engine CREATE INDEX ix_wastage_entries_branch_id ON wastage_entries (branch_id)
+2026-12-12 00:11:03,494 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,498 INFO sqlalchemy.engine.Engine 
+CREATE TABLE stock_count_items (
+	session_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	theoretical_stock NUMERIC(14, 4) NOT NULL, 
+	physical_stock NUMERIC(14, 4) NOT NULL, 
+	variance_quantity NUMERIC(14, 4) NOT NULL, 
+	variance_cost_paise INTEGER NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(session_id) REFERENCES stock_counts (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE CASCADE
+)
+
+
+2026-12-12 00:11:03,498 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,502 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_count_items_session_id ON stock_count_items (session_id)
+2026-12-12 00:11:03,502 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:03,505 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_count_items_is_deleted ON stock_count_items (is_deleted)
+2026-12-12 00:11:03,505 INFO sqlalchemy.engine.Engine [no key 0.00025s] ()
+2026-12-12 00:11:03,509 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_count_items_material_id ON stock_count_items (material_id)
+2026-12-12 00:11:03,509 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,513 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_count_items_id ON stock_count_items (id)
+2026-12-12 00:11:03,513 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:03,518 INFO sqlalchemy.engine.Engine 
+CREATE TABLE stock_transfer_items (
+	transfer_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	requested_quantity NUMERIC(14, 4) NOT NULL, 
+	dispatched_quantity NUMERIC(14, 4) NOT NULL, 
+	received_quantity NUMERIC(14, 4) NOT NULL, 
+	damaged_quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(transfer_id) REFERENCES stock_transfers (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE RESTRICT
+)
+
+
+2026-12-12 00:11:03,518 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,522 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_transfer_items_is_deleted ON stock_transfer_items (is_deleted)
+2026-12-12 00:11:03,522 INFO sqlalchemy.engine.Engine [no key 0.00026s] ()
+2026-12-12 00:11:03,525 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_transfer_items_material_id ON stock_transfer_items (material_id)
+2026-12-12 00:11:03,527 INFO sqlalchemy.engine.Engine [no key 0.00033s] ()
+2026-12-12 00:11:03,530 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_transfer_items_id ON stock_transfer_items (id)
+2026-12-12 00:11:03,530 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,534 INFO sqlalchemy.engine.Engine CREATE INDEX ix_stock_transfer_items_transfer_id ON stock_transfer_items (transfer_id)
+2026-12-12 00:11:03,534 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,537 INFO sqlalchemy.engine.Engine 
+CREATE TABLE goods_receipt_items (
+	grn_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	ordered_quantity NUMERIC(14, 4) NOT NULL, 
+	received_quantity NUMERIC(14, 4) NOT NULL, 
+	damaged_quantity NUMERIC(14, 4) NOT NULL, 
+	accepted_quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	unit_price_paise INTEGER NOT NULL, 
+	subtotal_paise INTEGER NOT NULL, 
+	batch_number VARCHAR(64), 
+	expiry_date VARCHAR(64), 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(grn_id) REFERENCES goods_receipts (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE RESTRICT
+)
+
+
+2026-12-12 00:11:03,537 INFO sqlalchemy.engine.Engine [no key 0.00016s] ()
+2026-12-12 00:11:03,541 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipt_items_id ON goods_receipt_items (id)
+2026-12-12 00:11:03,541 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,544 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipt_items_grn_id ON goods_receipt_items (grn_id)
+2026-12-12 00:11:03,544 INFO sqlalchemy.engine.Engine [no key 0.00021s] ()
+2026-12-12 00:11:03,547 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipt_items_is_deleted ON goods_receipt_items (is_deleted)
+2026-12-12 00:11:03,548 INFO sqlalchemy.engine.Engine [no key 0.00019s] ()
+2026-12-12 00:11:03,551 INFO sqlalchemy.engine.Engine CREATE INDEX ix_goods_receipt_items_material_id ON goods_receipt_items (material_id)
+2026-12-12 00:11:03,551 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,555 INFO sqlalchemy.engine.Engine 
+CREATE TABLE recipe_ingredients (
+	recipe_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	cost_per_unit_paise INTEGER NOT NULL, 
+	subtotal_cost_paise INTEGER NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(recipe_id) REFERENCES recipes (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE RESTRICT
+)
+
+
+2026-12-12 00:11:03,555 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,558 INFO sqlalchemy.engine.Engine CREATE INDEX ix_recipe_ingredients_is_deleted ON recipe_ingredients (is_deleted)
+2026-12-12 00:11:03,559 INFO sqlalchemy.engine.Engine [no key 0.00033s] ()
+2026-12-12 00:11:03,562 INFO sqlalchemy.engine.Engine CREATE INDEX ix_recipe_ingredients_id ON recipe_ingredients (id)
+2026-12-12 00:11:03,562 INFO sqlalchemy.engine.Engine [no key 0.00020s] ()
+2026-12-12 00:11:03,566 INFO sqlalchemy.engine.Engine CREATE INDEX ix_recipe_ingredients_recipe_id ON recipe_ingredients (recipe_id)
+2026-12-12 00:11:03,566 INFO sqlalchemy.engine.Engine [no key 0.00023s] ()
+2026-12-12 00:11:03,569 INFO sqlalchemy.engine.Engine CREATE INDEX ix_recipe_ingredients_material_id ON recipe_ingredients (material_id)
+2026-12-12 00:11:03,569 INFO sqlalchemy.engine.Engine [no key 0.00024s] ()
+2026-12-12 00:11:03,573 INFO sqlalchemy.engine.Engine COMMIT
+2026-12-12 00:11:03,612 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-12 00:11:03,615 INFO sqlalchemy.engine.Engine SELECT restaurants.name AS restaurants_name, restaurants.tagline AS restaurants_tagline, restaurants.owner_id AS restaurants_owner_id, restaurants.owner_email AS restaurants_owner_email, restaurants.owner_name AS restaurants_owner_name, restaurants.phone AS restaurants_phone, restaurants.address AS restaurants_address, restaurants.city AS restaurants_city, restaurants.state AS restaurants_state, restaurants.pin_code AS restaurants_pin_code, restaurants.gstin AS restaurants_gstin, restaurants.fssai_license AS restaurants_fssai_license, restaurants.cuisine_type AS restaurants_cuisine_type, restaurants.outlet_type AS restaurants_outlet_type, restaurants.payment_policy AS restaurants_payment_policy, restaurants.currency AS restaurants_currency, restaurants.gst_percentage AS restaurants_gst_percentage, restaurants.phonepe_upi_vpa AS restaurants_phonepe_upi_vpa, restaurants.phonepe_merchant_id AS restaurants_phonepe_merchant_id, restaurants.is_active AS restaurants_is_active, restaurants.is_demo AS restaurants_is_demo, restaurants.id AS restaurants_id, restaurants.created_at AS restaurants_created_at, restaurants.updated_at AS restaurants_updated_at, restaurants.is_deleted AS restaurants_is_deleted 
+FROM restaurants 
+WHERE restaurants.id = ?
+ LIMIT ? OFFSET ?
+2026-12-12 00:11:03,616 INFO sqlalchemy.engine.Engine [generated in 0.00025s] ('rest_demo_annapurna', 1, 0)
+2026-12-12 00:11:03,617 INFO sqlalchemy.engine.Engine INSERT INTO restaurants (name, tagline, owner_id, owner_email, owner_name, phone, address, city, state, pin_code, gstin, fssai_license, cuisine_type, outlet_type, payment_policy, currency, gst_percentage, phonepe_upi_vpa, phonepe_merchant_id, is_active, is_demo, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+2026-12-12 00:11:03,617 INFO sqlalchemy.engine.Engine [generated in 0.00030s] ('Annapurna Pure Veg', 'Authentic Indian Cuisine', 'usr_demo_owner', 'owner@annapurna.com', 'V. S. Wagaraj', '+91 98450 12345', '100 Feet Road, Indiranagar', 'Bengaluru', 'Karnataka', '560038', None, None, None, None, 'hybrid', 'INR', 5.0, 'annapurna.resto@ybl', 'M_ANNAPURNA_VSW', 1, 1, 'rest_demo_annapurna', '2026-12-11 18:41:03.617089', '2026-12-11 18:41:03.617089', 0)
+2026-12-12 00:11:03,798 INFO sqlalchemy.engine.Engine INSERT INTO branches (restaurant_id, name, branch_code, phone, address, is_main_branch, is_active, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+2026-12-12 00:11:03,798 INFO sqlalchemy.engine.Engine [generated in 0.00038s] [('rest_demo_annapurna', 'Annapurna Indiranagar Main', 'BLR-IND-01', '+91 98450 12345', '100 Feet Road, Indiranagar, Bengaluru', 1, 1, 'br_anna_01', '2026-12-11 18:41:03.798481', '2026-12-11 18:41:03.798481', 0), ('rest_demo_annapurna', 'Annapurna Express Koramangala', 'BLR-KOR-02', '+91 98450 12346', '80 Feet Road, Koramangala, Bengaluru', 0, 1, 'br_anna_express_02', '2026-12-11 18:41:03.798481', '2026-12-11 18:41:03.798481', 0)]
+2026-12-12 00:11:03,799 INFO sqlalchemy.engine.Engine INSERT INTO restaurant_members (user_id, user_email, display_name, restaurant_id, branch_id, role, is_active, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+2026-12-12 00:11:03,800 INFO sqlalchemy.engine.Engine [generated in 0.00023s] [('owner_demo_annapurna', 'owner@annapurna.com', 'V. S. Wagaraj', 'rest_demo_annapurna', None, 'owner', 1, 'mem_test_owner_01', '2026-12-11 18:41:03.799476', '2026-12-11 18:41:03.799476', 0), ('staff_waiter_ramesh', 'ramesh.waiter@annapurna.com', 'Ramesh Kumar (W-01)', 'rest_demo_annapurna', None, 'waiter', 1, 'mem_test_waiter_01', '2026-12-11 18:41:03.799476', '2026-12-11 18:41:03.799476', 0)]
+2026-12-12 00:11:03,801 INFO sqlalchemy.engine.Engine INSERT INTO restaurant_settings (restaurant_id, timezone, auto_accept_orders, allow_customer_order_cancel, service_charge_percent, packaging_charge_paise, kot_print_enabled, receipt_footer_note, kds_pin_hash, kot_auto_deduct_inventory, kot_deduction_stage, auto_86_on_stockout, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+2026-12-12 00:11:03,801 INFO sqlalchemy.engine.Engine [generated in 0.00020s] ('rest_demo_annapurna', 'Asia/Kolkata', 0, 0, 0.0, 0, 1, None, '$argon2id$v=19$m=65536,t=2,p=2$Yz9DgxFUq9eLHRaBmhtM4w$RhtQAruzktB32iXQX3p/fhxG7hP7NQiuUEI9brLcnt0', 1, 'on_accept', 1, '043b457b-c44b-4fbf-bf50-c9c0343f1888', '2026-12-11 18:41:03.801474', '2026-12-11 18:41:03.801474', 0)
+2026-12-12 00:11:03,801 INFO sqlalchemy.engine.Engine INSERT INTO waiters (branch_id, pin_hash, name, phone, employee_code, assigned_sections, is_active, total_orders_served, restaurant_id, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+2026-12-12 00:11:03,802 INFO sqlalchemy.engine.Engine [generated in 0.00017s] [('br_anna_01', '$argon2id$v=19$m=65536,t=2,p=2$Ig23QElN4MnPng/c+EmqnA$WZH/RfsAI0ulgnKyOriXcoRGsnwvlZNWckVows2CO/Q', 'Rajesh Kumar', '+91 98765 43210', 'EMP-101', 'Main Dining Hall, Garden Patio', 1, 42, 'rest_demo_annapurna', 'wtr_1', '2026-12-11 18:41:03.801474', '2026-12-11 18:41:03.801474', 0), ('br_anna_01', '$argon2id$v=19$m=65536,t=2,p=2$Ig23QElN4MnPng/c+EmqnA$WZH/RfsAI0ulgnKyOriXcoRGsnwvlZNWckVows2CO/Q', 'Suresh Patel', '+91 98765 43211', 'EMP-102', 'AC Family Section', 1, 38, 'rest_demo_annapurna', 'wtr_2', '2026-12-11 18:41:03.801474', '2026-12-11 18:41:03.801474', 0), ('br_anna_01', '$argon2id$v=19$m=65536,t=2,p=2$Ig23QElN4MnPng/c+EmqnA$WZH/RfsAI0ulgnKyOriXcoRGsnwvlZNWckVows2CO/Q', 'Ankit Sharma', '+91 98765 43212', 'EMP-103', 'Rooftop Lounge, Main Dining Hall', 1, 29, 'rest_demo_annapurna', 'wtr_3', '2026-12-11 18:41:03.801474', '2026-12-11 18:41:03.801474', 0)]
+2026-12-12 00:11:03,803 INFO sqlalchemy.engine.Engine INSERT INTO menu_categories (name, description, sort_order, is_active, restaurant_id, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+2026-12-12 00:11:03,803 INFO sqlalchemy.engine.Engine [generated in 0.00022s] [('Starters & Chaat', 'Appetizers & crisp bites', 1, 1, 'rest_demo_annapurna', 'cat_starters', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0), ('Main Course Curries', 'Rich North Indian gravies', 2, 1, 'rest_demo_annapurna', 'cat_main_course', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0), ('Tandoor Breads & Rice', 'Fresh naans & biryanis', 3, 1, 'rest_demo_annapurna', 'cat_tandoor_breads', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0), ('South Indian Tiffin', 'Crispy dosas & tiffins', 4, 1, 'rest_demo_annapurna', 'cat_south_indian', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0), ('Beverages & Lassi', 'Traditional drinks', 5, 1, 'rest_demo_annapurna', 'cat_beverages', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0), ('Indian Desserts', 'Classic sweets', 6, 1, 'rest_demo_annapurna', 'cat_desserts', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0)]
+2026-12-12 00:11:03,805 INFO sqlalchemy.engine.Engine INSERT INTO menu_items (category_id, name, description, price_paise, is_veg, is_spicy, is_available, is_low_stock, stock_count, image_url, restaurant_id, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+2026-12-12 00:11:03,805 INFO sqlalchemy.engine.Engine [generated in 0.00027s] [('cat_starters', 'Paneer Tikka Shashlik', 'Char-grilled cottage cheese cubes', 22000, 1, 1, 1, 0, None, None, 'rest_demo_annapurna', 'item_paneer_tikka', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_starters', 'Crispy Chilli Corn', 'Golden fried sweet corn tossed in spices', 18000, 1, 1, 1, 0, None, None, 'rest_demo_annapurna', 'item_crispy_corn', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_starters', 'Hara Bhara Kebab', 'Spinach & green pea patties', 19000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_hara_bhara', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_main_course', 'Paneer Butter Masala', 'Creamy tomato makhani gravy', 26000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_paneer_butter', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_main_course', 'Dal Makhani', 'Slow-simmered black lentils', 23000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_dal_makhani', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_tandoor_breads', 'Subz Dum Biryani', 'Fragrant basmati rice cooked with veggies', 25000, 1, 1, 1, 0, None, None, 'rest_demo_annapurna', 'item_veg_dum_biryani', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_tandoor_breads', 'Butter Garlic Naan', 'Tandoor flatbread brushed with butter', 6500, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_butter_naan', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_south_indian', 'Ghee Roast Masala Dosa', 'Crispy fermented crepe with potato masala', 14000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_masala_dosa', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0)  ... displaying 10 of 12 total bound parameter sets ...  ('cat_beverages', 'Kulhad Masala Chai', 'Spiced Indian brewed tea', 4000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_masala_chai', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_desserts', 'Warm Gulab Jamun (2 pcs)', 'Milk solids dumplings in cardamom syrup', 13000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_gulab_jamun', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0)]
+2026-12-12 00:11:03,806 INFO sqlalchemy.engine.Engine INSERT INTO restaurant_tables (branch_id, table_number, capacity, qr_token, section, is_active, restaurant_id, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+2026-12-12 00:11:03,806 INFO sqlalchemy.engine.Engine [generated in 0.00019s] [('br_anna_01', '1', 4, 'qr_anna_tbl_01_secure98x', 'Main Dining Hall', 1, 'rest_demo_annapurna', 'tbl_anna_01', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '2', 4, 'qr_anna_tbl_02_secure77k', 'Main Dining Hall', 1, 'rest_demo_annapurna', 'tbl_anna_02', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '3', 2, 'qr_anna_tbl_03_secure11a', 'Window Bay', 1, 'rest_demo_annapurna', 'tbl_anna_03', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '4', 6, 'qr_anna_tbl_04_secure22b', 'Family Section', 1, 'rest_demo_annapurna', 'tbl_anna_04', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '5', 4, 'qr_anna_tbl_05_secure33c', 'Main Dining Hall', 1, 'rest_demo_annapurna', 'tbl_anna_05', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '6', 4, 'qr_anna_tbl_06_secure44d', 'Patio', 1, 'rest_demo_annapurna', 'tbl_anna_06', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '7', 2, 'qr_anna_tbl_07_secure55e', 'Patio', 1, 'rest_demo_annapurna', 'tbl_anna_07', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '8', 8, 'qr_anna_tbl_08_secure42v', 'Private Dining', 1, 'rest_demo_annapurna', 'tbl_anna_08', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0)]
+2026-12-12 00:11:03,808 INFO sqlalchemy.engine.Engine INSERT INTO orders (branch_id, assigned_waiter_id, assigned_waiter_name, picked_up_by_waiter_at, served_at, order_number, table_id, table_number, qr_token, customer_session_token, customer_name, customer_phone, item_count, subtotal_paise, gst_paise, total_paise, currency, status, payment_status, payment_method, upi_transaction_id, customer_notes, cancellation_reason, coins_redeemed, coin_discount_paise, coins_earned, coins_credited, restaurant_id, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+2026-12-12 00:11:03,808 INFO sqlalchemy.engine.Engine [generated in 0.00022s] ('br_anna_01', None, None, None, None, 'VSW-ORD-DEMO-101', 'tbl_anna_02', '2', 'qr_anna_tbl_02_secure77k', 'cust_demo_session_01', 'Aarav Sharma', '+91 98450 54321', 3, 55000, 2750, 57750, 'INR', 'preparing', 'counter_unpaid', 'counter_cash', None, None, None, 0, 0, 0, 0, 'rest_demo_annapurna', 'ord_demo_live_01', '2026-12-11 18:41:03.808474', '2026-12-11 18:41:03.808474', 0)
+2026-12-12 00:11:03,809 INFO sqlalchemy.engine.Engine INSERT INTO order_items (order_id, menu_item_id, name, price_paise, quantity, subtotal_paise, is_veg, notes, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+2026-12-12 00:11:03,809 INFO sqlalchemy.engine.Engine [generated in 0.00017s] [('ord_demo_live_01', 'item_paneer_butter', 'Paneer Butter Masala', 26000, 1, 26000, 1, None, 'ord_item_demo_01', '2026-12-11 18:41:03.809475', '2026-12-11 18:41:03.809475', 0), ('ord_demo_live_01', 'item_butter_naan', 'Butter Garlic Naan', 6500, 2, 13000, 1, None, 'ord_item_demo_02', '2026-12-11 18:41:03.809475', '2026-12-11 18:41:03.809475', 0), ('ord_demo_live_01', 'item_dal_makhani', 'Dal Makhani', 23000, 1, 23000, 1, None, 'ord_item_demo_03', '2026-12-11 18:41:03.809475', '2026-12-11 18:41:03.809475', 0)]
+2026-12-12 00:11:03,809 INFO sqlalchemy.engine.Engine COMMIT
+----------------------------- Captured log setup ------------------------------
+INFO     sqlalchemy.engine.Engine:base.py:2698 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("users")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("users")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("user_sessions")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("user_sessions")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("roles")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("roles")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("permissions")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("permissions")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("role_permissions")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("role_permissions")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("audit_logs")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("audit_logs")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("platform_settings")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("platform_settings")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("restaurants")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("restaurants")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("branches")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("branches")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("restaurant_members")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("restaurant_members")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("restaurant_settings")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("restaurant_settings")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("menu_categories")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("menu_categories")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("menu_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("menu_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("restaurant_tables")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("restaurant_tables")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("orders")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("orders")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("order_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("order_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("payment_records")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("payment_records")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("reward_configs")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("reward_configs")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("customer_wallets")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("customer_wallets")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("reward_ledger_transactions")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("reward_ledger_transactions")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("waiters")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("waiters")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("customers")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("customers")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("promo_codes")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("promo_codes")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("inventory_units")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("inventory_units")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("unit_conversions")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("unit_conversions")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("inventory_categories")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("inventory_categories")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("raw_materials")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("raw_materials")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("suppliers")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("suppliers")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("supplier_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("supplier_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("stock_balances")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("stock_balances")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("purchase_orders")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("purchase_orders")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("purchase_order_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("purchase_order_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("goods_receipts")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("goods_receipts")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("goods_receipt_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("goods_receipt_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("recipes")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("recipes")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("recipe_ingredients")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("recipe_ingredients")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("stock_movements")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("stock_movements")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("wastage_entries")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("wastage_entries")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("stock_counts")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("stock_counts")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("stock_count_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("stock_count_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("stock_transfers")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("stock_transfers")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA main.table_info("stock_transfer_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 PRAGMA temp.table_info("stock_transfer_items")
+INFO     sqlalchemy.engine.Engine:base.py:1927 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE users (
+	firebase_uid VARCHAR(128) NOT NULL, 
+	email VARCHAR(160) NOT NULL, 
+	email_verified BOOLEAN NOT NULL, 
+	display_name VARCHAR(128), 
+	phone VARCHAR(24), 
+	is_super_admin BOOLEAN NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	last_login_at DATETIME, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00013s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE UNIQUE INDEX ix_users_firebase_uid ON users (firebase_uid)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_users_is_deleted ON users (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE UNIQUE INDEX ix_users_email ON users (email)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00028s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_users_id ON users (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE roles (
+	code VARCHAR(32) NOT NULL, 
+	name VARCHAR(64) NOT NULL, 
+	description VARCHAR(256), 
+	is_system BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_roles_is_deleted ON roles (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE UNIQUE INDEX ix_roles_code ON roles (code)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_roles_id ON roles (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE permissions (
+	code VARCHAR(64) NOT NULL, 
+	module VARCHAR(32) NOT NULL, 
+	description VARCHAR(256), 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE UNIQUE INDEX ix_permissions_code ON permissions (code)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_permissions_id ON permissions (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00039s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_permissions_is_deleted ON permissions (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_permissions_module ON permissions (module)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE audit_logs (
+	actor_uid VARCHAR(128), 
+	actor_email VARCHAR(160), 
+	restaurant_id VARCHAR(64), 
+	action VARCHAR(64) NOT NULL, 
+	target_type VARCHAR(64), 
+	target_id VARCHAR(128), 
+	ip_address VARCHAR(64), 
+	metadata_json TEXT, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_audit_logs_is_deleted ON audit_logs (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_audit_logs_restaurant_action ON audit_logs (restaurant_id, action)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_audit_logs_actor_uid ON audit_logs (actor_uid)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_audit_logs_action ON audit_logs (action)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_audit_logs_restaurant_id ON audit_logs (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00042s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_audit_logs_id ON audit_logs (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE platform_settings (
+	setting_key VARCHAR(64) NOT NULL, 
+	setting_value_json TEXT NOT NULL, 
+	description VARCHAR(256), 
+	updated_by VARCHAR(128), 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_platform_settings_id ON platform_settings (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE UNIQUE INDEX ix_platform_settings_setting_key ON platform_settings (setting_key)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_platform_settings_is_deleted ON platform_settings (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00026s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE restaurants (
+	name VARCHAR(128) NOT NULL, 
+	tagline VARCHAR(256), 
+	owner_id VARCHAR(128) NOT NULL, 
+	owner_email VARCHAR(128) NOT NULL, 
+	owner_name VARCHAR(128), 
+	phone VARCHAR(20) NOT NULL, 
+	address TEXT NOT NULL, 
+	city VARCHAR(64) NOT NULL, 
+	state VARCHAR(64) NOT NULL, 
+	pin_code VARCHAR(10) NOT NULL, 
+	gstin VARCHAR(20), 
+	fssai_license VARCHAR(32), 
+	cuisine_type VARCHAR(64), 
+	outlet_type VARCHAR(32), 
+	payment_policy VARCHAR(32) NOT NULL, 
+	currency VARCHAR(8) NOT NULL, 
+	gst_percentage FLOAT NOT NULL, 
+	phonepe_upi_vpa VARCHAR(128), 
+	phonepe_merchant_id VARCHAR(128), 
+	is_active BOOLEAN NOT NULL, 
+	is_demo BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurants_owner_id ON restaurants (owner_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurants_id ON restaurants (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00028s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurants_is_deleted ON restaurants (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE inventory_units (
+	code VARCHAR(16) NOT NULL, 
+	name VARCHAR(64) NOT NULL, 
+	dimension VARCHAR(16) NOT NULL, 
+	is_base_unit BOOLEAN NOT NULL, 
+	symbol VARCHAR(8) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_inventory_units_dimension ON inventory_units (dimension)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE UNIQUE INDEX ix_inventory_units_code ON inventory_units (code)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00027s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_inventory_units_id ON inventory_units (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_inventory_units_is_deleted ON inventory_units (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE user_sessions (
+	user_id VARCHAR(36) NOT NULL, 
+	firebase_uid VARCHAR(128) NOT NULL, 
+	token_hash VARCHAR(128) NOT NULL, 
+	active_restaurant_id VARCHAR(64), 
+	ip_address VARCHAR(64), 
+	user_agent VARCHAR(256), 
+	expires_at DATETIME NOT NULL, 
+	revoked_at DATETIME, 
+	is_active BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_user_sessions_firebase_uid ON user_sessions (firebase_uid)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_user_sessions_token_hash ON user_sessions (token_hash)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_user_sessions_active_restaurant_id ON user_sessions (active_restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00028s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_user_sessions_id ON user_sessions (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_user_sessions_is_deleted ON user_sessions (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_user_sessions_is_active ON user_sessions (is_active)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_user_sessions_user_id ON user_sessions (user_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE role_permissions (
+	role_id VARCHAR(36) NOT NULL, 
+	permission_id VARCHAR(36) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_role_permission UNIQUE (role_id, permission_id), 
+	FOREIGN KEY(role_id) REFERENCES roles (id) ON DELETE CASCADE, 
+	FOREIGN KEY(permission_id) REFERENCES permissions (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_role_permissions_role_id ON role_permissions (role_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00054s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_role_permissions_permission_id ON role_permissions (permission_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00028s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_role_permissions_id ON role_permissions (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_role_permissions_is_deleted ON role_permissions (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00035s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE branches (
+	restaurant_id VARCHAR(64) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	branch_code VARCHAR(32) NOT NULL, 
+	phone VARCHAR(20) NOT NULL, 
+	address TEXT NOT NULL, 
+	is_main_branch BOOLEAN NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_branches_restaurant_id ON branches (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00033s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_branches_id ON branches (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_branches_is_deleted ON branches (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00034s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE restaurant_members (
+	user_id VARCHAR(128) NOT NULL, 
+	user_email VARCHAR(128) NOT NULL, 
+	display_name VARCHAR(128), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	branch_id VARCHAR(64), 
+	role VARCHAR(32) NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurant_members_restaurant_id ON restaurant_members (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurant_members_user_id ON restaurant_members (user_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00027s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurant_members_branch_id ON restaurant_members (branch_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurant_members_id ON restaurant_members (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurant_members_is_deleted ON restaurant_members (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00026s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE restaurant_settings (
+	restaurant_id VARCHAR(64) NOT NULL, 
+	timezone VARCHAR(64) NOT NULL, 
+	auto_accept_orders BOOLEAN NOT NULL, 
+	allow_customer_order_cancel BOOLEAN NOT NULL, 
+	service_charge_percent FLOAT NOT NULL, 
+	packaging_charge_paise INTEGER NOT NULL, 
+	kot_print_enabled BOOLEAN NOT NULL, 
+	receipt_footer_note VARCHAR(256), 
+	kds_pin_hash VARCHAR(256), 
+	kot_auto_deduct_inventory BOOLEAN NOT NULL, 
+	kot_deduction_stage VARCHAR(32) NOT NULL, 
+	auto_86_on_stockout BOOLEAN NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	UNIQUE (restaurant_id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00026s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurant_settings_id ON restaurant_settings (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00029s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurant_settings_is_deleted ON restaurant_settings (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE menu_categories (
+	name VARCHAR(128) NOT NULL, 
+	description VARCHAR(256), 
+	sort_order INTEGER NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00092s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_menu_categories_id ON menu_categories (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00029s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_menu_categories_restaurant_id ON menu_categories (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00029s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_menu_categories_is_deleted ON menu_categories (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE restaurant_tables (
+	branch_id VARCHAR(64), 
+	table_number VARCHAR(32) NOT NULL, 
+	capacity INTEGER NOT NULL, 
+	qr_token VARCHAR(64) NOT NULL, 
+	section VARCHAR(64) NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE UNIQUE INDEX ix_restaurant_tables_qr_token ON restaurant_tables (qr_token)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurant_tables_is_deleted ON restaurant_tables (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00029s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurant_tables_id ON restaurant_tables (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00031s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_restaurant_tables_restaurant_id ON restaurant_tables (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00028s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE reward_configs (
+	is_enabled BOOLEAN NOT NULL, 
+	reward_rate_percent INTEGER NOT NULL, 
+	coin_value_paise INTEGER NOT NULL, 
+	min_bill_amount_paise INTEGER NOT NULL, 
+	max_coins_per_order INTEGER NOT NULL, 
+	max_redeem_percent INTEGER NOT NULL, 
+	min_coins_to_redeem INTEGER NOT NULL, 
+	coin_expiry_days INTEGER NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00028s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_reward_configs_id ON reward_configs (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00026s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_reward_configs_is_deleted ON reward_configs (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00033s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_reward_configs_restaurant_id ON reward_configs (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE customer_wallets (
+	customer_phone VARCHAR(20) NOT NULL, 
+	customer_name VARCHAR(128), 
+	available_coins INTEGER NOT NULL, 
+	lifetime_coins_earned INTEGER NOT NULL, 
+	lifetime_coins_redeemed INTEGER NOT NULL, 
+	lifetime_savings_paise INTEGER NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_tenant_customer_wallet UNIQUE (restaurant_id, customer_phone), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00026s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_customer_wallets_restaurant_id ON customer_wallets (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00047s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_customer_wallets_is_deleted ON customer_wallets (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00049s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_customer_wallets_id ON customer_wallets (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00063s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_customer_wallets_customer_phone ON customer_wallets (customer_phone)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00044s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE reward_ledger_transactions (
+	customer_phone VARCHAR(20) NOT NULL, 
+	order_id VARCHAR(36), 
+	idempotency_key VARCHAR(128) NOT NULL, 
+	transaction_type VARCHAR(32) NOT NULL, 
+	coins INTEGER NOT NULL, 
+	coin_value_paise INTEGER NOT NULL, 
+	equivalent_paise INTEGER NOT NULL, 
+	balance_before INTEGER NOT NULL, 
+	balance_after INTEGER NOT NULL, 
+	note TEXT, 
+	verified_by VARCHAR(64) NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00026s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_reward_ledger_transactions_order_id ON reward_ledger_transactions (order_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00048s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_reward_ledger_transactions_transaction_type ON reward_ledger_transactions (transaction_type)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_reward_ledger_transactions_restaurant_id ON reward_ledger_transactions (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00031s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_reward_ledger_transactions_is_deleted ON reward_ledger_transactions (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00052s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE UNIQUE INDEX ix_reward_ledger_transactions_idempotency_key ON reward_ledger_transactions (idempotency_key)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00037s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_reward_ledger_transactions_id ON reward_ledger_transactions (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00032s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_reward_ledger_transactions_customer_phone ON reward_ledger_transactions (customer_phone)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00028s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE waiters (
+	branch_id VARCHAR(64), 
+	pin_hash VARCHAR(256), 
+	name VARCHAR(128) NOT NULL, 
+	phone VARCHAR(20) NOT NULL, 
+	employee_code VARCHAR(32) NOT NULL, 
+	assigned_sections VARCHAR(256), 
+	is_active BOOLEAN NOT NULL, 
+	total_orders_served INTEGER NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00054s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_waiters_is_deleted ON waiters (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00058s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_waiters_employee_code ON waiters (employee_code)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_waiters_id ON waiters (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00043s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_waiters_restaurant_id ON waiters (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE customers (
+	phone VARCHAR(20) NOT NULL, 
+	name VARCHAR(128), 
+	email VARCHAR(128), 
+	total_visits INTEGER NOT NULL, 
+	lifetime_spend_paise INTEGER NOT NULL, 
+	favorite_dishes VARCHAR(512), 
+	last_visit_at VARCHAR(64), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00037s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_customers_restaurant_id ON customers (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00029s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_customers_id ON customers (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_customers_phone ON customers (phone)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00026s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_customers_is_deleted ON customers (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE promo_codes (
+	code VARCHAR(32) NOT NULL, 
+	description VARCHAR(256), 
+	discount_type VARCHAR(16) NOT NULL, 
+	discount_value INTEGER NOT NULL, 
+	min_order_paise INTEGER NOT NULL, 
+	max_discount_paise INTEGER, 
+	usage_limit INTEGER, 
+	times_used INTEGER NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_promo_codes_restaurant_id ON promo_codes (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00031s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_promo_codes_id ON promo_codes (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00026s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_promo_codes_code ON promo_codes (code)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_promo_codes_is_deleted ON promo_codes (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00030s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE unit_conversions (
+	from_unit VARCHAR(16) NOT NULL, 
+	to_unit VARCHAR(16) NOT NULL, 
+	multiplier NUMERIC(14, 6) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_unit_conversion_pair UNIQUE (from_unit, to_unit), 
+	FOREIGN KEY(from_unit) REFERENCES inventory_units (code) ON DELETE CASCADE, 
+	FOREIGN KEY(to_unit) REFERENCES inventory_units (code) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00029s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_unit_conversions_to_unit ON unit_conversions (to_unit)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00039s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_unit_conversions_id ON unit_conversions (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00064s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_unit_conversions_from_unit ON unit_conversions (from_unit)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_unit_conversions_is_deleted ON unit_conversions (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE inventory_categories (
+	name VARCHAR(128) NOT NULL, 
+	description VARCHAR(256), 
+	sort_order INTEGER NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_inventory_categories_is_deleted ON inventory_categories (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_inventory_categories_id ON inventory_categories (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00044s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_inventory_categories_restaurant_id ON inventory_categories (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00030s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE suppliers (
+	name VARCHAR(128) NOT NULL, 
+	contact_person VARCHAR(128), 
+	phone VARCHAR(20) NOT NULL, 
+	email VARCHAR(128), 
+	address TEXT, 
+	gstin VARCHAR(20), 
+	category VARCHAR(64) NOT NULL, 
+	payment_terms VARCHAR(32) NOT NULL, 
+	credit_period_days INTEGER NOT NULL, 
+	bank_details TEXT, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_suppliers_restaurant_id ON suppliers (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00046s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_suppliers_is_deleted ON suppliers (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00027s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_suppliers_id ON suppliers (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00028s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE menu_items (
+	category_id VARCHAR(36) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	description TEXT, 
+	price_paise INTEGER NOT NULL, 
+	is_veg BOOLEAN NOT NULL, 
+	is_spicy BOOLEAN NOT NULL, 
+	is_available BOOLEAN NOT NULL, 
+	is_low_stock BOOLEAN NOT NULL, 
+	stock_count INTEGER, 
+	image_url VARCHAR(512), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(category_id) REFERENCES menu_categories (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00027s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_menu_items_id ON menu_items (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00043s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_menu_items_restaurant_id ON menu_items (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00073s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_menu_items_is_deleted ON menu_items (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_menu_items_category_id ON menu_items (category_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00035s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE orders (
+	branch_id VARCHAR(64), 
+	assigned_waiter_id VARCHAR(64), 
+	assigned_waiter_name VARCHAR(128), 
+	picked_up_by_waiter_at DATETIME, 
+	served_at DATETIME, 
+	order_number VARCHAR(32) NOT NULL, 
+	table_id VARCHAR(36) NOT NULL, 
+	table_number VARCHAR(32) NOT NULL, 
+	qr_token VARCHAR(64) NOT NULL, 
+	customer_session_token VARCHAR(64) NOT NULL, 
+	customer_name VARCHAR(128), 
+	customer_phone VARCHAR(20), 
+	item_count INTEGER NOT NULL, 
+	subtotal_paise INTEGER NOT NULL, 
+	gst_paise INTEGER NOT NULL, 
+	total_paise INTEGER NOT NULL, 
+	currency VARCHAR(8) NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	payment_status VARCHAR(32) NOT NULL, 
+	payment_method VARCHAR(32), 
+	upi_transaction_id VARCHAR(128), 
+	customer_notes TEXT, 
+	cancellation_reason VARCHAR(256), 
+	coins_redeemed INTEGER NOT NULL, 
+	coin_discount_paise INTEGER NOT NULL, 
+	coins_earned INTEGER NOT NULL, 
+	coins_credited BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(table_id) REFERENCES restaurant_tables (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00027s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_orders_table_id ON orders (table_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00033s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_orders_status ON orders (status)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00035s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_orders_customer_session_token ON orders (customer_session_token)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00040s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_orders_is_deleted ON orders (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00036s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_orders_restaurant_id ON orders (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00039s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_orders_payment_status ON orders (payment_status)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00033s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_orders_id ON orders (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_orders_customer_phone ON orders (customer_phone)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00029s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_orders_order_number ON orders (order_number)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE raw_materials (
+	sku VARCHAR(64) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	category_id VARCHAR(36), 
+	description TEXT, 
+	base_unit VARCHAR(16) NOT NULL, 
+	purchase_unit VARCHAR(16) NOT NULL, 
+	consumption_unit VARCHAR(16) NOT NULL, 
+	opening_stock NUMERIC(14, 4) NOT NULL, 
+	min_stock NUMERIC(14, 4) NOT NULL, 
+	reorder_level NUMERIC(14, 4) NOT NULL, 
+	max_stock NUMERIC(14, 4) NOT NULL, 
+	avg_purchase_cost_paise INTEGER NOT NULL, 
+	last_purchase_cost_paise INTEGER NOT NULL, 
+	storage_location VARCHAR(64) NOT NULL, 
+	shelf_life_days INTEGER, 
+	is_perishable BOOLEAN NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_restaurant_material_sku UNIQUE (restaurant_id, sku), 
+	FOREIGN KEY(category_id) REFERENCES inventory_categories (id) ON DELETE SET NULL, 
+	FOREIGN KEY(base_unit) REFERENCES inventory_units (code), 
+	FOREIGN KEY(purchase_unit) REFERENCES inventory_units (code), 
+	FOREIGN KEY(consumption_unit) REFERENCES inventory_units (code), 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_raw_materials_sku ON raw_materials (sku)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_raw_materials_category_id ON raw_materials (category_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00048s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_raw_materials_id ON raw_materials (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_raw_materials_restaurant_id ON raw_materials (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_raw_materials_is_deleted ON raw_materials (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE purchase_orders (
+	branch_id VARCHAR(64), 
+	po_number VARCHAR(64) NOT NULL, 
+	supplier_id VARCHAR(36) NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	order_date VARCHAR(64) NOT NULL, 
+	expected_delivery_date VARCHAR(64), 
+	subtotal_paise INTEGER NOT NULL, 
+	tax_paise INTEGER NOT NULL, 
+	discount_paise INTEGER NOT NULL, 
+	total_amount_paise INTEGER NOT NULL, 
+	notes TEXT, 
+	created_by VARCHAR(128), 
+	approved_by VARCHAR(128), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(supplier_id) REFERENCES suppliers (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_orders_status ON purchase_orders (status)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_orders_is_deleted ON purchase_orders (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_orders_po_number ON purchase_orders (po_number)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_orders_supplier_id ON purchase_orders (supplier_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_orders_branch_id ON purchase_orders (branch_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00048s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_orders_id ON purchase_orders (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_orders_restaurant_id ON purchase_orders (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00031s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE stock_counts (
+	branch_id VARCHAR(64), 
+	session_number VARCHAR(64) NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	started_at VARCHAR(64) NOT NULL, 
+	completed_at VARCHAR(64), 
+	counted_by VARCHAR(128), 
+	variance_total_paise INTEGER NOT NULL, 
+	notes TEXT, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_counts_id ON stock_counts (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_counts_restaurant_id ON stock_counts (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_counts_branch_id ON stock_counts (branch_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_counts_is_deleted ON stock_counts (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_counts_session_number ON stock_counts (session_number)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE stock_transfers (
+	from_branch_id VARCHAR(64) NOT NULL, 
+	to_branch_id VARCHAR(64) NOT NULL, 
+	transfer_number VARCHAR(64) NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	request_date VARCHAR(64) NOT NULL, 
+	dispatch_date VARCHAR(64), 
+	receive_date VARCHAR(64), 
+	requested_by VARCHAR(128), 
+	dispatched_by VARCHAR(128), 
+	received_by VARCHAR(128), 
+	notes TEXT, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(from_branch_id) REFERENCES branches (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(to_branch_id) REFERENCES branches (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_transfers_from_branch_id ON stock_transfers (from_branch_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_transfers_to_branch_id ON stock_transfers (to_branch_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_transfers_transfer_number ON stock_transfers (transfer_number)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_transfers_id ON stock_transfers (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_transfers_restaurant_id ON stock_transfers (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_transfers_is_deleted ON stock_transfers (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE order_items (
+	order_id VARCHAR(36) NOT NULL, 
+	menu_item_id VARCHAR(36) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	price_paise INTEGER NOT NULL, 
+	quantity INTEGER NOT NULL, 
+	subtotal_paise INTEGER NOT NULL, 
+	is_veg BOOLEAN NOT NULL, 
+	notes VARCHAR(256), 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(order_id) REFERENCES orders (id) ON DELETE CASCADE, 
+	FOREIGN KEY(menu_item_id) REFERENCES menu_items (id) ON DELETE RESTRICT
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_order_items_order_id ON order_items (order_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_order_items_is_deleted ON order_items (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_order_items_menu_item_id ON order_items (menu_item_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_order_items_id ON order_items (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE payment_records (
+	order_id VARCHAR(36) NOT NULL, 
+	idempotency_key VARCHAR(128) NOT NULL, 
+	amount_paise INTEGER NOT NULL, 
+	currency VARCHAR(8) NOT NULL, 
+	provider VARCHAR(32) NOT NULL, 
+	provider_transaction_id VARCHAR(128), 
+	provider_response_code VARCHAR(64), 
+	status VARCHAR(32) NOT NULL, 
+	raw_gateway_payload TEXT, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(order_id) REFERENCES orders (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_payment_records_restaurant_id ON payment_records (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE UNIQUE INDEX ix_payment_records_order_id ON payment_records (order_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_payment_records_status ON payment_records (status)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_payment_records_provider_transaction_id ON payment_records (provider_transaction_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_payment_records_id ON payment_records (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_payment_records_is_deleted ON payment_records (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE UNIQUE INDEX ix_payment_records_idempotency_key ON payment_records (idempotency_key)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE supplier_items (
+	supplier_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	supplier_part_code VARCHAR(64), 
+	unit_price_paise INTEGER NOT NULL, 
+	minimum_order_quantity NUMERIC(14, 4) NOT NULL, 
+	lead_time_days INTEGER NOT NULL, 
+	is_preferred BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_supplier_material_map UNIQUE (supplier_id, material_id), 
+	FOREIGN KEY(supplier_id) REFERENCES suppliers (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_supplier_items_id ON supplier_items (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_supplier_items_restaurant_id ON supplier_items (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_supplier_items_is_deleted ON supplier_items (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00017s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_supplier_items_material_id ON supplier_items (material_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00017s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_supplier_items_supplier_id ON supplier_items (supplier_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE stock_balances (
+	branch_id VARCHAR(64), 
+	material_id VARCHAR(36) NOT NULL, 
+	storage_location VARCHAR(64) NOT NULL, 
+	current_stock NUMERIC(14, 4) NOT NULL, 
+	allocated_stock NUMERIC(14, 4) NOT NULL, 
+	available_stock NUMERIC(14, 4) NOT NULL, 
+	valuation_paise INTEGER NOT NULL, 
+	is_low_stock BOOLEAN NOT NULL, 
+	is_out_of_stock BOOLEAN NOT NULL, 
+	last_counted_at VARCHAR(64), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_branch_material_balance UNIQUE (restaurant_id, branch_id, material_id, storage_location), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_balances_branch_id ON stock_balances (branch_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00017s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_balances_id ON stock_balances (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_balances_is_out_of_stock ON stock_balances (is_out_of_stock)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_balances_is_low_stock ON stock_balances (is_low_stock)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_balances_is_deleted ON stock_balances (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_balances_restaurant_id ON stock_balances (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_balances_material_id ON stock_balances (material_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE purchase_order_items (
+	po_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	ordered_quantity NUMERIC(14, 4) NOT NULL, 
+	received_quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	unit_price_paise INTEGER NOT NULL, 
+	subtotal_paise INTEGER NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(po_id) REFERENCES purchase_orders (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE RESTRICT
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00046s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_order_items_material_id ON purchase_order_items (material_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_order_items_is_deleted ON purchase_order_items (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_order_items_id ON purchase_order_items (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_purchase_order_items_po_id ON purchase_order_items (po_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE goods_receipts (
+	branch_id VARCHAR(64), 
+	grn_number VARCHAR(64) NOT NULL, 
+	po_id VARCHAR(36), 
+	supplier_id VARCHAR(36) NOT NULL, 
+	invoice_number VARCHAR(64), 
+	invoice_date VARCHAR(64), 
+	received_date VARCHAR(64) NOT NULL, 
+	total_amount_paise INTEGER NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	received_by VARCHAR(128), 
+	notes TEXT, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(po_id) REFERENCES purchase_orders (id) ON DELETE SET NULL, 
+	FOREIGN KEY(supplier_id) REFERENCES suppliers (id) ON DELETE RESTRICT, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipts_branch_id ON goods_receipts (branch_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipts_id ON goods_receipts (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipts_restaurant_id ON goods_receipts (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipts_grn_number ON goods_receipts (grn_number)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00037s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipts_is_deleted ON goods_receipts (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipts_supplier_id ON goods_receipts (supplier_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipts_po_id ON goods_receipts (po_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE recipes (
+	menu_item_id VARCHAR(36) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	version INTEGER NOT NULL, 
+	yield_portions NUMERIC(14, 4) NOT NULL, 
+	prep_loss_percent NUMERIC(6, 2) NOT NULL, 
+	theoretical_cost_paise INTEGER NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(menu_item_id) REFERENCES menu_items (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_recipes_id ON recipes (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_recipes_is_deleted ON recipes (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_recipes_menu_item_id ON recipes (menu_item_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_recipes_restaurant_id ON recipes (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE stock_movements (
+	branch_id VARCHAR(64), 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	movement_type VARCHAR(32) NOT NULL, 
+	quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	unit_cost_paise INTEGER NOT NULL, 
+	total_cost_paise INTEGER NOT NULL, 
+	stock_before NUMERIC(14, 4) NOT NULL, 
+	stock_after NUMERIC(14, 4) NOT NULL, 
+	reference_type VARCHAR(32), 
+	reference_id VARCHAR(64), 
+	notes TEXT, 
+	recorded_by VARCHAR(128), 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_movements_movement_type ON stock_movements (movement_type)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_movements_material_id ON stock_movements (material_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_movements_reference_id ON stock_movements (reference_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00018s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_movements_id ON stock_movements (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_movements_is_deleted ON stock_movements (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00026s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_movements_branch_id ON stock_movements (branch_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_movements_restaurant_id ON stock_movements (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00022s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE wastage_entries (
+	branch_id VARCHAR(64), 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	estimated_cost_paise INTEGER NOT NULL, 
+	reason VARCHAR(32) NOT NULL, 
+	reported_by VARCHAR(128), 
+	status VARCHAR(32) NOT NULL, 
+	notes TEXT, 
+	restaurant_id VARCHAR(64) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(branch_id) REFERENCES branches (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE CASCADE, 
+	FOREIGN KEY(restaurant_id) REFERENCES restaurants (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_wastage_entries_id ON wastage_entries (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_wastage_entries_restaurant_id ON wastage_entries (restaurant_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00034s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_wastage_entries_material_id ON wastage_entries (material_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_wastage_entries_is_deleted ON wastage_entries (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_wastage_entries_branch_id ON wastage_entries (branch_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE stock_count_items (
+	session_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	theoretical_stock NUMERIC(14, 4) NOT NULL, 
+	physical_stock NUMERIC(14, 4) NOT NULL, 
+	variance_quantity NUMERIC(14, 4) NOT NULL, 
+	variance_cost_paise INTEGER NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(session_id) REFERENCES stock_counts (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE CASCADE
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_count_items_session_id ON stock_count_items (session_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_count_items_is_deleted ON stock_count_items (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00025s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_count_items_material_id ON stock_count_items (material_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_count_items_id ON stock_count_items (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE stock_transfer_items (
+	transfer_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	requested_quantity NUMERIC(14, 4) NOT NULL, 
+	dispatched_quantity NUMERIC(14, 4) NOT NULL, 
+	received_quantity NUMERIC(14, 4) NOT NULL, 
+	damaged_quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(transfer_id) REFERENCES stock_transfers (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE RESTRICT
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_transfer_items_is_deleted ON stock_transfer_items (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00026s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_transfer_items_material_id ON stock_transfer_items (material_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00033s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_transfer_items_id ON stock_transfer_items (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_stock_transfer_items_transfer_id ON stock_transfer_items (transfer_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE goods_receipt_items (
+	grn_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	ordered_quantity NUMERIC(14, 4) NOT NULL, 
+	received_quantity NUMERIC(14, 4) NOT NULL, 
+	damaged_quantity NUMERIC(14, 4) NOT NULL, 
+	accepted_quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	unit_price_paise INTEGER NOT NULL, 
+	subtotal_paise INTEGER NOT NULL, 
+	batch_number VARCHAR(64), 
+	expiry_date VARCHAR(64), 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(grn_id) REFERENCES goods_receipts (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE RESTRICT
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00016s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipt_items_id ON goods_receipt_items (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipt_items_grn_id ON goods_receipt_items (grn_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00021s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipt_items_is_deleted ON goods_receipt_items (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00019s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_goods_receipt_items_material_id ON goods_receipt_items (material_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 
+CREATE TABLE recipe_ingredients (
+	recipe_id VARCHAR(36) NOT NULL, 
+	material_id VARCHAR(36) NOT NULL, 
+	material_name VARCHAR(128) NOT NULL, 
+	quantity NUMERIC(14, 4) NOT NULL, 
+	unit VARCHAR(16) NOT NULL, 
+	cost_per_unit_paise INTEGER NOT NULL, 
+	subtotal_cost_paise INTEGER NOT NULL, 
+	id VARCHAR(36) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	is_deleted BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(recipe_id) REFERENCES recipes (id) ON DELETE CASCADE, 
+	FOREIGN KEY(material_id) REFERENCES raw_materials (id) ON DELETE RESTRICT
+)
+
+
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_recipe_ingredients_is_deleted ON recipe_ingredients (is_deleted)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00033s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_recipe_ingredients_id ON recipe_ingredients (id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00020s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_recipe_ingredients_recipe_id ON recipe_ingredients (recipe_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00023s] ()
+INFO     sqlalchemy.engine.Engine:base.py:1868 CREATE INDEX ix_recipe_ingredients_material_id ON recipe_ingredients (material_id)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [no key 0.00024s] ()
+INFO     sqlalchemy.engine.Engine:base.py:2704 COMMIT
+INFO     sqlalchemy.engine.Engine:base.py:2698 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1868 SELECT restaurants.name AS restaurants_name, restaurants.tagline AS restaurants_tagline, restaurants.owner_id AS restaurants_owner_id, restaurants.owner_email AS restaurants_owner_email, restaurants.owner_name AS restaurants_owner_name, restaurants.phone AS restaurants_phone, restaurants.address AS restaurants_address, restaurants.city AS restaurants_city, restaurants.state AS restaurants_state, restaurants.pin_code AS restaurants_pin_code, restaurants.gstin AS restaurants_gstin, restaurants.fssai_license AS restaurants_fssai_license, restaurants.cuisine_type AS restaurants_cuisine_type, restaurants.outlet_type AS restaurants_outlet_type, restaurants.payment_policy AS restaurants_payment_policy, restaurants.currency AS restaurants_currency, restaurants.gst_percentage AS restaurants_gst_percentage, restaurants.phonepe_upi_vpa AS restaurants_phonepe_upi_vpa, restaurants.phonepe_merchant_id AS restaurants_phonepe_merchant_id, restaurants.is_active AS restaurants_is_active, restaurants.is_demo AS restaurants_is_demo, restaurants.id AS restaurants_id, restaurants.created_at AS restaurants_created_at, restaurants.updated_at AS restaurants_updated_at, restaurants.is_deleted AS restaurants_is_deleted 
+FROM restaurants 
+WHERE restaurants.id = ?
+ LIMIT ? OFFSET ?
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00025s] ('rest_demo_annapurna', 1, 0)
+INFO     sqlalchemy.engine.Engine:base.py:1868 INSERT INTO restaurants (name, tagline, owner_id, owner_email, owner_name, phone, address, city, state, pin_code, gstin, fssai_license, cuisine_type, outlet_type, payment_policy, currency, gst_percentage, phonepe_upi_vpa, phonepe_merchant_id, is_active, is_demo, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00030s] ('Annapurna Pure Veg', 'Authentic Indian Cuisine', 'usr_demo_owner', 'owner@annapurna.com', 'V. S. Wagaraj', '+91 98450 12345', '100 Feet Road, Indiranagar', 'Bengaluru', 'Karnataka', '560038', None, None, None, None, 'hybrid', 'INR', 5.0, 'annapurna.resto@ybl', 'M_ANNAPURNA_VSW', 1, 1, 'rest_demo_annapurna', '2026-12-11 18:41:03.617089', '2026-12-11 18:41:03.617089', 0)
+INFO     sqlalchemy.engine.Engine:base.py:1868 INSERT INTO branches (restaurant_id, name, branch_code, phone, address, is_main_branch, is_active, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00038s] [('rest_demo_annapurna', 'Annapurna Indiranagar Main', 'BLR-IND-01', '+91 98450 12345', '100 Feet Road, Indiranagar, Bengaluru', 1, 1, 'br_anna_01', '2026-12-11 18:41:03.798481', '2026-12-11 18:41:03.798481', 0), ('rest_demo_annapurna', 'Annapurna Express Koramangala', 'BLR-KOR-02', '+91 98450 12346', '80 Feet Road, Koramangala, Bengaluru', 0, 1, 'br_anna_express_02', '2026-12-11 18:41:03.798481', '2026-12-11 18:41:03.798481', 0)]
+INFO     sqlalchemy.engine.Engine:base.py:1868 INSERT INTO restaurant_members (user_id, user_email, display_name, restaurant_id, branch_id, role, is_active, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00023s] [('owner_demo_annapurna', 'owner@annapurna.com', 'V. S. Wagaraj', 'rest_demo_annapurna', None, 'owner', 1, 'mem_test_owner_01', '2026-12-11 18:41:03.799476', '2026-12-11 18:41:03.799476', 0), ('staff_waiter_ramesh', 'ramesh.waiter@annapurna.com', 'Ramesh Kumar (W-01)', 'rest_demo_annapurna', None, 'waiter', 1, 'mem_test_waiter_01', '2026-12-11 18:41:03.799476', '2026-12-11 18:41:03.799476', 0)]
+INFO     sqlalchemy.engine.Engine:base.py:1868 INSERT INTO restaurant_settings (restaurant_id, timezone, auto_accept_orders, allow_customer_order_cancel, service_charge_percent, packaging_charge_paise, kot_print_enabled, receipt_footer_note, kds_pin_hash, kot_auto_deduct_inventory, kot_deduction_stage, auto_86_on_stockout, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00020s] ('rest_demo_annapurna', 'Asia/Kolkata', 0, 0, 0.0, 0, 1, None, '$argon2id$v=19$m=65536,t=2,p=2$Yz9DgxFUq9eLHRaBmhtM4w$RhtQAruzktB32iXQX3p/fhxG7hP7NQiuUEI9brLcnt0', 1, 'on_accept', 1, '043b457b-c44b-4fbf-bf50-c9c0343f1888', '2026-12-11 18:41:03.801474', '2026-12-11 18:41:03.801474', 0)
+INFO     sqlalchemy.engine.Engine:base.py:1868 INSERT INTO waiters (branch_id, pin_hash, name, phone, employee_code, assigned_sections, is_active, total_orders_served, restaurant_id, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00017s] [('br_anna_01', '$argon2id$v=19$m=65536,t=2,p=2$Ig23QElN4MnPng/c+EmqnA$WZH/RfsAI0ulgnKyOriXcoRGsnwvlZNWckVows2CO/Q', 'Rajesh Kumar', '+91 98765 43210', 'EMP-101', 'Main Dining Hall, Garden Patio', 1, 42, 'rest_demo_annapurna', 'wtr_1', '2026-12-11 18:41:03.801474', '2026-12-11 18:41:03.801474', 0), ('br_anna_01', '$argon2id$v=19$m=65536,t=2,p=2$Ig23QElN4MnPng/c+EmqnA$WZH/RfsAI0ulgnKyOriXcoRGsnwvlZNWckVows2CO/Q', 'Suresh Patel', '+91 98765 43211', 'EMP-102', 'AC Family Section', 1, 38, 'rest_demo_annapurna', 'wtr_2', '2026-12-11 18:41:03.801474', '2026-12-11 18:41:03.801474', 0), ('br_anna_01', '$argon2id$v=19$m=65536,t=2,p=2$Ig23QElN4MnPng/c+EmqnA$WZH/RfsAI0ulgnKyOriXcoRGsnwvlZNWckVows2CO/Q', 'Ankit Sharma', '+91 98765 43212', 'EMP-103', 'Rooftop Lounge, Main Dining Hall', 1, 29, 'rest_demo_annapurna', 'wtr_3', '2026-12-11 18:41:03.801474', '2026-12-11 18:41:03.801474', 0)]
+INFO     sqlalchemy.engine.Engine:base.py:1868 INSERT INTO menu_categories (name, description, sort_order, is_active, restaurant_id, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00022s] [('Starters & Chaat', 'Appetizers & crisp bites', 1, 1, 'rest_demo_annapurna', 'cat_starters', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0), ('Main Course Curries', 'Rich North Indian gravies', 2, 1, 'rest_demo_annapurna', 'cat_main_course', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0), ('Tandoor Breads & Rice', 'Fresh naans & biryanis', 3, 1, 'rest_demo_annapurna', 'cat_tandoor_breads', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0), ('South Indian Tiffin', 'Crispy dosas & tiffins', 4, 1, 'rest_demo_annapurna', 'cat_south_indian', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0), ('Beverages & Lassi', 'Traditional drinks', 5, 1, 'rest_demo_annapurna', 'cat_beverages', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0), ('Indian Desserts', 'Classic sweets', 6, 1, 'rest_demo_annapurna', 'cat_desserts', '2026-12-11 18:41:03.803474', '2026-12-11 18:41:03.803474', 0)]
+INFO     sqlalchemy.engine.Engine:base.py:1868 INSERT INTO menu_items (category_id, name, description, price_paise, is_veg, is_spicy, is_available, is_low_stock, stock_count, image_url, restaurant_id, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00027s] [('cat_starters', 'Paneer Tikka Shashlik', 'Char-grilled cottage cheese cubes', 22000, 1, 1, 1, 0, None, None, 'rest_demo_annapurna', 'item_paneer_tikka', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_starters', 'Crispy Chilli Corn', 'Golden fried sweet corn tossed in spices', 18000, 1, 1, 1, 0, None, None, 'rest_demo_annapurna', 'item_crispy_corn', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_starters', 'Hara Bhara Kebab', 'Spinach & green pea patties', 19000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_hara_bhara', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_main_course', 'Paneer Butter Masala', 'Creamy tomato makhani gravy', 26000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_paneer_butter', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_main_course', 'Dal Makhani', 'Slow-simmered black lentils', 23000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_dal_makhani', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_tandoor_breads', 'Subz Dum Biryani', 'Fragrant basmati rice cooked with veggies', 25000, 1, 1, 1, 0, None, None, 'rest_demo_annapurna', 'item_veg_dum_biryani', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_tandoor_breads', 'Butter Garlic Naan', 'Tandoor flatbread brushed with butter', 6500, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_butter_naan', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_south_indian', 'Ghee Roast Masala Dosa', 'Crispy fermented crepe with potato masala', 14000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_masala_dosa', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0)  ... displaying 10 of 12 total bound parameter sets ...  ('cat_beverages', 'Kulhad Masala Chai', 'Spiced Indian brewed tea', 4000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_masala_chai', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0), ('cat_desserts', 'Warm Gulab Jamun (2 pcs)', 'Milk solids dumplings in cardamom syrup', 13000, 1, 0, 1, 0, None, None, 'rest_demo_annapurna', 'item_gulab_jamun', '2026-12-11 18:41:03.805475', '2026-12-11 18:41:03.805475', 0)]
+INFO     sqlalchemy.engine.Engine:base.py:1868 INSERT INTO restaurant_tables (branch_id, table_number, capacity, qr_token, section, is_active, restaurant_id, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00019s] [('br_anna_01', '1', 4, 'qr_anna_tbl_01_secure98x', 'Main Dining Hall', 1, 'rest_demo_annapurna', 'tbl_anna_01', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '2', 4, 'qr_anna_tbl_02_secure77k', 'Main Dining Hall', 1, 'rest_demo_annapurna', 'tbl_anna_02', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '3', 2, 'qr_anna_tbl_03_secure11a', 'Window Bay', 1, 'rest_demo_annapurna', 'tbl_anna_03', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '4', 6, 'qr_anna_tbl_04_secure22b', 'Family Section', 1, 'rest_demo_annapurna', 'tbl_anna_04', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '5', 4, 'qr_anna_tbl_05_secure33c', 'Main Dining Hall', 1, 'rest_demo_annapurna', 'tbl_anna_05', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '6', 4, 'qr_anna_tbl_06_secure44d', 'Patio', 1, 'rest_demo_annapurna', 'tbl_anna_06', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '7', 2, 'qr_anna_tbl_07_secure55e', 'Patio', 1, 'rest_demo_annapurna', 'tbl_anna_07', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0), ('br_anna_01', '8', 8, 'qr_anna_tbl_08_secure42v', 'Private Dining', 1, 'rest_demo_annapurna', 'tbl_anna_08', '2026-12-11 18:41:03.806475', '2026-12-11 18:41:03.806475', 0)]
+INFO     sqlalchemy.engine.Engine:base.py:1868 INSERT INTO orders (branch_id, assigned_waiter_id, assigned_waiter_name, picked_up_by_waiter_at, served_at, order_number, table_id, table_number, qr_token, customer_session_token, customer_name, customer_phone, item_count, subtotal_paise, gst_paise, total_paise, currency, status, payment_status, payment_method, upi_transaction_id, customer_notes, cancellation_reason, coins_redeemed, coin_discount_paise, coins_earned, coins_credited, restaurant_id, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00022s] ('br_anna_01', None, None, None, None, 'VSW-ORD-DEMO-101', 'tbl_anna_02', '2', 'qr_anna_tbl_02_secure77k', 'cust_demo_session_01', 'Aarav Sharma', '+91 98450 54321', 3, 55000, 2750, 57750, 'INR', 'preparing', 'counter_unpaid', 'counter_cash', None, None, None, 0, 0, 0, 0, 'rest_demo_annapurna', 'ord_demo_live_01', '2026-12-11 18:41:03.808474', '2026-12-11 18:41:03.808474', 0)
+INFO     sqlalchemy.engine.Engine:base.py:1868 INSERT INTO order_items (order_id, menu_item_id, name, price_paise, quantity, subtotal_paise, is_veg, notes, id, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00017s] [('ord_demo_live_01', 'item_paneer_butter', 'Paneer Butter Masala', 26000, 1, 26000, 1, None, 'ord_item_demo_01', '2026-12-11 18:41:03.809475', '2026-12-11 18:41:03.809475', 0), ('ord_demo_live_01', 'item_butter_naan', 'Butter Garlic Naan', 6500, 2, 13000, 1, None, 'ord_item_demo_02', '2026-12-11 18:41:03.809475', '2026-12-11 18:41:03.809475', 0), ('ord_demo_live_01', 'item_dal_makhani', 'Dal Makhani', 23000, 1, 23000, 1, None, 'ord_item_demo_03', '2026-12-11 18:41:03.809475', '2026-12-11 18:41:03.809475', 0)]
+INFO     sqlalchemy.engine.Engine:base.py:2704 COMMIT
+---------------------------- Captured stdout call -----------------------------
+2026-12-12 00:11:03,866 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-12 00:11:03,867 INFO sqlalchemy.engine.Engine SELECT user_sessions.user_id AS user_sessions_user_id, user_sessions.firebase_uid AS user_sessions_firebase_uid, user_sessions.token_hash AS user_sessions_token_hash, user_sessions.active_restaurant_id AS user_sessions_active_restaurant_id, user_sessions.ip_address AS user_sessions_ip_address, user_sessions.user_agent AS user_sessions_user_agent, user_sessions.expires_at AS user_sessions_expires_at, user_sessions.revoked_at AS user_sessions_revoked_at, user_sessions.is_active AS user_sessions_is_active, user_sessions.id AS user_sessions_id, user_sessions.created_at AS user_sessions_created_at, user_sessions.updated_at AS user_sessions_updated_at, user_sessions.is_deleted AS user_sessions_is_deleted 
+FROM user_sessions 
+WHERE user_sessions.token_hash = ? ORDER BY user_sessions.created_at DESC
+ LIMIT ? OFFSET ?
+2026-12-12 00:11:03,867 INFO sqlalchemy.engine.Engine [generated in 0.00019s] ('e04f9cb4eea6264ec219d12aecf85fdb8ab1c013067e516574462abe74826bae', 1, 0)
+2026-12-12 00:11:03,868 INFO sqlalchemy.engine.Engine COMMIT
+------------------------------ Captured log call ------------------------------
+INFO     sqlalchemy.engine.Engine:base.py:2698 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1868 SELECT user_sessions.user_id AS user_sessions_user_id, user_sessions.firebase_uid AS user_sessions_firebase_uid, user_sessions.token_hash AS user_sessions_token_hash, user_sessions.active_restaurant_id AS user_sessions_active_restaurant_id, user_sessions.ip_address AS user_sessions_ip_address, user_sessions.user_agent AS user_sessions_user_agent, user_sessions.expires_at AS user_sessions_expires_at, user_sessions.revoked_at AS user_sessions_revoked_at, user_sessions.is_active AS user_sessions_is_active, user_sessions.id AS user_sessions_id, user_sessions.created_at AS user_sessions_created_at, user_sessions.updated_at AS user_sessions_updated_at, user_sessions.is_deleted AS user_sessions_is_deleted 
+FROM user_sessions 
+WHERE user_sessions.token_hash = ? ORDER BY user_sessions.created_at DESC
+ LIMIT ? OFFSET ?
+INFO     sqlalchemy.engine.Engine:base.py:1927 [generated in 0.00019s] ('e04f9cb4eea6264ec219d12aecf85fdb8ab1c013067e516574462abe74826bae', 1, 0)
+INFO     sqlalchemy.engine.Engine:base.py:2704 COMMIT
+________________ test_kot_on_create_stage_deducts_immediately _________________
+app\tests\test_kot_inventory_integration.py:262: in test_kot_on_create_stage_deducts_immediately
+    assert order_res.status_code == 201, order_res.text
+E   AssertionError: {"detail":[{"type":"missing","loc":["body","table_number"],"msg":"Field required","input":{"restaurant_id":"rest_demo_annapurna","table_id":"tbl_anna_02","qr_token":"qr_anna_tbl_02_secure77k","customer_name":"Immediate Guest","items":[{"menu_item_id":"item_58f5426981","quantity":4}]}},{"type":"missing","loc":["body","items",0,"name"],"msg":"Field required","input":{"menu_item_id":"item_58f5426981","quantity":4}},{"type":"missing","loc":["body","items",0,"price_paise"],"msg":"Field required","input":{"menu_item_id":"item_58f5426981","quantity":4}}]}
+E   assert 422 == 201
+E    +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+During handling of the above exception, another exception occurred:
+app\tests\test_kot_inventory_integration.py:278: in test_kot_on_create_stage_deducts_immediately
+    recipe_service.delete_recipe(dish["id"])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'RecipeService' object has no attribute 'delete_recipe'
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED app/tests/test_kot_inventory_integration.py::test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal
+FAILED app/tests/test_kot_inventory_integration.py::test_kot_on_create_stage_deducts_immediately
+======================== 2 failed, 1 warning in 3.35s =========================

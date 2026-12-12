@@ -1,0 +1,12 @@
+## main...origin/main [ahead 4, behind 1]
+ M ../frontend/package-lock.json
+?? audit-output/
+755e7d3 (HEAD -> main) chore: remove accidental dependency files
+a3595f9 fix(config): add SESSION_TTL_HOURS
+bdd8707 fix(config): add SESSION_TTL_HOURS setting
+57e02f5 wip: baseline before stage1 auth verify/session fix
+edb3e2c Update secure UPI payment checkout UI
+8ef577b Fix backend configuration and restaurant API integration
+b9acab7 Add .npmrc to resolve peer dependency conflict on Vercel
+a77cff2 first commit
+a9a91cd Initial commit

@@ -1,0 +1,889 @@
+========== PAYMENT SERVICE ==========
+
+"""
+Payment service for VSW QR Restaurant OS.
+
+Supports:
+- Restaurant-owned UPI payment intents.
+- Verified payment-provider callbacks.
+- Counter collections.
+
+A UPI intent is not proof of payment.
+"""
+
+import uuid
+import urllib.parse
+from typing import Dict, Any, Optional
+
+from app.repositories.payment_repo import payment_repository
+from app.repositories.order_repo import order_repository
+from app.repositories.restaurant_repo import restaurant_repository
+
+from app.core.exceptions import (
+    ResourceNotFoundException,
+    ValidationException,
+)
+
+
+class PaymentService:
+
+    def __init__(
+        self,
+        payment_repo=payment_repository,
+        order_repo=order_repository,
+        rest_repo=restaurant_repository,
+    ):
+        self.payment_repo = payment_repo
+        self.order_repo = order_repo
+        self.rest_repo = rest_repo
+
+    def _get_order(self, order_id: str):
+        order = self.order_repo.get_by_id(order_id)
+
+        if not order:
+            raise ResourceNotFoundException("Order", order_id)
+
+        return order
+
+    def _get_restaurant(self, restaurant_id: str):
+        restaurant = self.rest_repo.get_by_id(restaurant_id)
+
+        if not restaurant:
+            raise ResourceNotFoundException(
+                "Restaurant", restaurant_id
+            )
+
+        return restaurant
+
+    def _validate_order(self, order, restaurant_id):
+        if order.get("restaurant_id") != restaurant_id:
+            raise ValidationException(
+                "Order does not belong to this restaurant."
+            )
+
+    def _validate_amount(self, order, amount_paise):
+        expected = int(order["total_paise"])
+
+        if int(amount_paise) != expected:
+            raise ValidationException(
+                "Payment amount does not match the order total."
+            )
+
+        if expected <= 0:
+            raise ValidationException("Invalid order amount.")
+
+        return expected
+
+    # -----------------------------------------------------
+    # RESTAURANT UPI PAYMENT INITIATION
+    # -----------------------------------------------------
+
+    def initiate_upi_payment(
+        self,
+        order_id: str,
+        restaurant_id: str,
+        amount_paise: int,
+        idempotency_key: str,
+        customer_phone: Optional[str] = None,
+    ) -> Dict[str, Any]:
+
+        if not idempotency_key:
+            raise ValidationException("Idempotency key is required.")
+
+        order = self._get_order(order_id)
+        self._validate_order(order, restaurant_id)
+
+        restaurant = self._get_restaurant(restaurant_id)
+
+        self._validate_amount(order, amount_paise)
+
+        if order.get("payment_status") in (
+            "phonepe_upi_paid",
+            "paid",
+            "counter_collected",
+        ):
+            raise ValidationException("Order is already paid.")
+
+        existing = self.payment_repo.get_by_idempotency_key(
+            idempotency_key
+        )
+
+        if existing:
+            if existing["order_id"] != order_id:
+                raise ValidationException(
+                    "Idempotency key belongs to another order."
+                )
+
+            return {
+                "success": True,
+                "order_id": order_id,
+                "payment_id": existing["id"],
+                "payment_status": existing["status"],
+                "amount_paise": existing["amount_paise"],
+                "message": "Existing payment request returned.",
+            }
+
+        # Restaurant-specific UPI ID. Never use a global default.
+        upi_vpa = (
+            restaurant.get("upi_vpa")
+            or restaurant.get("merchant_upi_id")
+            or restaurant.get("phonepe_upi_vpa")
+        )
+
+        if not upi_vpa:
+            raise ValidationException(
+                "Please configure this restaurant's UPI ID."
+            )
+
+        restaurant_name = restaurant.get("name")
+
+        if not restaurant_name:
+            raise ValidationException("Restaurant name is missing.")
+
+        transaction_id = f"VSW_{uuid.uuid4().hex[:16].upper()}"
+
+        params = {
+            "pa": upi_vpa,
+            "pn": restaurant_name,
+            "am": f"{amount_paise / 100:.2f}",
+            "cu": "INR",
+            "tn": f"Order {order.get('order_number', order_id)}",
+            "tr": transaction_id,
+        }
+
+        upi_intent = (
+            "upi://pay?" + urllib.parse.urlencode(params)
+        )
+
+        payment = self.payment_repo.record_payment(
+            order_id=order_id,
+            restaurant_id=restaurant_id,
+            amount_paise=amount_paise,
+            provider="upi_intent",
+            idempotency_key=idempotency_key,
+            status="PENDING",
+            provider_transaction_id=None,
+        )
+
+        return {
+            "success": True,
+            "order_id": order_id,
+            "payment_id": payment["id"],
+            "transaction_id": transaction_id,
+            "payment_status": "PENDING",
+            "payment_method": "upi",
+            "recipient_name": restaurant_name,
+            "recipient_upi_id": upi_vpa,
+            "upi_intent_string": upi_intent,
+            "payment_url": upi_intent,
+            "amount_paise": amount_paise,
+            "currency": "INR",
+            "message": "UPI request generated. Awaiting payment verification.",
+        }
+
+    # -----------------------------------------------------
+    # VERIFIED PAYMENT CALLBACK
+    # -----------------------------------------------------
+
+    def verify_provider_payment(
+        self,
+        order_id: str,
+        restaurant_id: str,
+        idempotency_key: str,
+        amount_paise: int,
+        provider_transaction_id: str,
+        provider: str,
+        verified: bool,
+        raw_gateway_payload: Optional[str] = None,
+    ) -> Dict[str, Any]:
+
+        """
+        Internal method called only after a trusted provider
+        webhook has passed signature and transaction verification.
+
+        Do not expose 'verified' as a client-controlled API field.
+        """
+
+        if not verified:
+            raise ValidationException(
+                "Payment verification failed."
+            )
+
+        if not provider_transaction_id:
+            raise ValidationException(
+                "Provider transaction ID is required."
+            )
+
+        order = self._get_order(order_id)
+        self._validate_order(order, restaurant_id)
+        self._validate_amount(order, amount_paise)
+
+        existing = self.payment_repo.get_by_idempotency_key(
+            idempotency_key
+        )
+
+        if not existing:
+            raise ValidationException(
+                "No pending payment request found."
+            )
+
+        if existing["order_id"] != order_id:
+            raise ValidationException(
+                "Payment does not belong to this order."
+            )
+
+        if int(existing["amount_paise"]) != int(amount_paise):
+            raise ValidationException(
+                "Verified amount does not match payment request."
+            )
+
+        if existing["status"] == "SUCCESS":
+            return {
+                "success": True,
+                "order_id": order_id,
+                "payment_status": "paid",
+                "message": "Payment was already verified.",
+            }
+
+        payment = self.payment_repo.update_payment_status(
+            idempotency_key=idempotency_key,
+            status="SUCCESS",
+            provider_transaction_id=provider_transaction_id,
+            raw_gateway_payload=raw_gateway_payload,
+        )
+
+        if not payment:
+            raise ValidationException(
+                "Could not update payment record."
+            )
+
+        self.order_repo.update_payment(
+            order_id=order_id,
+            payment_status="phonepe_upi_paid",
+            payment_method=provider,
+        )
+
+        return {
+            "success": True,
+            "order_id": order_id,
+            "payment_status": "phonepe_upi_paid",
+            "amount_paise": amount_paise,
+            "provider": provider,
+            "provider_transaction_id": provider_transaction_id,
+            "message": "Verified payment recorded.",
+        }
+
+    # -----------------------------------------------------
+    # COUNTER COLLECTION
+    # -----------------------------------------------------
+
+    def collect_counter_payment(
+        self,
+        order_id: str,
+        restaurant_id: str,
+        amount_paise: int,
+        payment_method: str = "counter_cash",
+        collected_by_staff_id: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> Dict[str, Any]:
+
+        if payment_method not in (
+            "counter_cash",
+            "counter_card",
+            "counter_upi",
+        ):
+            raise ValidationException(
+                "Unsupported counter payment method."
+            )
+
+        if not idempotency_key:
+            raise ValidationException(
+                "Counter payment idempotency key is required."
+            )
+
+        order = self._get_order(order_id)
+        self._validate_order(order, restaurant_id)
+        self._validate_amount(order, amount_paise)
+
+        existing = self.payment_repo.get_by_idempotency_key(
+            idempotency_key
+        )
+
+        if existing:
+            if existing["order_id"] != order_id:
+                raise ValidationException(
+                    "Idempotency key belongs to another order."
+                )
+
+            return {
+                "success": True,
+                "order_id": order_id,
+                "payment_status": existing["status"],
+                "message": "Counter payment already recorded.",
+            }
+
+        if order.get("payment_status") in (
+            "phonepe_upi_paid",
+            "paid",
+            "counter_collected",
+        ):
+            raise ValidationException("Order is already paid.")
+
+        self.payment_repo.record_payment(
+            order_id=order_id,
+            restaurant_id=restaurant_id,
+            amount_paise=amount_paise,
+            provider=payment_method,
+            idempotency_key=idempotency_key,
+            status="SUCCESS",
+        )
+
+        self.order_repo.update_payment(
+            order_id=order_id,
+            payment_status="counter_collected",
+            payment_method=payment_method,
+        )
+
+        return {
+            "success": True,
+            "order_id": order_id,
+            "payment_status": "counter_collected",
+            "amount_paise": amount_paise,
+            "provider": payment_method,
+            "collected_by_staff_id": collected_by_staff_id,
+            "message": "Counter payment recorded.",
+        }
+
+
+payment_service = PaymentService()
+
+========== PAYMENT API ==========
+"""
+Payment Management API endpoints.
+Provides /api/v1/payments for PhonePe UPI initiation, webhook verification, and counter collection.
+"""
+
+from typing import Dict, Any, Optional
+from app.schemas.payment import (
+    PhonePeInitiateRequest,
+    PhonePeInitiateResponse,
+    CounterPaymentCollectRequest,
+    PaymentVerificationResponse,
+)
+from app.services.payment_service import payment_service
+from app.integrations.firebase_auth import verify_firebase_id_token
+from app.core.exceptions import VSWBaseException, UnauthorizedException
+
+try:
+    from fastapi import APIRouter, Depends, Header, Path, Query
+    from app.middleware.auth import get_current_user, require_tenant_access
+    from app.schemas.auth import UserContext
+
+    router = APIRouter(prefix="/payments", tags=["7. Payment Management & PhonePe UPI"])
+
+    @router.post("/phonepe/initiate", response_model=PhonePeInitiateResponse)
+    async def initiate_phonepe(
+        payload: PhonePeInitiateRequest,
+    ) -> PhonePeInitiateResponse:
+        """Initiates a PhonePe UPI payment session and generates standard UPI intent string."""
+        res = payment_service.initiate_phonepe_payment(
+            order_id=payload.order_id,
+            restaurant_id=payload.restaurant_id,
+            amount_paise=payload.amount_paise,
+            idempotency_key=payload.idempotency_key,
+            customer_phone=payload.customer_phone,
+        )
+        return PhonePeInitiateResponse(**res)
+
+    @router.post("/phonepe/verify", response_model=PaymentVerificationResponse)
+    async def verify_phonepe(
+        payload: Dict[str, Any],
+    ) -> PaymentVerificationResponse:
+        """
+        Idempotent payment verification hook called after PhonePe webhook / callback.
+        Verifies transaction and marks order paid.
+        """
+        res = payment_service.verify_phonepe_callback(
+            order_id=payload["order_id"],
+            idempotency_key=payload["idempotency_key"],
+            amount_paise=int(payload["amount_paise"]),
+            provider_transaction_id=payload.get("provider_transaction_id", "PHONEPE_UPI_VERIFIED"),
+            status=payload.get("status", "SUCCESS"),
+        )
+        return PaymentVerificationResponse(**res)
+
+    @router.post("/counter-collect", response_model=PaymentVerificationResponse)
+    async def collect_counter_payment(
+        payload: CounterPaymentCollectRequest,
+        user: UserContext = Depends(get_current_user),
+    ) -> PaymentVerificationResponse:
+        """Waiters or cashiers collect cash / counter UPI and mark order paid."""
+        require_tenant_access(
+            payload.restaurant_id,
+            user,
+            allowed_roles=["owner", "admin", "manager", "cashier", "waiter", "staff"],
+        )
+        res = payment_service.collect_counter_payment(
+            order_id=payload.order_id,
+            restaurant_id=payload.restaurant_id,
+            amount_paise=payload.amount_paise,
+            payment_method=payload.payment_method,
+            collected_by_staff_id=user.user_id,
+        )
+        return PaymentVerificationResponse(**res)
+
+except ImportError:
+    router = None  # type: ignore
+
+
+def handle_payments_dispatch(
+    method: str,
+    path: str,
+    body: Dict[str, Any],
+    headers: Dict[str, str],
+    query_params: Optional[Dict[str, str]] = None,
+) -> tuple[int, Dict[str, Any]]:
+    """Standard library dispatcher for /api/v1/payments routes."""
+    clean_path = path.rstrip("/")
+
+    try:
+        # POST /api/v1/payments/phonepe/initiate
+        if clean_path == "/api/v1/payments/phonepe/initiate" and method == "POST":
+            res = payment_service.initiate_phonepe_payment(
+                order_id=body["order_id"],
+                restaurant_id=body["restaurant_id"],
+                amount_paise=int(body["amount_paise"]),
+                idempotency_key=body["idempotency_key"],
+                customer_phone=body.get("customer_phone"),
+            )
+            return 200, {"success": True, "data": res}
+
+        # POST /api/v1/payments/phonepe/verify
+        if clean_path == "/api/v1/payments/phonepe/verify" and method == "POST":
+            res = payment_service.verify_phonepe_callback(
+                order_id=body["order_id"],
+                idempotency_key=body["idempotency_key"],
+                amount_paise=int(body["amount_paise"]),
+                provider_transaction_id=body.get("provider_transaction_id", "PHONEPE_UPI_VERIFIED"),
+                status=body.get("status", "SUCCESS"),
+            )
+            return 200, {"success": True, "data": res}
+
+        # POST /api/v1/payments/counter-collect
+        if clean_path == "/api/v1/payments/counter-collect" and method == "POST":
+            auth_header = headers.get("Authorization", headers.get("authorization", "mock-staff-token"))
+            user = verify_firebase_id_token(auth_header)
+            res = payment_service.collect_counter_payment(
+                order_id=body["order_id"],
+                restaurant_id=body["restaurant_id"],
+                amount_paise=int(body["amount_paise"]),
+                payment_method=body.get("payment_method", "counter_cash"),
+                collected_by_staff_id=user.user_id,
+            )
+            return 200, {"success": True, "data": res}
+
+    except VSWBaseException as e:
+        return e.status_code, {"success": False, "error": e.to_dict()}
+
+    return 404, {"success": False, "error": {"code": "ENDPOINT_NOT_FOUND", "message": f"Route {method} {path} not found."}}
+
+========== PAYMENT MODEL ==========
+"""
+SQLAlchemy 2 models for Payment Records, Gateways, and Idempotent Ledger Hooks.
+"""
+
+try:
+    from sqlalchemy import Column, String, Integer, ForeignKey, Text
+    from app.database.session import Base
+    from app.models.base import TenantScopedMixin
+
+    class PaymentRecord(Base, TenantScopedMixin):
+        __tablename__ = "payment_records"
+
+        order_id = Column(String(36), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False, unique=True, index=True)
+        idempotency_key = Column(String(128), nullable=False, unique=True, index=True)
+        amount_paise = Column(Integer, nullable=False)
+        currency = Column(String(8), default="INR", nullable=False)
+        provider = Column(String(32), default="phonepe", nullable=False) # phonepe, cash, card, counter_upi
+        provider_transaction_id = Column(String(128), nullable=True, index=True)
+        provider_response_code = Column(String(64), nullable=True)
+        status = Column(String(32), default="PENDING", nullable=False, index=True) # PENDING, SUCCESS, FAILED, REFUNDED
+        raw_gateway_payload = Column(Text, nullable=True)
+
+except ImportError:
+    class PaymentRecord:  # type: ignore
+        pass
+
+========== ORDER MODEL ==========
+"""
+SQLAlchemy 2 models for Restaurant Orders and Order Items.
+"""
+
+from sqlalchemy import (
+    Column,
+    String,
+    Integer,
+    Boolean,
+    Text,
+    ForeignKey,
+    DateTime,
+)
+from sqlalchemy.orm import relationship
+
+from app.database.session import Base
+from app.models.base import TenantScopedMixin, BaseModelMixin
+
+
+class Order(Base, TenantScopedMixin):
+    __tablename__ = "orders"
+
+    # Branch and waiter assignment (Migration 003)
+    branch_id = Column(String(64), nullable=True)
+    assigned_waiter_id = Column(String(64), nullable=True)
+    assigned_waiter_name = Column(String(128), nullable=True)
+    picked_up_by_waiter_at = Column(DateTime(timezone=True), nullable=True)
+    served_at = Column(DateTime(timezone=True), nullable=True)
+
+    # Order details
+    order_number = Column(String(32), nullable=False, index=True)
+    table_id = Column(
+        String(36),
+        ForeignKey("restaurant_tables.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    table_number = Column(String(32), nullable=False)
+    qr_token = Column(String(64), nullable=False)
+    customer_session_token = Column(String(64), nullable=False, index=True)
+    customer_name = Column(String(128), nullable=True)
+    customer_phone = Column(String(20), nullable=True, index=True)
+    item_count = Column(Integer, default=0, nullable=False)
+
+    # Strict integer paise arithmetic
+    subtotal_paise = Column(Integer, default=0, nullable=False)
+    gst_paise = Column(Integer, default=0, nullable=False)
+    total_paise = Column(Integer, default=0, nullable=False)
+    currency = Column(String(8), default="INR", nullable=False)
+
+    # Status and workflow
+    status = Column(
+        String(32),
+        default="pending",
+        nullable=False,
+        index=True,
+    )
+    payment_status = Column(
+        String(32),
+        default="counter_unpaid",
+        nullable=False,
+        index=True,
+    )
+    payment_method = Column(String(32), nullable=True)
+    upi_transaction_id = Column(String(128), nullable=True)
+    customer_notes = Column(Text, nullable=True)
+    cancellation_reason = Column(String(256), nullable=True)
+
+    # Rewards and Coins
+    coins_redeemed = Column(Integer, default=0, nullable=False)
+    coin_discount_paise = Column(Integer, default=0, nullable=False)
+    coins_earned = Column(Integer, default=0, nullable=False)
+    coins_credited = Column(Boolean, default=False, nullable=False)
+
+    # Relationships
+    items = relationship(
+        "OrderItem",
+        back_populates="order",
+        cascade="all, delete-orphan",
+    )
+
+
+class OrderItem(Base, BaseModelMixin):
+    __tablename__ = "order_items"
+
+    order_id = Column(
+        String(36),
+        ForeignKey("orders.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    menu_item_id = Column(
+        String(36),
+        ForeignKey("menu_items.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    name = Column(String(128), nullable=False)
+    price_paise = Column(Integer, nullable=False)
+    quantity = Column(Integer, default=1, nullable=False)
+    subtotal_paise = Column(Integer, nullable=False)
+    is_veg = Column(Boolean, default=True, nullable=False)
+    notes = Column(String(256), nullable=True)
+
+    order = relationship("Order", back_populates="items")
+========== PAYMENT SCHEMAS ==========
+"""
+Payment management schemas for VSW Restaurant OS.
+Enforces PhonePe UPI verification, idempotency keys, and counter collection.
+"""
+
+from typing import Optional, Dict, Any
+from datetime import datetime, timezone
+import dataclasses
+
+try:
+    from pydantic import BaseModel, Field
+
+    class PhonePeInitiateRequest(BaseModel):
+        order_id: str
+        restaurant_id: str
+        amount_paise: int = Field(..., gt=0)
+        customer_phone: Optional[str] = None
+        idempotency_key: str
+
+    class PhonePeInitiateResponse(BaseModel):
+        success: bool = True
+        order_id: str
+        transaction_id: str
+        payment_url: str
+        upi_intent_string: str
+        amount_paise: int
+        currency: str = "INR"
+
+    class PhonePeCallbackPayload(BaseModel):
+        response: str # Base64 encoded payload from PhonePe gateway
+        checksum: str
+
+    class CounterPaymentCollectRequest(BaseModel):
+        order_id: str
+        restaurant_id: str
+        amount_paise: int = Field(..., gt=0)
+        payment_method: str = "counter_cash" # counter_cash, counter_upi, counter_card
+        collected_by_staff_id: Optional[str] = None
+        notes: Optional[str] = None
+
+    class PaymentVerificationResponse(BaseModel):
+        success: bool
+        order_id: str
+        payment_status: str
+        amount_paise: int
+        provider: str
+        provider_transaction_id: Optional[str] = None
+        message: str
+
+except ImportError:
+    @dataclasses.dataclass
+    class PhonePeInitiateRequest:  # type: ignore
+        order_id: str
+        restaurant_id: str
+        amount_paise: int
+        idempotency_key: str
+        customer_phone: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class PhonePeInitiateResponse:  # type: ignore
+        order_id: str
+        transaction_id: str
+        payment_url: str
+        upi_intent_string: str
+        amount_paise: int
+        success: bool = True
+        currency: str = "INR"
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class PhonePeCallbackPayload:  # type: ignore
+        response: str
+        checksum: str
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class CounterPaymentCollectRequest:  # type: ignore
+        order_id: str
+        restaurant_id: str
+        amount_paise: int
+        payment_method: str = "counter_cash"
+        collected_by_staff_id: Optional[str] = None
+        notes: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class PaymentVerificationResponse:  # type: ignore
+        success: bool
+        order_id: str
+        payment_status: str
+        amount_paise: int
+        provider: str
+        message: str
+        provider_transaction_id: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+========== ORDER SCHEMAS ==========
+"""
+Order management schemas for VSW Restaurant OS.
+Enforces integer paise arithmetic (1 INR = 100 paise) across subtotal, GST, and totals.
+"""
+
+from typing import List, Optional
+from datetime import datetime, timezone
+import dataclasses
+
+try:
+    from pydantic import BaseModel, Field
+
+    class OrderItemInput(BaseModel):
+        menu_item_id: str
+        name: str
+        price_paise: int = Field(..., ge=0)
+        quantity: int = Field(..., ge=1)
+        is_veg: bool = True
+        notes: Optional[str] = None
+
+    class OrderCreate(BaseModel):
+        restaurant_id: str
+        branch_id: Optional[str] = None
+        table_id: str
+        table_number: str
+        qr_token: str
+        customer_name: Optional[str] = None
+        customer_phone: Optional[str] = None
+        customer_notes: Optional[str] = None
+        items: List[OrderItemInput]
+        payment_method: Optional[str] = "phonepe_upi" # phonepe_upi, counter_cash, counter_card
+        coins_to_redeem: int = Field(default=0, ge=0)
+
+    class OrderItemResponse(BaseModel):
+        id: str
+        order_id: str
+        menu_item_id: str
+        name: str
+        price_paise: int
+        quantity: int
+        subtotal_paise: int
+        is_veg: bool
+        notes: Optional[str] = None
+
+    class OrderResponse(BaseModel):
+        id: str
+        order_number: str
+        restaurant_id: str
+        branch_id: Optional[str] = None
+        table_id: str
+        table_number: str
+        qr_token: str
+        customer_name: Optional[str] = None
+        customer_phone: Optional[str] = None
+        customer_notes: Optional[str] = None
+        item_count: int
+        subtotal_paise: int
+        gst_paise: int
+        total_paise: int
+        coins_redeemed: int = 0
+        coin_discount_paise: int = 0
+        coins_earned: int = 0
+        currency: str = "INR"
+        status: str # pending, accepted, preparing, ready, served, cancelled
+        payment_status: str # counter_unpaid, counter_collected, phonepe_upi_paid
+        payment_method: Optional[str] = None
+        assigned_waiter_name: Optional[str] = None
+        created_at: str
+        items: List[OrderItemResponse]
+
+    class OrderStatusUpdate(BaseModel):
+        status: str
+        cancellation_reason: Optional[str] = None
+        assigned_waiter_name: Optional[str] = None
+
+except ImportError:
+    @dataclasses.dataclass
+    class OrderItemInput:  # type: ignore
+        menu_item_id: str = ""
+        name: str = ""
+        price_paise: int = 0
+        quantity: int = 1
+        is_veg: bool = True
+        notes: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class OrderCreate:  # type: ignore
+        restaurant_id: str = ""
+        table_id: str = ""
+        table_number: str = ""
+        qr_token: str = ""
+        items: List[OrderItemInput] = dataclasses.field(default_factory=list)
+        branch_id: Optional[str] = None
+        customer_name: Optional[str] = None
+        customer_phone: Optional[str] = None
+        customer_notes: Optional[str] = None
+        payment_method: Optional[str] = "phonepe_upi"
+        coins_to_redeem: int = 0
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class OrderItemResponse:  # type: ignore
+        id: str = ""
+        order_id: str = ""
+        menu_item_id: str = ""
+        name: str = ""
+        price_paise: int = 0
+        quantity: int = 1
+        subtotal_paise: int = 0
+        is_veg: bool = True
+        notes: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class OrderResponse:  # type: ignore
+        id: str = ""
+        order_number: str = ""
+        restaurant_id: str = ""
+        table_id: str = ""
+        table_number: str = ""
+        qr_token: str = ""
+        item_count: int = 0
+        subtotal_paise: int = 0
+        gst_paise: int = 0
+        total_paise: int = 0
+        currency: str = "INR"
+        status: str = "pending"
+        payment_status: str = "counter_unpaid"
+        created_at: str = ""
+        items: List[OrderItemResponse] = dataclasses.field(default_factory=list)
+        branch_id: Optional[str] = None
+        customer_name: Optional[str] = None
+        customer_phone: Optional[str] = None
+        customer_notes: Optional[str] = None
+        coins_redeemed: int = 0
+        coin_discount_paise: int = 0
+        coins_earned: int = 0
+        payment_method: Optional[str] = None
+        assigned_waiter_name: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class OrderStatusUpdate:  # type: ignore
+        status: str = "accepted"
+        cancellation_reason: Optional[str] = None
+        assigned_waiter_name: Optional[str] = None
+
+        def dict(self):
+            return dataclasses.asdict(self)

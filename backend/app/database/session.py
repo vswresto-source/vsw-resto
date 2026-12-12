@@ -1,117 +1,128 @@
 """
-Database engine, session management, and Base declarative class for SQLAlchemy 2.
-Provides PostgreSQL connection pooling with automatic local SQLite fallback for dev/testing.
+Database engine and session management for VSW QR Restaurant OS.
 """
 
-import os
-import sys
 from typing import Generator, Any
-from datetime import datetime, timezone
-
-# Ensure path resolution
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from contextlib import contextmanager
 
 from app.core.config import settings
 
 try:
     from sqlalchemy import create_engine, text, event
-    from sqlalchemy.orm import declarative_base, sessionmaker, Session, DeclarativeBase
-    from sqlalchemy.pool import StaticPool, QueuePool
+    from sqlalchemy.orm import (
+        sessionmaker,
+        Session,
+        DeclarativeBase,
+    )
+    from sqlalchemy.pool import StaticPool
+except ImportError as exc:
+    raise RuntimeError(
+        "SQLAlchemy is required to run VSW QR Restaurant OS."
+    ) from exc
 
-    class Base(DeclarativeBase):
-        """SQLAlchemy 2 Declarative Base with type annotations."""
-        pass
 
-    # Determine connection string
-    db_url = settings.DATABASE_URL
-    is_sqlite = db_url.startswith("sqlite")
+class Base(DeclarativeBase):
+    """SQLAlchemy declarative base."""
+    pass
 
-    engine_kwargs: dict[str, Any] = {
-        "echo": settings.DEBUG and settings.ENVIRONMENT == "development",
-        "future": True,
-    }
 
-    if is_sqlite:
-        engine_kwargs["connect_args"] = {"check_same_thread": False}
-        if ":memory:" in db_url:
-            engine_kwargs["poolclass"] = StaticPool
-    else:
-        # PostgreSQL connection pool settings
-        engine_kwargs["poolclass"] = QueuePool
-        engine_kwargs["pool_size"] = 10
-        engine_kwargs["max_overflow"] = 20
-        engine_kwargs["pool_pre_ping"] = True
-        engine_kwargs["pool_recycle"] = 3600
+db_url = settings.DATABASE_URL
 
-    try:
-        engine = create_engine(db_url, **engine_kwargs)
-        # Test connection
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-    except Exception as e:
-        # Fallback to local SQLite file for development resilience
-        print(f"[DB Warning] Could not connect to primary database ({e}). Falling back to sqlite:///./vsw_local.db")
-        local_sqlite_url = "sqlite:///./vsw_local.db"
-        engine = create_engine(
-            local_sqlite_url,
-            connect_args={"check_same_thread": False},
-            echo=False,
-            future=True,
-        )
+if not db_url:
+    raise RuntimeError("DATABASE_URL is not configured.")
 
-    # Enable foreign keys on SQLite connections
-    @event.listens_for(engine, "connect")
-    def set_sqlite_pragma(dbapi_connection, connection_record):
-        if "sqlite" in str(engine.url):
-            cursor = dbapi_connection.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON")
-            cursor.close()
+environment = str(settings.ENVIRONMENT).lower()
+is_production = environment in {"production", "prod"}
+is_sqlite = db_url.startswith("sqlite")
 
-    SessionLocal = sessionmaker(
-        autocommit=False,
-        autoflush=False,
-        bind=engine,
-        expire_on_commit=False,
+if is_production and is_sqlite:
+    raise RuntimeError(
+        "SQLite is not permitted in production. Configure PostgreSQL."
     )
 
-    def get_db() -> Generator[Session, None, None]:
-        """FastAPI dependency for database session injection with auto-close."""
-        db = SessionLocal()
+engine_kwargs: dict[str, Any] = {
+    "echo": bool(settings.DEBUG and not is_production),
+    "future": True,
+}
+
+if is_sqlite:
+    engine_kwargs["connect_args"] = {
+        "check_same_thread": False,
+    }
+
+    if ":memory:" in db_url:
+        engine_kwargs["poolclass"] = StaticPool
+else:
+    engine_kwargs.update({
+        "pool_size": 10,
+        "max_overflow": 20,
+        "pool_pre_ping": True,
+        "pool_recycle": 1800,
+        "connect_args": {
+            "connect_timeout": 10,
+        },
+    })
+
+engine = create_engine(db_url, **engine_kwargs)
+
+
+if is_sqlite:
+
+    @event.listens_for(engine, "connect")
+    def set_sqlite_pragma(dbapi_connection, connection_record):
+        """Enable SQLite foreign-key enforcement."""
+        cursor = dbapi_connection.cursor()
         try:
-            yield db
+            cursor.execute("PRAGMA foreign_keys=ON")
         finally:
-            db.close()
+            cursor.close()
 
-    def check_db_connection() -> dict[str, Any]:
-        """Verifies database connectivity and returns engine details."""
-        try:
-            with engine.connect() as conn:
-                conn.execute(text("SELECT 1"))
-            return {
-                "status": "connected",
-                "dialect": engine.dialect.name,
-                "url_masked": str(engine.url).split("@")[-1] if "@" in str(engine.url) else str(engine.url),
-            }
-        except Exception as err:
-            return {
-                "status": "disconnected",
-                "error": str(err),
-            }
 
-except ImportError:
-    # Minimal fallback when SQLAlchemy is not installed in the local execution container
-    class Base:  # type: ignore
-        metadata = None
+SessionLocal = sessionmaker(
+    bind=engine,
+    autocommit=False,
+    autoflush=False,
+    expire_on_commit=False,
+)
 
-    engine = None  # type: ignore
-    SessionLocal = None  # type: ignore
 
-    def get_db():  # type: ignore
-        yield None
+@contextmanager
+def db_session_scope():
+    """Transactional database session for repository operations."""
+    db = SessionLocal()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
-    def check_db_connection():  # type: ignore
+
+def get_db() -> Generator[Session, None, None]:
+    """FastAPI dependency providing a request-scoped DB session."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def check_db_connection() -> dict[str, Any]:
+    """Return database connectivity without exposing credentials."""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+
         return {
-            "status": "simulated",
-            "dialect": "sqlite3_standard_library",
-            "note": "SQLAlchemy optional in minimal runner",
+            "status": "connected",
+            "dialect": engine.dialect.name,
+            "environment": environment,
+        }
+    except Exception as err:
+        return {
+            "status": "disconnected",
+            "dialect": engine.dialect.name,
+            "error": type(err).__name__,
         }

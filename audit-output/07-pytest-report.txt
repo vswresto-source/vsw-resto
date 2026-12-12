@@ -1,0 +1,237 @@
+C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend\.venv\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 107 items
+
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_admin_route_accessible_by_super_admin PASSED [  0%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_admin_route_forbidden_for_regular_staff PASSED [  1%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_dispatch_subscriptions_and_reports PASSED [  2%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_saas_platform_stats PASSED [  3%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_sales_analytics_reporting PASSED [  4%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_subscription_plans_catalog PASSED [  5%]
+app/tests/test_admin_and_reports.py::TestAdminAndReports::test_tenant_subscription PASSED [  6%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_dispatch_auth_me_endpoint PASSED [  7%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_dispatch_auth_tenants_endpoint PASSED [  8%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_dispatch_verify_endpoint PASSED [  9%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_dispatch_verify_endpoint_missing_token PASSED [ 10%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_missing_or_invalid_token PASSED [ 11%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_mock_admin_token_verification PASSED [ 12%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_mock_owner_token_verification PASSED [ 13%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_mock_staff_token_verification PASSED [ 14%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_require_roles_forbidden PASSED [ 14%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_require_roles_success PASSED [ 15%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_super_admin_bypasses_tenant_boundaries PASSED [ 16%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_tenant_access_allowed_for_valid_tenant PASSED [ 17%]
+app/tests/test_auth.py::TestFirebaseAuthAndTenantIsolation::test_tenant_access_blocked_for_foreign_tenant PASSED [ 18%]
+app/tests/test_database.py::TestDatabaseAndMigrations::test_all_12_tables_registered_in_metadata PASSED [ 19%]
+app/tests/test_database.py::TestDatabaseAndMigrations::test_database_connection_diagnostics PASSED [ 20%]
+app/tests/test_database.py::TestDatabaseAndMigrations::test_integer_paise_integrity PASSED [ 21%]
+app/tests/test_database.py::TestDatabaseAndMigrations::test_migration_functions_defined PASSED [ 22%]
+app/tests/test_database.py::TestDatabaseAndMigrations::test_tenant_scoping_enforcement PASSED [ 23%]
+app/tests/test_foundation.py::TestBackendFoundation::test_all_17_modules_present PASSED [ 24%]
+app/tests/test_foundation.py::TestBackendFoundation::test_exception_serialization_rfc7807 PASSED [ 25%]
+app/tests/test_foundation.py::TestBackendFoundation::test_health_payload_structure PASSED [ 26%]
+app/tests/test_foundation.py::TestBackendFoundation::test_monetary_engine_integer_paise PASSED [ 27%]
+app/tests/test_foundation.py::TestBackendFoundation::test_v1_route_dispatcher PASSED [ 28%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_dimensional_unit_conversion_calculations PASSED [ 28%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_dispatch_inventory_routes PASSED [ 29%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_inventory_categories PASSED [ 30%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_inventory_valuation_and_threshold_alerts PASSED [ 31%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_raw_materials_crud_and_sku_uniqueness PASSED [ 32%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_supplier_registration_and_contract_pricing PASSED [ 33%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_unit_catalog_and_dimensions PASSED [ 34%]
+app/tests/test_inventory_360_phase1.py::TestInventory360Phase1::test_weighted_average_cost_adjustment PASSED [ 35%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_api_dispatcher_phase5_endpoints PASSED [ 36%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_dashboard_kpis_and_12_fnb_reports PASSED [ 37%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_inter_branch_stock_transfers PASSED [ 38%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_physical_stock_counting_audit_session PASSED [ 39%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_purchase_order_and_grn_stock_credit_timing PASSED [ 40%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_recipe_bom_and_automatic_consumption_idempotency PASSED [ 41%]
+app/tests/test_inventory_360_phase5.py::TestInventory360Phase5::test_wastage_voucher_management PASSED [ 42%]
+app/tests/test_kot_inventory_integration.py::test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal FAILED [ 42%]
+app/tests/test_kot_inventory_integration.py::test_kot_on_create_stage_deducts_immediately FAILED [ 43%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_counter_payment_collection FAILED [ 44%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_dispatch_order_and_payment_routes FAILED [ 45%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_order_creation_with_integer_paise_math PASSED [ 46%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_order_empty_items_rejected PASSED [ 47%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_order_status_transitions PASSED [ 48%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_initiation FAILED [ 49%]
+app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_verification_and_idempotency FAILED [ 50%]
+app/tests/test_pos_and_kitchen.py::TestPOSAndKitchen::test_bulk_prep_queue_aggregation PASSED [ 51%]
+app/tests/test_pos_and_kitchen.py::TestPOSAndKitchen::test_dispatch_kitchen_and_pos_endpoints PASSED [ 52%]
+app/tests/test_pos_and_kitchen.py::TestPOSAndKitchen::test_get_kitchen_tickets PASSED [ 53%]
+app/tests/test_pos_and_kitchen.py::TestPOSAndKitchen::test_pos_daily_financial_reconciliation PASSED [ 54%]
+app/tests/test_pos_and_kitchen.py::TestPOSAndKitchen::test_waiter_assignment_to_order PASSED [ 55%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_create_and_update_restaurant PASSED [ 56%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_dispatch_api_endpoints PASSED [ 57%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_full_restaurant_registration_endpoint PASSED [ 57%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_invalid_qr_code_resolution_fails PASSED [ 58%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_list_and_get_demo_restaurant PASSED [ 59%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_menu_item_availability_toggle PASSED [ 60%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_menu_item_integer_paise_enforcement PASSED [ 61%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_public_qr_code_resolution PASSED [ 62%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_restaurant_registration_validation_errors PASSED [ 63%]
+app/tests/test_restaurants_and_menu.py::TestRestaurantsTablesAndMenu::test_table_creation_and_qr_token_generation PASSED [ 64%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_credit_coins_requires_verified_payment FAILED [ 65%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_customer_wallet_inquiry PASSED [ 66%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_dispatch_rewards_and_inventory_routes PASSED [ 67%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_inventory_stock_adjustments_and_low_stock PASSED [ 68%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_redeem_coins_insufficient_balance_fails PASSED [ 69%]
+app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_redeem_coins_successful PASSED [ 70%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_alembic_upgrade_downgrade_cycle PASSED [ 71%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation FAILED [ 71%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_fresh_user_has_zero_demo_restaurants PASSED [ 72%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_mock_tokens_and_unsigned_jwts_rejected_outside_test FAILED [ 73%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation FAILED [ 74%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_production_config_validation_rejects_insecure_defaults FAILED [ 75%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_rate_limiting_and_request_id_header FAILED [ 76%]
+app/tests/test_stage2_ordering_and_menu.py::TestStage2OrderingAndMenu::test_alembic_003_migration_columns_and_indexes PASSED [ 77%]
+app/tests/test_stage2_ordering_and_menu.py::TestStage2OrderingAndMenu::test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow FAILED [ 78%]
+app/tests/test_stage3_kds_waiter_realtime.py::test_alembic_004_upgrade_and_downgrade PASSED [ 79%]
+app/tests/test_stage3_kds_waiter_realtime.py::test_waiter_crud_pin_token_rbac_and_logout_revocation FAILED [ 80%]
+app/tests/test_stage3_kds_waiter_realtime.py::test_kitchen_pin_login_ticket_lifecycle_and_history FAILED [ 81%]
+app/tests/test_stage3_kds_waiter_realtime.py::test_persistent_service_calls_and_websocket_live_floor_sync FAILED [ 82%]
+app/tests/test_super360_and_rbac.py::TestSuper360AndRBAC::test_separate_waiter_pin_login PASSED [ 83%]
+app/tests/test_super360_and_rbac.py::TestSuper360AndRBAC::test_super_admin_full_control_plan_and_status PASSED [ 84%]
+app/tests/test_super360_and_rbac.py::TestSuper360AndRBAC::test_super_admin_rbac_assignment_and_revocation PASSED [ 85%]
+app/tests/test_super360_and_rbac.py::TestSuper360AndRBAC::test_super_admin_requires_super_admin_token PASSED [ 85%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_crm_flat_paise_promo PASSED [ 86%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_crm_percentage_promo_with_cap PASSED [ 87%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_crm_promo_minimum_order_threshold PASSED [ 88%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_customer_directory_and_spend_accumulation PASSED [ 89%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_dispatch_endpoints_integration PASSED [ 90%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_floor_service_buzzer_calls PASSED [ 91%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_menu_stock_management PASSED [ 92%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_multi_unit_branches PASSED [ 93%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_waiter_listing_and_creation PASSED [ 94%]
+app/tests/test_waiters_and_crm.py::TestWaitersAndCRM::test_waiter_order_assignment_and_service_increment PASSED [ 95%]
+tests/test_rewards.py::TestRewardsAndCoinsEngine::test_coin_earning_calculation PASSED [ 96%]
+tests/test_rewards.py::TestRewardsAndCoinsEngine::test_critical_business_rule_post_payment_invariant PASSED [ 97%]
+tests/test_rewards.py::TestRewardsAndCoinsEngine::test_payment_verification_and_idempotency PASSED [ 98%]
+tests/test_rewards.py::TestRewardsAndCoinsEngine::test_redemption_limits_and_caps PASSED [ 99%]
+tests/test_rewards.py::TestRewardsAndCoinsEngine::test_refund_reversal_on_cancellation PASSED [100%]
+
+================================== FAILURES ===================================
+_______ test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal ________
+app\tests\test_kot_inventory_integration.py:83: in test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal
+    assert rec_data["gross_profit_paise"] == 20000
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'gross_profit_paise'
+________________ test_kot_on_create_stage_deducts_immediately _________________
+app\tests\test_kot_inventory_integration.py:262: in test_kot_on_create_stage_deducts_immediately
+    assert order_res.status_code == 201, order_res.text
+E   AssertionError: {"detail":[{"type":"missing","loc":["body","table_number"],"msg":"Field required","input":{"restaurant_id":"rest_demo_annapurna","table_id":"tbl_anna_02","qr_token":"qr_anna_tbl_02_secure77k","customer_name":"Immediate Guest","items":[{"menu_item_id":"item_b8c42629cf","quantity":4}]}},{"type":"missing","loc":["body","items",0,"name"],"msg":"Field required","input":{"menu_item_id":"item_b8c42629cf","quantity":4}},{"type":"missing","loc":["body","items",0,"price_paise"],"msg":"Field required","input":{"menu_item_id":"item_b8c42629cf","quantity":4}}]}
+E   assert 422 == 201
+E    +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+During handling of the above exception, another exception occurred:
+app\tests\test_kot_inventory_integration.py:278: in test_kot_on_create_stage_deducts_immediately
+    recipe_service.delete_recipe(dish["id"])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'RecipeService' object has no attribute 'delete_recipe'
+____________ TestOrdersAndPayments.test_counter_payment_collection ____________
+app\tests\test_orders_and_payments.py:134: in test_counter_payment_collection
+    collect_res = payment_service.collect_counter_payment(
+app\services\payment_service.py:299: in collect_counter_payment
+    raise ValidationException(
+E   app.core.exceptions.ValidationException: Counter payment idempotency key is required.
+________ TestOrdersAndPayments.test_dispatch_order_and_payment_routes _________
+app\tests\test_orders_and_payments.py:174: in test_dispatch_order_and_payment_routes
+    self.assertEqual(code, 200)
+E   AssertionError: 422 != 200
+____________ TestOrdersAndPayments.test_phonepe_payment_initiation ____________
+app\tests\test_orders_and_payments.py:77: in test_phonepe_payment_initiation
+    res = payment_service.initiate_phonepe_payment(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'PaymentService' object has no attribute 'initiate_phonepe_payment'
+___ TestOrdersAndPayments.test_phonepe_payment_verification_and_idempotency ___
+app\tests\test_orders_and_payments.py:92: in test_phonepe_payment_verification_and_idempotency
+    res = payment_service.verify_phonepe_callback(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'PaymentService' object has no attribute 'verify_phonepe_callback'
+_____ TestRewardsAndInventory.test_credit_coins_requires_verified_payment _____
+app\tests\test_rewards_and_inventory.py:52: in test_credit_coins_requires_verified_payment
+    payment_service.collect_counter_payment(
+app\services\payment_service.py:299: in collect_counter_payment
+    raise ValidationException(
+E   app.core.exceptions.ValidationException: Counter payment idempotency key is required.
+_ TestStage1SecureFoundation.test_auth_verify_session_persistence_and_logout_revocation _
+app\tests\test_stage1_foundation.py:185: in test_auth_verify_session_persistence_and_logout_revocation
+    session_id = body["session_id"]
+                 ^^^^^^^^^^^^^^^^^^
+E   KeyError: 'session_id'
+_ TestStage1SecureFoundation.test_mock_tokens_and_unsigned_jwts_rejected_outside_test _
+app\tests\test_stage1_foundation.py:152: in test_mock_tokens_and_unsigned_jwts_rejected_outside_test
+    orig_mock = settings.ALLOW_MOCK_AUTH
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\pydantic\main.py:1110: in __getattr__
+    raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E   AttributeError: 'Settings' object has no attribute 'ALLOW_MOCK_AUTH'
+_ TestStage1SecureFoundation.test_onboarding_persistence_tenant_branch_and_rbac_isolation _
+app\tests\test_stage1_foundation.py:298: in test_onboarding_persistence_tenant_branch_and_rbac_isolation
+    self.assertIsNotNone(rest_row)
+E   AssertionError: unexpectedly None
+_ TestStage1SecureFoundation.test_production_config_validation_rejects_insecure_defaults _
+app\tests\test_stage1_foundation.py:128: in test_production_config_validation_rejects_insecure_defaults
+    prod_cfg = Settings(**valid_prod_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app\core\config.py:304: in __init__
+    validate_production_settings(self)
+app\core\config.py:221: in validate_production_settings
+    raise ValueError(
+E   ValueError: Production DATABASE_URL cannot use local development credentials.
+_____ TestStage1SecureFoundation.test_rate_limiting_and_request_id_header _____
+app\tests\test_stage1_foundation.py:397: in test_rate_limiting_and_request_id_header
+    self.assertIn("x-request-id", {k.lower(): v for k, v in res.headers.items()})
+E   AssertionError: 'x-request-id' not found in {'content-length': '726', 'content-type': 'application/json', 'vary': 'Origin'}
+_ TestStage2OrderingAndMenu.test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow _
+app\tests\test_stage2_ordering_and_menu.py:174: in test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow
+    self.assertEqual(pub_res.status_code, 200)
+E   AssertionError: 404 != 200
+____________ test_waiter_crud_pin_token_rbac_and_logout_revocation ____________
+app\tests\test_stage3_kds_waiter_realtime.py:112: in test_waiter_crud_pin_token_rbac_and_logout_revocation
+    assert waiter_data["has_pin"] is True
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'has_pin'
+_____________ test_kitchen_pin_login_ticket_lifecycle_and_history _____________
+app\tests\test_stage3_kds_waiter_realtime.py:189: in test_kitchen_pin_login_ticket_lifecycle_and_history
+    assert forbidden_pin.status_code == 403
+E   assert 404 == 403
+E    +  where 404 = <Response [404 Not Found]>.status_code
+_________ test_persistent_service_calls_and_websocket_live_floor_sync _________
+app\tests\test_stage3_kds_waiter_realtime.py:322: in test_persistent_service_calls_and_websocket_live_floor_sync
+    assert kds_login.status_code == 200
+E   assert 404 == 200
+E    +  where 404 = <Response [404 Not Found]>.status_code
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\VSW_AGENCY_TRACKING_FRESH\product2026\vsw-qr-restaurant-os\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED app/tests/test_kot_inventory_integration.py::test_kot_on_accept_auto_deduct_idempotency_auto86_and_reversal
+FAILED app/tests/test_kot_inventory_integration.py::test_kot_on_create_stage_deducts_immediately
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_counter_payment_collection
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_dispatch_order_and_payment_routes
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_initiation
+FAILED app/tests/test_orders_and_payments.py::TestOrdersAndPayments::test_phonepe_payment_verification_and_idempotency
+FAILED app/tests/test_rewards_and_inventory.py::TestRewardsAndInventory::test_credit_coins_requires_verified_payment
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_mock_tokens_and_unsigned_jwts_rejected_outside_test
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_production_config_validation_rejects_insecure_defaults
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_rate_limiting_and_request_id_header
+FAILED app/tests/test_stage2_ordering_and_menu.py::TestStage2OrderingAndMenu::test_full_onboarding_menu_table_qr_and_server_authoritative_order_flow
+FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_waiter_crud_pin_token_rbac_and_logout_revocation
+FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_kitchen_pin_login_ticket_lifecycle_and_history
+FAILED app/tests/test_stage3_kds_waiter_realtime.py::test_persistent_service_calls_and_websocket_live_floor_sync
+================== 16 failed, 91 passed, 1 warning in 49.55s ==================
+Pytest exit code: 1
