@@ -3,7 +3,7 @@
 # Multi-stage, non-root user, healthchecked container for FastAPI & PostgreSQL
 # ==============================================================================
 
-FROM python:3.10-slim AS base
+FROM python:3.11-slim AS base
 
 WORKDIR /app
 
