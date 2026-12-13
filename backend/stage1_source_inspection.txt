@@ -1,0 +1,381 @@
+]633;E;{   echo "========== ALEMBIC TEST =========="\x3b   sed -n '35,115p' app/tests/test_stage1_foundation.py\x3b    echo ""\x3b   echo "========== AUTH TEST =========="\x3b   sed -n '180,255p' app/tests/test_stage1_foundation.py\x3b    echo ""\x3b   echo "========== AUTH IMPLEMENTATION =========="\x3b   grep -R -n -E "verify_firebase_id_token|UserSession|is_active|session_id|auth/me|auth/logout" app/middleware app/api app/integrations app/services\x3b    echo ""\x3b   echo "========== ADMIN ENDPOINT =========="\x3b   grep -R -n -A 25 -B 10 -E "admin/stats|def.*stats|require_super_admin" app/api app/services\x3b } > stage1_source_inspection.txt 2>&1;5fbe9f83-7224-41a7-b1e4-bbc942196739]633;C========== ALEMBIC TEST ==========
+        self.client = TestClient(app)
+        try:
+            limiter._storage.reset()
+        except Exception:
+            pass
+
+    def test_alembic_upgrade_downgrade_cycle(self):
+        """Verify 001 -> 002 -> base -> head Alembic migrations execute cleanly via CLI with full schema parity."""
+        fd, migration_db_path = tempfile.mkstemp(prefix="vsw_alembic_check_", suffix=".db")
+        os.close(fd)
+        alembic_bin = os.path.join(os.path.dirname(sys.executable), "alembic")
+        alembic_ini = os.path.join(BACKEND_ROOT, "alembic.ini")
+        db_url = f"sqlite:///{migration_db_path}"
+        sub_env = {
+            **os.environ,
+            "ENVIRONMENT": "test",
+            "ALLOW_MOCK_AUTH": "true",
+            "TEST_DATABASE_URL": db_url,
+             "DATABASE_URL": db_url,
+        }
+        try:
+            res_up = subprocess.run(
+                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+                cwd=BACKEND_ROOT,
+                env=sub_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_up.returncode, 0, f"alembic upgrade head failed: {res_up.stderr}\n{res_up.stdout}")
+
+            check_engine = create_engine(db_url)
+            tables_after_upgrade = set(inspect(check_engine).get_table_names())
+            for required_tbl in {
+                "users",
+                "user_sessions",
+                "roles",
+                "permissions",
+                "role_permissions",
+                "restaurant_settings",
+                "platform_settings",
+                "audit_logs",
+                "restaurants",
+                "branches",
+                "restaurant_members",
+                "orders",
+                "payment_records",
+            }:
+                self.assertIn(required_tbl, tables_after_upgrade)
+
+            res_down = subprocess.run(
+                [alembic_bin, "-c", alembic_ini, "downgrade", "base"],
+                cwd=BACKEND_ROOT,
+                env=sub_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_down.returncode, 0, f"alembic downgrade base failed: {res_down.stderr}\n{res_down.stdout}")
+
+            tables_after_downgrade = set(inspect(check_engine).get_table_names())
+            self.assertNotIn("users", tables_after_downgrade)
+            self.assertNotIn("restaurants", tables_after_downgrade)
+
+            res_reup = subprocess.run(
+                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+                cwd=BACKEND_ROOT,
+                env=sub_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_reup.returncode, 0, f"alembic re-upgrade head failed: {res_reup.stderr}\n{res_reup.stdout}")
+
+            tables_reupgraded = set(inspect(check_engine).get_table_names())
+            self.assertIn("users", tables_reupgraded)
+            self.assertIn("audit_logs", tables_reupgraded)
+            check_engine.dispose()
+        finally:
+            if os.path.exists(migration_db_path):
+                os.remove(migration_db_path)
+
+========== AUTH TEST ==========
+        try:
+            verify_res = self.client.post("/api/v1/auth/verify", json={"id_token": temp_token})
+            self.assertEqual(verify_res.status_code, 200)
+            body = verify_res.json()
+            self.assertTrue(body["success"])
+            session_id = body["session_id"]
+            self.assertIsNotNone(session_id)
+
+            db = SessionLocal()
+            try:
+                user_row = db.query(User).filter(User.firebase_uid == "usr_session_check_01").first()
+                self.assertIsNotNone(user_row)
+                sess_row = db.query(UserSession).filter(UserSession.id == session_id).first()
+                self.assertIsNotNone(sess_row)
+                self.assertTrue(sess_row.is_active)
+                login_audit = (
+                    db.query(AuditLog)
+                    .filter(AuditLog.actor_uid == "usr_session_check_01", AuditLog.action == "auth.login")
+                    .first()
+                )
+                self.assertIsNotNone(login_audit)
+            finally:
+                db.close()
+
+            me_res = self.client.get(
+                "/api/v1/auth/me", headers={"Authorization": f"Bearer {temp_token}"}
+            )
+            self.assertEqual(me_res.status_code, 200)
+
+            logout_res = self.client.post(
+                "/api/v1/auth/logout",
+                json={"session_id": session_id},
+                headers={"Authorization": f"Bearer {temp_token}"},
+            )
+            self.assertEqual(logout_res.status_code, 200)
+            self.assertTrue(logout_res.json()["success"])
+
+            revoked_me = self.client.get(
+                "/api/v1/auth/me", headers={"Authorization": f"Bearer {temp_token}"}
+            )
+            self.assertEqual(revoked_me.status_code, 401)
+        finally:
+            MOCK_TOKENS.pop(temp_token, None)
+
+    def test_fresh_user_has_zero_demo_restaurants(self):
+        """Fresh authenticated user must see an empty restaurant list, never demo fallback data."""
+        fresh_token = "mock-fresh-empty-user"
+        MOCK_TOKENS[fresh_token] = {
+            "uid": "usr_brand_new_01",
+            "email": "brand.new@kitchen.in",
+            "email_verified": True,
+            "name": "Brand New Owner",
+            "roles": ["user"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            r1 = self.client.get(
+                "/api/v1/restaurants", headers={"Authorization": f"Bearer {fresh_token}"}
+            )
+            self.assertEqual(r1.status_code, 200)
+            self.assertEqual(r1.json(), [])
+
+            r2 = self.client.get(
+                "/api/v1/auth/tenants", headers={"Authorization": f"Bearer {fresh_token}"}
+            )
+            self.assertEqual(r2.status_code, 200)
+            self.assertEqual(r2.json(), [])
+        finally:
+            MOCK_TOKENS.pop(fresh_token, None)
+
+    def test_onboarding_persistence_tenant_branch_and_rbac_isolation(self):
+        """
+        Verify onboarding persists in SQLAlchemy across sessions, cross-tenant API calls return 403,
+        branch-scoped managers cannot access sibling branches, and admin endpoints reject non-super-admins.
+
+========== AUTH IMPLEMENTATION ==========
+app/middleware/auth.py:15:from app.integrations.firebase_auth import verify_firebase_id_token
+app/middleware/auth.py:50:        user = verify_firebase_id_token(raw_token)
+app/middleware/auth.py:73:        if not db_user or not db_user.get("is_active", False):
+app/middleware/auth.py.bak_20261212_103609:15:from app.integrations.firebase_auth import verify_firebase_id_token
+app/middleware/auth.py.bak_20261212_103609:50:        user = verify_firebase_id_token(raw_token)
+app/middleware/auth.py.bak_20261212_103609:63:        if not db_user or not db_user.get("is_active", False):
+Binary file app/middleware/__pycache__/auth.cpython-311.pyc matches
+app/api/v1/endpoints/admin.py:11:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/admin.py:44:        updated = admin_service.set_tenant_status(restaurant_id, bool(payload.get("is_active", True)))
+app/api/v1/endpoints/admin.py:109:        user = verify_firebase_id_token(auth_header)
+app/api/v1/endpoints/admin.py:129:            updated = admin_service.set_tenant_status(rest_id, bool(body.get("is_active", True)))
+app/api/v1/endpoints/auth.py:3:Provides /api/v1/auth/verify, /api/v1/auth/me, and /api/v1/auth/tenants.
+app/api/v1/endpoints/auth.py:13:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/auth.py:31:            "is_active": True,
+app/api/v1/endpoints/auth.py:42:                "is_active": True,
+app/api/v1/endpoints/auth.py:70:        if not canonical_user or not canonical_user.get("is_active", False):
+app/api/v1/endpoints/auth.py:104:        user = verify_firebase_id_token(payload.id_token)
+app/api/v1/endpoints/auth.py:115:            session_id=session.get("id"),
+app/api/v1/endpoints/auth.py:225:            user = verify_firebase_id_token(id_token)
+app/api/v1/endpoints/auth.py:232:                "session_id": session.get("id"),
+app/api/v1/endpoints/auth.py:237:    if clean_path == "/api/v1/auth/me" and method == "GET":
+app/api/v1/endpoints/auth.py:244:            user = verify_firebase_id_token(token)
+app/api/v1/endpoints/auth.py:246:            if not db_user or not db_user.get("is_active", False):
+app/api/v1/endpoints/auth.py:261:            user = verify_firebase_id_token(token)
+app/api/v1/endpoints/auth.py:263:            if not db_user or not db_user.get("is_active", False):
+app/api/v1/endpoints/inventory.py:43:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/inventory.py:399:        user = verify_firebase_id_token(auth_header)
+app/api/v1/endpoints/kitchen.py:10:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/kitchen.py:61:        user = verify_firebase_id_token(auth_header)
+app/api/v1/endpoints/menu.py:14:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/orders.py:13:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/orders.py:108:        user = verify_firebase_id_token(auth_header)
+app/api/v1/endpoints/payments.py:14:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/payments.py:115:            user = verify_firebase_id_token(auth_header)
+app/api/v1/endpoints/pos.py:10:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/pos.py:62:        user = verify_firebase_id_token(auth_header)
+app/api/v1/endpoints/realtime.py:11:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/realtime.py:34:        user = verify_firebase_id_token(token)
+app/api/v1/endpoints/reports.py:9:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/reports.py:57:        user = verify_firebase_id_token(auth_header)
+app/api/v1/endpoints/restaurants.py:16:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/restaurants.py:125:        user = verify_firebase_id_token(auth_header)
+app/api/v1/endpoints/rewards.py:14:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/subscriptions.py:14:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/tables.py:14:from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/tables.py:90:        user = verify_firebase_id_token(auth_header)
+Binary file app/api/v1/endpoints/__pycache__/admin.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/auth.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/inventory.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/kitchen.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/menu.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/orders.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/payments.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/pos.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/reports.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/restaurants.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/rewards.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/subscriptions.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/tables.cpython-311.pyc matches
+app/integrations/firebase_auth.py:110:def verify_firebase_id_token(id_token: str) -> UserContext:
+Binary file app/integrations/__pycache__/firebase_auth.cpython-311.pyc matches
+app/services/admin_service.py:87:        active_tenants = [t for t in all_tenants if t.get("is_active")]
+app/services/admin_service.py:194:    def set_tenant_status(self, restaurant_id: str, is_active: bool) -> Dict[str, Any]:
+app/services/admin_service.py:195:        updated = self.rest_repo.set_active_status(restaurant_id, is_active)
+app/services/crm_service.py:34:        if not promo or not promo.get("is_active"):
+app/services/order_service.py:56:        if not restaurant or not restaurant.get("is_active"):
+app/services/order_service.py:61:        if not table or not table.get("is_active"):
+app/services/recipe_service.py:43:            "is_active": True,
+app/services/recipe_service.py:134:            "is_active": bool(data.get("is_active", True)),
+app/services/recipe_service.py:178:            if not recipe or not recipe.get("is_active"):
+app/services/restaurant_service.py:160:            "is_active": True,
+app/services/stock_operation_service.py:82:        session_id = f"cnt_{uuid.uuid4().hex[:10]}"
+app/services/stock_operation_service.py:101:            "id": session_id,
+app/services/stock_operation_service.py:114:        self._stock_counts[session_id] = record
+app/services/stock_operation_service.py:117:    def record_physical_counts(self, session_id: str, counts: List[Dict[str, Any]]) -> Dict[str, Any]:
+app/services/stock_operation_service.py:118:        session = self._stock_counts.get(session_id)
+app/services/stock_operation_service.py:120:            raise ResourceNotFoundException("Stock Count Session", session_id)
+app/services/stock_operation_service.py:146:    def approve_stock_count_session(self, session_id: str, approved_by: Optional[str] = None) -> Dict[str, Any]:
+app/services/stock_operation_service.py:147:        session = self._stock_counts.get(session_id)
+app/services/stock_operation_service.py:149:            raise ResourceNotFoundException("Stock Count Session", session_id)
+app/services/supplier_service.py:44:                "is_active": True,
+app/services/supplier_service.py:66:            if s.get("restaurant_id") == restaurant_id and (not active_only or s.get("is_active"))
+app/services/supplier_service.py:98:            "is_active": bool(data.get("is_active", True)),
+app/services/supplier_service.py:113:        sup["is_active"] = False
+app/services/table_service.py:52:        if not table or not table.get("is_active"):
+app/services/table_service.py:56:        if not restaurant or not restaurant.get("is_active"):
+Binary file app/services/__pycache__/admin_service.cpython-311.pyc matches
+Binary file app/services/__pycache__/crm_service.cpython-311.pyc matches
+Binary file app/services/__pycache__/order_service.cpython-311.pyc matches
+Binary file app/services/__pycache__/recipe_service.cpython-311.pyc matches
+Binary file app/services/__pycache__/restaurant_service.cpython-311.pyc matches
+Binary file app/services/__pycache__/stock_operation_service.cpython-311.pyc matches
+Binary file app/services/__pycache__/supplier_service.cpython-311.pyc matches
+Binary file app/services/__pycache__/table_service.cpython-311.pyc matches
+
+========== ADMIN ENDPOINT ==========
+app/api/v1/endpoints/admin.py-1-"""
+app/api/v1/endpoints/admin.py-2-SaaS Super-Admin API endpoints.
+app/api/v1/endpoints/admin.py:3:Provides /api/v1/admin/stats and /api/v1/admin/restaurants.
+app/api/v1/endpoints/admin.py-4-Requires SaaS super-admin privileges.
+app/api/v1/endpoints/admin.py-5-"""
+app/api/v1/endpoints/admin.py-6-
+app/api/v1/endpoints/admin.py-7-from typing import Dict, Any, List
+app/api/v1/endpoints/admin.py-8-from app.schemas.admin_reporting import SaaSPlatformStatsResponse
+app/api/v1/endpoints/admin.py-9-from app.schemas.restaurant import RestaurantResponse
+app/api/v1/endpoints/admin.py-10-from app.services.admin_service import admin_service
+app/api/v1/endpoints/admin.py-11-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/admin.py-12-from app.core.exceptions import VSWBaseException, UnauthorizedException, ForbiddenException
+app/api/v1/endpoints/admin.py-13-
+app/api/v1/endpoints/admin.py-14-try:
+app/api/v1/endpoints/admin.py-15-    from fastapi import APIRouter, Depends, Header
+app/api/v1/endpoints/admin.py-16-    from app.middleware.auth import get_current_user, require_roles
+app/api/v1/endpoints/admin.py-17-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/admin.py-18-
+app/api/v1/endpoints/admin.py-19-    router = APIRouter(prefix="/admin", tags=["16. SaaS Super-Admin"])
+app/api/v1/endpoints/admin.py-20-
+app/api/v1/endpoints/admin.py-21-    @router.get("/stats", response_model=SaaSPlatformStatsResponse)
+app/api/v1/endpoints/admin.py:22:    async def get_platform_stats(
+app/api/v1/endpoints/admin.py-23-        user: UserContext = Depends(require_roles(["super_admin"])),
+app/api/v1/endpoints/admin.py-24-    ) -> SaaSPlatformStatsResponse:
+app/api/v1/endpoints/admin.py-25-        """Returns platform-wide tenant counts, global GMV, and system health."""
+app/api/v1/endpoints/admin.py-26-        stats = admin_service.get_platform_stats()
+app/api/v1/endpoints/admin.py-27-        return SaaSPlatformStatsResponse(**stats)
+app/api/v1/endpoints/admin.py-28-
+app/api/v1/endpoints/admin.py-29-    @router.get("/restaurants", response_model=List[RestaurantResponse])
+app/api/v1/endpoints/admin.py-30-    async def list_all_restaurants(
+app/api/v1/endpoints/admin.py-31-        user: UserContext = Depends(require_roles(["super_admin"])),
+app/api/v1/endpoints/admin.py-32-    ) -> List[RestaurantResponse]:
+app/api/v1/endpoints/admin.py-33-        """Lists all tenant organizations across the entire SaaS platform."""
+app/api/v1/endpoints/admin.py-34-        tenants = admin_service.list_all_tenants()
+app/api/v1/endpoints/admin.py-35-        return [RestaurantResponse(**t) for t in tenants]
+app/api/v1/endpoints/admin.py-36-
+app/api/v1/endpoints/admin.py-37-    @router.patch("/restaurants/{restaurant_id}/status")
+app/api/v1/endpoints/admin.py-38-    async def toggle_restaurant_status(
+app/api/v1/endpoints/admin.py-39-        restaurant_id: str,
+app/api/v1/endpoints/admin.py-40-        payload: Dict[str, Any],
+app/api/v1/endpoints/admin.py-41-        user: UserContext = Depends(require_roles(["super_admin"])),
+app/api/v1/endpoints/admin.py-42-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/admin.py-43-        """Activates or suspends any restaurant outlet across the platform."""
+app/api/v1/endpoints/admin.py-44-        updated = admin_service.set_tenant_status(restaurant_id, bool(payload.get("is_active", True)))
+app/api/v1/endpoints/admin.py-45-        return {"success": True, "data": updated}
+app/api/v1/endpoints/admin.py-46-
+app/api/v1/endpoints/admin.py-47-    @router.post("/restaurants/{restaurant_id}/plan")
+--
+app/api/v1/endpoints/admin.py-106-        return 401, {"success": False, "error": {"code": "UNAUTHORIZED", "message": "Authorization header required."}}
+app/api/v1/endpoints/admin.py-107-
+app/api/v1/endpoints/admin.py-108-    try:
+app/api/v1/endpoints/admin.py-109-        user = verify_firebase_id_token(auth_header)
+app/api/v1/endpoints/admin.py-110-        if not user.is_super_admin and "super_admin" not in user.roles:
+app/api/v1/endpoints/admin.py-111-            raise ForbiddenException("Super-admin privileges required for platform management.")
+app/api/v1/endpoints/admin.py-112-    except (UnauthorizedException, ForbiddenException) as e:
+app/api/v1/endpoints/admin.py-113-        return e.status_code, {"success": False, "error": e.to_dict()}
+app/api/v1/endpoints/admin.py-114-
+app/api/v1/endpoints/admin.py-115-    try:
+app/api/v1/endpoints/admin.py:116:        # GET /api/v1/admin/stats
+app/api/v1/endpoints/admin.py:117:        if clean_path == "/api/v1/admin/stats" and method == "GET":
+app/api/v1/endpoints/admin.py-118-            stats = admin_service.get_platform_stats()
+app/api/v1/endpoints/admin.py-119-            return 200, {"success": True, "data": stats}
+app/api/v1/endpoints/admin.py-120-
+app/api/v1/endpoints/admin.py-121-        # GET /api/v1/admin/restaurants
+app/api/v1/endpoints/admin.py-122-        if clean_path == "/api/v1/admin/restaurants" and method == "GET":
+app/api/v1/endpoints/admin.py-123-            tenants = admin_service.list_all_tenants()
+app/api/v1/endpoints/admin.py-124-            return 200, {"success": True, "data": tenants}
+app/api/v1/endpoints/admin.py-125-
+app/api/v1/endpoints/admin.py-126-        # PATCH /api/v1/admin/restaurants/{id}/status
+app/api/v1/endpoints/admin.py-127-        if clean_path.startswith("/api/v1/admin/restaurants/") and clean_path.endswith("/status") and method in ("PATCH", "PUT", "POST"):
+app/api/v1/endpoints/admin.py-128-            rest_id = clean_path.split("/")[-2]
+app/api/v1/endpoints/admin.py-129-            updated = admin_service.set_tenant_status(rest_id, bool(body.get("is_active", True)))
+app/api/v1/endpoints/admin.py-130-            return 200, {"success": True, "data": updated}
+app/api/v1/endpoints/admin.py-131-
+app/api/v1/endpoints/admin.py-132-        # POST /api/v1/admin/restaurants/{id}/plan
+app/api/v1/endpoints/admin.py-133-        if clean_path.startswith("/api/v1/admin/restaurants/") and clean_path.endswith("/plan") and method == "POST":
+app/api/v1/endpoints/admin.py-134-            rest_id = clean_path.split("/")[-2]
+app/api/v1/endpoints/admin.py-135-            sub = admin_service.override_tenant_plan(rest_id, str(body.get("plan_id", "pro")))
+app/api/v1/endpoints/admin.py-136-            return 200, {"success": True, "data": sub}
+app/api/v1/endpoints/admin.py-137-
+app/api/v1/endpoints/admin.py-138-        # GET /api/v1/admin/rbac/members
+app/api/v1/endpoints/admin.py-139-        if clean_path == "/api/v1/admin/rbac/members" and method == "GET":
+app/api/v1/endpoints/admin.py-140-            members = admin_service.list_rbac_members(query_params.get("restaurant_id"))
+app/api/v1/endpoints/admin.py-141-            return 200, {"success": True, "data": members}
+app/api/v1/endpoints/admin.py-142-
+Binary file app/api/v1/endpoints/__pycache__/admin.cpython-311.pyc matches
+--
+app/services/admin_service.py-74-}
+app/services/admin_service.py-75-
+app/services/admin_service.py-76-class AdminService:
+app/services/admin_service.py-77-    """Manages SaaS super-admin controls and subscriptions."""
+app/services/admin_service.py-78-
+app/services/admin_service.py-79-    def __init__(self, rest_repo=restaurant_repository, order_repo=order_repository):
+app/services/admin_service.py-80-        self.rest_repo = rest_repo
+app/services/admin_service.py-81-        self.order_repo = order_repo
+app/services/admin_service.py-82-        self._subscriptions: Dict[str, Dict[str, Any]] = {}
+app/services/admin_service.py-83-
+app/services/admin_service.py:84:    def get_platform_stats(self) -> Dict[str, Any]:
+app/services/admin_service.py-85-        """Super-admin metric aggregation across all tenants."""
+app/services/admin_service.py-86-        all_tenants = self.rest_repo.list_restaurants_for_user("root", is_super_admin=True)
+app/services/admin_service.py-87-        active_tenants = [t for t in all_tenants if t.get("is_active")]
+app/services/admin_service.py-88-
+app/services/admin_service.py-89-        total_orders = 0
+app/services/admin_service.py-90-        gross_gmv_paise = 0
+app/services/admin_service.py-91-
+app/services/admin_service.py-92-        for t in all_tenants:
+app/services/admin_service.py-93-            orders = self.order_repo.list_orders(t["id"])
+app/services/admin_service.py-94-            total_orders += len(orders)
+app/services/admin_service.py-95-            for o in orders:
+app/services/admin_service.py-96-                if o.get("payment_status") in ("phonepe_upi_paid", "counter_collected"):
+app/services/admin_service.py-97-                    gross_gmv_paise += o.get("total_paise", 0)
+app/services/admin_service.py-98-
+app/services/admin_service.py-99-        return {
+app/services/admin_service.py-100-            "total_tenants": len(all_tenants),
+app/services/admin_service.py-101-            "active_tenants": len(active_tenants),
+app/services/admin_service.py-102-            "total_orders": total_orders,
+app/services/admin_service.py-103-            "gross_gmv_paise": gross_gmv_paise,
+app/services/admin_service.py-104-            "gross_gmv_inr": round(gross_gmv_paise / 100.0, 2),
+app/services/admin_service.py-105-            "active_subscriptions": len(active_tenants),
+app/services/admin_service.py-106-            "system_status": "operational",
+app/services/admin_service.py-107-        }
+app/services/admin_service.py-108-
+app/services/admin_service.py-109-    def list_all_tenants(self) -> List[Dict[str, Any]]:

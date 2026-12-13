@@ -1,0 +1,127 @@
+]633;E;{   echo "========== AUTH TEST (LINES 145-195) =========="\x3b   sed -n '145,195p' app/tests/test_stage1_foundation.py\x3b    echo ""\x3b   echo "========== ONBOARDING TEST (LINES 260-315) =========="\x3b   sed -n '260,315p' app/tests/test_stage1_foundation.py\x3b    echo ""\x3b   echo "========== TEST DATABASE CONFIG =========="\x3b   grep -R -n -E "StaticPool|sqlite://|SessionLocal|create_engine" app/tests/conftest.py app/database\x3b } > stage1_code_inspection.txt 2>&1;4d3f4140-5d62-4d6a-8533-2a8ebb39cc47]633;C========== AUTH TEST (LINES 145-195) ==========
+
+        with self.assertRaises(ValidationError):
+            Settings(**{**valid_prod_kwargs, "QR_TOKEN_SALT": "vsw-table-qr-salt"})
+
+    def test_mock_tokens_and_unsigned_jwts_rejected_outside_test(self):
+        """Verify mock-* tokens and unsigned JWTs raise UnauthorizedException outside test mode."""
+        orig_env = settings.ENVIRONMENT
+        orig_mock = settings.ALLOW_MOCK_AUTH
+        settings.ENVIRONMENT = "production"
+        settings.ALLOW_MOCK_AUTH = False
+        try:
+            for token in ("mock-owner-token", "mock-admin-token", "mock-staff-token"):
+                with self.assertRaises(UnauthorizedException):
+                    verify_firebase_id_token(token)
+
+            unsigned_jwt = "eyJhbGciOiJub25lIn0.eyJ1aWQiOiJmYWtlIiwiZW1haWwiOiJ2MXN1d2FnYXJhajFAZ21haWwuY29tIn0."
+            with self.assertRaises(UnauthorizedException):
+                verify_firebase_id_token(unsigned_jwt)
+        finally:
+            settings.ENVIRONMENT = orig_env
+            settings.ALLOW_MOCK_AUTH = orig_mock
+
+    def test_auth_verify_session_persistence_and_logout_revocation(self):
+        """Verify /auth/verify persists DB user+session+audit and /auth/logout revokes the token."""
+        temp_token = "mock-session-revocation-check"
+        MOCK_TOKENS[temp_token] = {
+            "uid": "usr_session_check_01",
+            "email": "session.check@vsw.in",
+            "email_verified": True,
+            "name": "Session Check User",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            verify_res = self.client.post("/api/v1/auth/verify", json={"id_token": temp_token})
+            self.assertEqual(verify_res.status_code, 200)
+            body = verify_res.json()
+            self.assertTrue(body["success"])
+            session_id = body["session_id"]
+            self.assertIsNotNone(session_id)
+
+            db = SessionLocal()
+            try:
+                user_row = db.query(User).filter(User.firebase_uid == "usr_session_check_01").first()
+                self.assertIsNotNone(user_row)
+                sess_row = db.query(UserSession).filter(UserSession.id == session_id).first()
+                self.assertIsNotNone(sess_row)
+                self.assertTrue(sess_row.is_active)
+                login_audit = (
+
+========== ONBOARDING TEST (LINES 260-315) ==========
+            "uid": "usr_owner_alpha",
+            "email": "alpha@spicegarden.in",
+            "email_verified": True,
+            "name": "Alpha Owner",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            reg_payload = {
+                "id": "rest_alpha_isolation",
+                "name": "Alpha Spice Garden",
+                "owner_name": "Alpha Owner",
+                "owner_email": "alpha@spicegarden.in",
+                "phone": "9880011223",
+                "address": "14 Residency Road",
+                "city": "Bengaluru",
+                "state": "Karnataka",
+                "pin_code": "560025",
+                "gst_percentage": 5.0,
+                "payment_policy": "hybrid",
+                "plan_id": "starter",
+                "table_count": 3,
+            }
+            reg_res = self.client.post(
+                "/api/v1/restaurants/register",
+                json=reg_payload,
+                headers={"Authorization": f"Bearer {owner_a_token}"},
+            )
+            self.assertEqual(reg_res.status_code, 201)
+            reg_body = reg_res.json()
+            main_branch_id = reg_body["main_branch"]["id"] if "main_branch" in reg_body else reg_body["data"]["main_branch"]["id"]
+
+            # Verify persistence via the repository
+            from app.repositories.restaurant_repo import restaurant_repository
+            rest_row = restaurant_repository.get_by_id("rest_alpha_isolation")
+            self.assertIsNotNone(rest_row)
+                self.assertEqual(rest_row.owner_id, "usr_owner_alpha")
+                self.assertIsNotNone(
+                    db.query(RestaurantSetting)
+                    .filter(RestaurantSetting.restaurant_id == "rest_alpha_isolation")
+                    .first()
+                )
+            finally:
+                db.close()
+
+            # Cross-tenant isolation checks against rest_demo_annapurna
+            for path in (
+                "/api/v1/restaurants/rest_demo_annapurna",
+                "/api/v1/orders?restaurant_id=rest_demo_annapurna",
+                "/api/v1/inventory/items?restaurant_id=rest_demo_annapurna",
+                "/api/v1/customers?restaurant_id=rest_demo_annapurna",
+                "/api/v1/waiters?restaurant_id=rest_demo_annapurna",
+            ):
+                resp = self.client.get(path, headers={"Authorization": f"Bearer {owner_a_token}"})
+
+========== TEST DATABASE CONFIG ==========
+app/tests/conftest.py:2:from sqlalchemy import create_engine
+app/tests/conftest.py:4:from sqlalchemy.pool import StaticPool
+app/tests/conftest.py:11:test_engine = create_engine(
+app/tests/conftest.py:12:    "sqlite://",
+app/tests/conftest.py:14:    poolclass=StaticPool,
+app/tests/conftest.py:16:TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+app/tests/conftest.py:20:db_session.SessionLocal = TestingSessionLocal
+app/database/session.py:11:    from sqlalchemy import create_engine, text, event
+app/database/session.py:17:    from sqlalchemy.pool import StaticPool
+app/database/session.py:54:        engine_kwargs["poolclass"] = StaticPool
+app/database/session.py:66:engine = create_engine(db_url, **engine_kwargs)
+app/database/session.py:81:SessionLocal = sessionmaker(
+app/database/session.py:92:    db = SessionLocal()
+app/database/session.py:105:    db = SessionLocal()
+Binary file app/database/__pycache__/session.cpython-311.pyc matches

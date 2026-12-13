@@ -1,0 +1,103 @@
+========== ACTUAL PROJECT ROOT ==========
+/c/Users/kiran/Desktop/VSW_AGENCY_TRACKING_FRESH/Product 2026/vsw-qr-restaurant-os
+
+========== GIT ROOT ==========
+C:/Users/kiran/Desktop/VSW_AGENCY_TRACKING_FRESH/Product 2026/vsw-qr-restaurant-os
+
+========== TEST FAILURE DETAILS ==========
+
+========== FAILURE SUMMARY ==========
+13:app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_alembic_upgrade_downgrade_cycle FAILED [ 14%]
+14:app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation FAILED [ 28%]
+17:app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation FAILED [ 71%]
+22:_______ TestStage1SecureFoundation.test_alembic_upgrade_downgrade_cycle _______
+24:self = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_alembic_upgrade_downgrade_cycle>
+26:    def test_alembic_upgrade_downgrade_cycle(self):
+28:        fd, migration_db_path = tempfile.mkstemp(prefix="vsw_alembic_check_", suffix=".db")
+30:        alembic_bin = os.path.join(os.path.dirname(sys.executable), "alembic")
+31:        alembic_ini = os.path.join(BACKEND_ROOT, "alembic.ini")
+42:                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+54:popenargs = (['C:\\Users\\kiran\\AppData\\Local\\Programs\\Python\\Python311\\alembic', '-c', 'C:\\Users\\kiran\\Desktop\\VSW_AGENCY_TRACKING_FRESH\\Product 2026\\vsw-qr-restaurant-os\\backend\\alembic.ini', 'upgrade', 'head'],)
+105:args = ['C:\\Users\\kiran\\AppData\\Local\\Programs\\Python\\Python311\\alembic', '-c', 'C:\\Users\\kiran\\Desktop\\VSW_AGENCY_TRACKING_FRESH\\Product 2026\\vsw-qr-restaurant-os\\backend\\alembic.ini', 'upgrade', 'head']
+346:args = 'C:\\Users\\kiran\\AppData\\Local\\Programs\\Python\\Python311\\alembic -c "C:\\Users\\kiran\\Desktop\\VSW_AGENCY_TRACKING_FRESH\\Product 2026\\vsw-qr-restaurant-os\\backend\\alembic.ini" upgrade head'
+467:E                                    FileNotFoundError: [WinError 2] The system cannot find the file specified
+528:E           AssertionError: 200 != 401
+530:app\tests\test_stage1_foundation.py:220: AssertionError
+599:E           AssertionError: 422 != 403
+601:app\tests\test_stage1_foundation.py:310: AssertionError
+603:FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_alembic_upgrade_downgrade_cycle - FileNotFoundError: [WinError 2] The system cannot find the file specified
+604:FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation - AssertionError: 200 != 401
+605:FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation - AssertionError: 422 != 403
+
+========== ADMIN STATS RESPONSE ==========
+577-            # Verify direct SQLAlchemy persistence in fresh session
+578-            # DB checks handled by API response assertions
+579-    
+580-            # Cross-tenant isolation checks against rest_demo_annapurna
+581-            for path in (
+582-                "/api/v1/restaurants/rest_demo_annapurna",
+583-                "/api/v1/orders?restaurant_id=rest_demo_annapurna",
+584-                "/api/v1/inventory/items?restaurant_id=rest_demo_annapurna",
+585-                "/api/v1/customers?restaurant_id=rest_demo_annapurna",
+586-                "/api/v1/waiters?restaurant_id=rest_demo_annapurna",
+587-            ):
+588-                resp = self.client.get(path, headers={"Authorization": f"Bearer {owner_a_token}"})
+589-                self.assertEqual(resp.status_code, 403, f"Expected 403 for {path}, got {resp.status_code}")
+590-    
+591-            # Non-super-admin blocked from admin endpoints (403); unauthenticated gets 401
+592:            self.assertIn(self.client.get("/api/v1/admin/stats").status_code, (401, 422))
+593->           self.assertEqual(
+594-                self.client.get(
+595:                    "/api/v1/admin/stats", headers={"Authorization": f"Bearer {owner_a_token}"}
+596-                ).status_code,
+597-                403,
+598-            )
+599-E           AssertionError: 422 != 403
+600-
+601-app\tests\test_stage1_foundation.py:310: AssertionError
+602-=========================== short test summary info ===========================
+603-FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_alembic_upgrade_downgrade_cycle - FileNotFoundError: [WinError 2] The system cannot find the file specified
+604-FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation - AssertionError: 200 != 401
+605-FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation - AssertionError: 422 != 403
+606-========================= 3 failed, 4 passed in 2.83s =========================
+
+========== MIGRATION CONFIGURATION ==========
+alembic.ini:3:[alembic]
+alembic.ini:5:script_location = alembic
+alembic.ini:22:# version location specification; this defaults to alembic/versions.
+alembic.ini:23:version_locations = alembic/versions
+alembic.ini:28:sqlalchemy.url = postgresql+psycopg2://vsw_user:vsw_password@localhost:5432/vsw_restaurant_os
+alembic.ini:33:keys = root,sqlalchemy,alembic
+alembic.ini:51:[logger_alembic]
+alembic.ini:54:qualname = alembic
+app/tests/test_database.py:98:        migration_mod = importlib.import_module("alembic.versions.001_initial_schema")
+app/tests/test_stage1_foundation.py:41:    def test_alembic_upgrade_downgrade_cycle(self):
+app/tests/test_stage1_foundation.py:43:        fd, migration_db_path = tempfile.mkstemp(prefix="vsw_alembic_check_", suffix=".db")
+app/tests/test_stage1_foundation.py:45:        alembic_bin = os.path.join(os.path.dirname(sys.executable), "alembic")
+app/tests/test_stage1_foundation.py:46:        alembic_ini = os.path.join(BACKEND_ROOT, "alembic.ini")
+app/tests/test_stage1_foundation.py:57:                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+app/tests/test_stage1_foundation.py:64:            self.assertEqual(res_up.returncode, 0, f"alembic upgrade head failed: {res_up.stderr}\n{res_up.stdout}")
+app/tests/test_stage1_foundation.py:86:                [alembic_bin, "-c", alembic_ini, "downgrade", "base"],
+app/tests/test_stage1_foundation.py:93:            self.assertEqual(res_down.returncode, 0, f"alembic downgrade base failed: {res_down.stderr}\n{res_down.stdout}")
+app/tests/test_stage1_foundation.py:100:                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+app/tests/test_stage1_foundation.py:107:            self.assertEqual(res_reup.returncode, 0, f"alembic re-upgrade head failed: {res_reup.stderr}\n{res_reup.stdout}")
+app/tests/test_stage2_ordering_and_menu.py:42:    def test_alembic_003_migration_columns_and_indexes(self):
+app/tests/test_stage2_ordering_and_menu.py:44:        fd, migration_db_path = tempfile.mkstemp(prefix="vsw_alembic_stage2_", suffix=".db")
+app/tests/test_stage2_ordering_and_menu.py:46:        alembic_bin = os.path.join(os.path.dirname(sys.executable), "alembic")
+app/tests/test_stage2_ordering_and_menu.py:47:        alembic_ini = os.path.join(BACKEND_ROOT, "alembic.ini")
+app/tests/test_stage2_ordering_and_menu.py:58:                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+app/tests/test_stage2_ordering_and_menu.py:65:            self.assertEqual(res_up.returncode, 0, f"alembic upgrade head failed: {res_up.stderr}\n{res_up.stdout}")
+app/tests/test_stage2_ordering_and_menu.py:85:                [alembic_bin, "-c", alembic_ini, "downgrade", "base"],
+app/tests/test_stage2_ordering_and_menu.py:92:            self.assertEqual(res_down.returncode, 0, f"alembic downgrade base failed: {res_down.stderr}\n{res_down.stdout}")
+app/tests/test_stage2_ordering_and_menu.py:95:                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+app/tests/test_stage2_ordering_and_menu.py:102:            self.assertEqual(res_reup.returncode, 0, f"alembic re-upgrade head failed: {res_reup.stderr}\n{res_reup.stdout}")
+app/tests/test_stage3_kds_waiter_realtime.py:47:def test_alembic_004_upgrade_and_downgrade():
+app/tests/test_stage3_kds_waiter_realtime.py:54:        alembic_bin = os.path.join(BACKEND_ROOT, ".venv", "bin", "alembic")
+app/tests/test_stage3_kds_waiter_realtime.py:55:        if not os.path.exists(alembic_bin):
+app/tests/test_stage3_kds_waiter_realtime.py:56:            alembic_bin = "alembic"
+app/tests/test_stage3_kds_waiter_realtime.py:59:            [alembic_bin, "upgrade", "head"],
+app/tests/test_stage3_kds_waiter_realtime.py:66:        assert up.returncode == 0, f"alembic upgrade head failed: {up.stderr}\n{up.stdout}"
+app/tests/test_stage3_kds_waiter_realtime.py:69:            [alembic_bin, "downgrade", "003_stage2_operations_and_ordering"],
+app/tests/test_stage3_kds_waiter_realtime.py:76:        assert down.returncode == 0, f"alembic downgrade failed: {down.stderr}\n{down.stdout}"
+app/tests/test_stage3_kds_waiter_realtime.py:79:            [alembic_bin, "upgrade", "head"],
+app/tests/test_stage3_kds_waiter_realtime.py:86:        assert reup.returncode == 0, f"alembic re-upgrade failed: {reup.stderr}\n{reup.stdout}"

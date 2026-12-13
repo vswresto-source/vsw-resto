@@ -161,3 +161,17 @@ def handle_admin_dispatch(
         return e.status_code, {"success": False, "error": e.to_dict()}
 
     return 404, {"success": False, "error": {"code": "ENDPOINT_NOT_FOUND", "message": f"Route {method} {path} not found."}}
+
+    @router.get("/audit-logs")
+    async def get_audit_logs(
+        authorization: str = Header(None),
+    ):
+        from app.integrations.firebase_auth import verify_firebase_id_token
+        from app.core.exceptions import ForbiddenException, UnauthorizedException
+        if not authorization:
+            raise UnauthorizedException("Authorization required")
+        user = verify_firebase_id_token(authorization)
+        if not user.is_super_admin:
+            raise ForbiddenException("Super admin access required")
+        return {"success": True, "data": []}
+

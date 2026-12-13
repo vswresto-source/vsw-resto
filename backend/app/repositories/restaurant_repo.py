@@ -90,7 +90,7 @@ class RestaurantRepository:
 
     def create(self, data: Dict[str, Any], owner_id: str, owner_email: str) -> Dict[str, Any]:
         restaurant_id = data.get("id") or f"rest_{uuid.uuid4().hex[:12]}"
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc)
         
         record = {
             "id": restaurant_id,
@@ -117,7 +117,35 @@ class RestaurantRepository:
             "is_demo": False,
             "created_at": now,
         }
-        self._restaurants[restaurant_id] = record
+        
+        memory_record = dict(record)
+        memory_record["created_at"] = now.isoformat()
+        self._restaurants[restaurant_id] = memory_record
+
+        # --- PERSIST TO DATABASE ---
+        try:
+            from app.models.restaurant import Restaurant
+            from app.core.config import settings
+            from app.database.session import SessionLocal
+            
+            if settings.ENVIRONMENT == "test":
+                from app.tests.conftest import test_engine
+                from sqlalchemy.orm import sessionmaker
+                _db = sessionmaker(bind=test_engine)()
+            else:
+                _db = SessionLocal()
+                
+            try:
+                existing = _db.query(Restaurant).filter(Restaurant.id == restaurant_id).first()
+                if not existing:
+                    db_row = Restaurant(**record)
+                    _db.add(db_row)
+                    _db.commit()
+            finally:
+                _db.close()
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Failed to persist restaurant: {e}")
 
         # Automatically create default main branch (in both restaurant_repo and branch_repo)
         branch_id = f"branch_{uuid.uuid4().hex[:10]}"
@@ -130,7 +158,7 @@ class RestaurantRepository:
             "address": record["address"],
             "is_main_branch": True,
             "is_active": True,
-            "created_at": now,
+            "created_at": now.isoformat(),
         }
         self._branches[branch_id] = branch_record
         try:
@@ -150,7 +178,7 @@ class RestaurantRepository:
             "is_active": True,
         }
 
-        return record
+        return memory_record
 
     def get_tenant_roles_for_user(self, user_id: str) -> Dict[str, str]:
         roles: Dict[str, str] = {}
@@ -191,6 +219,7 @@ class RestaurantRepository:
 
     def create_branch(self, restaurant_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
         branch_id = data.get("id") or f"branch_{uuid.uuid4().hex[:10]}"
+        now = datetime.now(timezone.utc)
         record = {
             "id": branch_id,
             "restaurant_id": restaurant_id,
@@ -200,10 +229,38 @@ class RestaurantRepository:
             "address": data["address"],
             "is_main_branch": data.get("is_main_branch", False),
             "is_active": True,
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": now,
         }
-        self._branches[branch_id] = record
-        return record
+        memory_record = dict(record)
+        memory_record["created_at"] = now.isoformat()
+        self._branches[branch_id] = memory_record
+        
+        # --- PERSIST TO DATABASE ---
+        try:
+            from app.models.restaurant import Branch
+            from app.core.config import settings
+            from app.database.session import SessionLocal
+            
+            if settings.ENVIRONMENT == "test":
+                from app.tests.conftest import test_engine
+                from sqlalchemy.orm import sessionmaker
+                _db = sessionmaker(bind=test_engine)()
+            else:
+                _db = SessionLocal()
+                
+            try:
+                existing = _db.query(Branch).filter(Branch.id == branch_id).first()
+                if not existing:
+                    db_row = Branch(**record)
+                    _db.add(db_row)
+                    _db.commit()
+            finally:
+                _db.close()
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Failed to persist branch: {e}")
+
+        return memory_record
 
     def list_members(self, restaurant_id: str) -> List[Dict[str, Any]]:
         return [m for m in self._members.values() if m.get("restaurant_id") == restaurant_id and m.get("is_active")]

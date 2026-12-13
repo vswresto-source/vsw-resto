@@ -1,0 +1,2507 @@
+]633;E;{ echo "========== AUTH ENDPOINTS =========="\x3b sed -n '1,280p' app/api/v1/endpoints/auth.py\x3b  echo "========== FIREBASE AUTH =========="\x3b sed -n '1,280p' app/integrations/firebase_auth.py\x3b  echo "========== SECURITY =========="\x3b sed -n '1,300p' app/core/security.py\x3b  echo "========== ADMIN ENDPOINT =========="\x3b sed -n '1,260p' app/api/v1/endpoints/admin.py\x3b  echo "========== USER SESSION MODEL =========="\x3b grep -n -A 80 -B 10 "class UserSession" app/models/auth.py\x3b  echo "========== CURRENT USER DEPENDENCIES =========="\x3b grep -R -n -A 20 -B 8 "get_current_user\\|require_super_admin" app\x3b } > stage1_auth_admin_source.txt 2>&1;5fbe9f83-7224-41a7-b1e4-bbc942196739]633;C========== AUTH ENDPOINTS ==========
+"""
+Authentication and Identity verification endpoints.
+Provides /api/v1/auth/verify, /api/v1/auth/me, and /api/v1/auth/tenants.
+"""
+
+from typing import Dict, Any, List
+from app.schemas.auth import (
+    UserContext,
+    TokenVerifyRequest,
+    TokenVerifyResponse,
+    TenantMembership,
+)
+from app.integrations.firebase_auth import verify_firebase_id_token
+from app.core.security import limiter
+from app.repositories.restaurant_repo import restaurant_repository
+from app.core.exceptions import UnauthorizedException
+import logging
+
+logger = logging.getLogger(__name__)
+
+def _resolve_memberships_dicts(user: UserContext) -> List[Dict[str, Any]]:
+    memberships: List[Dict[str, Any]] = []
+    seen_ids = set()
+    for rest_id, role in user.tenant_roles.items():
+        rest = restaurant_repository.get_by_id(rest_id)
+        rest_name = rest["name"] if rest else rest_id
+        memberships.append({
+            "restaurant_id": rest_id,
+            "restaurant_name": rest_name,
+            "role": role,
+            "is_active": True,
+        })
+        seen_ids.add(rest_id)
+
+    for rest_id, role in restaurant_repository.get_tenant_roles_for_user(user.user_id).items():
+        if rest_id not in seen_ids:
+            rest = restaurant_repository.get_by_id(rest_id)
+            memberships.append({
+                "restaurant_id": rest_id,
+                "restaurant_name": rest["name"] if rest else rest_id,
+                "role": role,
+                "is_active": True,
+            })
+            seen_ids.add(rest_id)
+
+    return memberships
+
+
+def _create_persistent_login(raw_token: str, user: UserContext):
+    """Persist the verified Firebase user and create a database session."""
+    from app.repositories.auth_repo import auth_repository
+    from app.core.security import record_audit_log
+    from app.database.session import db_session_scope
+
+    if not user.email:
+        raise UnauthorizedException("A verified account email is required.")
+
+    with db_session_scope() as db:
+        db_user = auth_repository.upsert_user(
+            firebase_uid=user.user_id,
+            email=user.email,
+            email_verified=user.email_verified,
+            display_name=user.display_name,
+            is_super_admin=None,
+            db=db,
+        )
+
+        canonical_user = auth_repository.get_user_by_uid(user.user_id, db=db)
+
+        if not canonical_user or not canonical_user.get("is_active", False):
+            raise UnauthorizedException("User account is unavailable.")
+
+        session = auth_repository.create_session(
+            user_id=db_user["id"],
+            firebase_uid=user.user_id,
+            raw_token=raw_token,
+            db=db,
+        )
+
+        record_audit_log(
+            action="auth.login",
+            actor_uid=user.uid,
+            actor_email=user.email,
+            restaurant_id=session.get("active_restaurant_id"),
+            db=db,
+        )
+
+    user_data = user.model_dump() if hasattr(user, "model_dump") else user.dict()
+    user_data["is_super_admin"] = bool(canonical_user.get("is_super_admin", False))
+
+    return UserContext(**user_data), session
+
+
+try:
+    from fastapi import APIRouter, Depends, Header, Request
+    from app.middleware.auth import get_current_user
+
+    router = APIRouter(prefix="/auth", tags=["1. Authentication & Tenant Authorization"])
+
+    @router.post("/verify", response_model=TokenVerifyResponse)
+    @limiter.limit("5/minute")
+    async def verify_token_endpoint(request: Request, payload: TokenVerifyRequest) -> TokenVerifyResponse:
+        """Verify Firebase identity and create a persistent application session."""
+        user = verify_firebase_id_token(payload.id_token)
+        user, session = _create_persistent_login(payload.id_token, user)
+        memberships = [
+            TenantMembership(**m)
+            for m in _resolve_memberships_dicts(user)
+        ]
+
+        return TokenVerifyResponse(
+            success=True,
+            user=user,
+            accessible_tenants=memberships,
+            session_id=session.get("id"),
+        )
+
+    @router.post("/logout")
+    async def logout_endpoint(
+        user: UserContext = Depends(get_current_user),
+        authorization: str = Header(None),
+    ) -> Dict[str, Any]:
+        """Revoke the current persistent application session."""
+        from app.repositories.auth_repo import auth_repository
+
+        if not authorization:
+            raise UnauthorizedException("Authorization bearer token is required.")
+
+        parts = authorization.strip().split(None, 1)
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            raise UnauthorizedException("A valid Bearer token is required.")
+
+        revoked = auth_repository.revoke_session(raw_token=parts[1].strip())
+
+        if not revoked:
+            raise UnauthorizedException("No active session was found.")
+
+        return {"success": True, "message": "Session logged out successfully."}
+
+    @router.get("/me", response_model=UserContext)
+    async def get_current_user_profile(user: UserContext = Depends(get_current_user)) -> UserContext:
+        """Returns the currently authenticated user context and roles."""
+        return user
+
+    @router.get("/tenants", response_model=List[TenantMembership])
+    async def get_user_tenants(user: UserContext = Depends(get_current_user)) -> List[TenantMembership]:
+        """Returns all restaurant tenants that this user has access to."""
+        return [TenantMembership(**m) for m in _resolve_memberships_dicts(user)]
+
+    @router.post("/waiter-login")
+    async def waiter_pin_login(payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Dedicated RBAC login endpoint for Waiter staff using Employee Code + PIN."""
+        from app.repositories.waiter_repo import waiter_repository
+        rest_id = str(payload.get("restaurant_id") or "").strip()
+        if not rest_id:
+            raise UnauthorizedException("restaurant_id is required.")
+        code = str(payload.get("employee_code") or "").strip().upper()
+        pin = str(payload.get("pin_code") or "").strip()
+        waiter = waiter_repository.verify_waiter_pin(rest_id, code, pin)
+        if not waiter:
+            raise UnauthorizedException("Invalid waiter employee code or staff PIN.")
+        return {
+            "success": True,
+            "role": "waiter",
+            "waiter": waiter,
+            "user": {
+                "uid": waiter["id"],
+                "email": f"{code.lower()}@waiter.vswresto.local",
+                "email_verified": True,
+                "display_name": waiter["name"],
+                "is_super_admin": False,
+                "roles": ["waiter", "staff"],
+                "tenant_roles": {rest_id: "waiter"},
+            },
+        }
+
+except ImportError:
+    router = None  # type: ignore
+
+
+def _extract_bearer_token(header: str) -> str:
+    parts = (header or "").strip().split(None, 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
+        raise UnauthorizedException("A valid Bearer authorization header is required.")
+    return parts[1].strip()
+
+
+def handle_auth_dispatch(method: str, path: str, body: Dict[str, Any], headers: Dict[str, str]) -> tuple[int, Dict[str, Any]]:
+    """Standard library dispatcher for authentication routes."""
+    clean_path = path.rstrip("/")
+
+    if clean_path == "/api/v1/auth/waiter-login" and method == "POST":
+        from app.repositories.waiter_repo import waiter_repository
+        rest_id = str(body.get("restaurant_id") or "")
+        if not rest_id:
+            return 400, {"success": False, "error": {"code": "MISSING_RESTAURANT_ID", "message": "restaurant_id is required."}}
+        code = str(body.get("employee_code") or "").strip().upper()
+        pin = str(body.get("pin_code") or "").strip()
+        waiter = waiter_repository.verify_waiter_pin(rest_id, code, pin)
+        if not waiter:
+            return 401, {
+                "success": False,
+                "error": {"code": "INVALID_WAITER_CREDENTIALS", "message": "Invalid waiter employee code or staff PIN."},
+            }
+        return 200, {
+            "success": True,
+            "role": "waiter",
+            "waiter": waiter,
+            "user": {
+                "uid": waiter["id"],
+                "email": f"{code.lower()}@waiter.vswresto.local",
+                "email_verified": True,
+                "display_name": waiter["name"],
+                "is_super_admin": False,
+                "roles": ["waiter", "staff"],
+                "tenant_roles": {rest_id: "waiter"},
+            },
+        }
+
+    if clean_path == "/api/v1/auth/verify" and method == "POST":
+        id_token = body.get("id_token")
+        if not id_token:
+            return 400, {"success": False, "error": {"code": "MISSING_TOKEN", "message": "id_token is required."}}
+        try:
+            user = verify_firebase_id_token(id_token)
+            user, session = _create_persistent_login(id_token, user)
+            memberships = _resolve_memberships_dicts(user)
+            return 200, {
+                "success": True,
+                "user": user.model_dump() if hasattr(user, "model_dump") else user.dict(),
+                "accessible_tenants": memberships,
+                "session_id": session.get("id"),
+            }
+        except UnauthorizedException as e:
+            return e.status_code, {"success": False, "error": e.to_dict()}
+
+    if clean_path == "/api/v1/auth/me" and method == "GET":
+        auth_header = headers.get("Authorization", headers.get("authorization", ""))
+        try:
+            from app.repositories.auth_repo import auth_repository
+            token = _extract_bearer_token(auth_header)
+            if auth_repository.is_token_revoked(token):
+                raise UnauthorizedException("Session is missing, expired, or revoked.")
+            user = verify_firebase_id_token(token)
+            db_user = auth_repository.get_user_by_uid(user.user_id)
+            if not db_user or not db_user.get("is_active", False):
+                raise UnauthorizedException("User account is unavailable.")
+            user_data = user.model_dump() if hasattr(user, "model_dump") else user.dict()
+            user_data["is_super_admin"] = bool(db_user.get("is_super_admin", False))
+            return 200, user_data
+        except UnauthorizedException as e:
+            return e.status_code, {"success": False, "error": e.to_dict()}
+
+    if clean_path == "/api/v1/auth/tenants" and method == "GET":
+        auth_header = headers.get("Authorization", headers.get("authorization", ""))
+        try:
+            from app.repositories.auth_repo import auth_repository
+            token = _extract_bearer_token(auth_header)
+            if auth_repository.is_token_revoked(token):
+                raise UnauthorizedException("Session is missing, expired, or revoked.")
+            user = verify_firebase_id_token(token)
+            db_user = auth_repository.get_user_by_uid(user.user_id)
+            if not db_user or not db_user.get("is_active", False):
+                raise UnauthorizedException("User account is unavailable.")
+            user_data = user.model_dump() if hasattr(user, "model_dump") else user.dict()
+            user_data["is_super_admin"] = bool(db_user.get("is_super_admin", False))
+            user = UserContext(**user_data)
+            memberships = _resolve_memberships_dicts(user)
+            return 200, {"success": True, "data": memberships}
+        except UnauthorizedException as e:
+            return e.status_code, {"success": False, "error": e.to_dict()}
+
+    return 404, {"success": False, "error": {"code": "ENDPOINT_NOT_FOUND", "message": f"Auth route {path} not found."}}========== FIREBASE AUTH ==========
+"""
+Firebase Admin Authentication Integration.
+Verifies Firebase ID tokens and extracts trusted identity claims.
+
+Restaurant membership and authorization are handled by the database
+and authentication middleware, not by Firebase custom tenant claims.
+"""
+
+import logging
+import os
+from typing import Any, Dict
+
+import firebase_admin
+from firebase_admin import auth as firebase_auth
+from firebase_admin import credentials
+
+from app.core.config import settings
+from app.core.exceptions import UnauthorizedException
+from app.schemas.auth import UserContext
+
+logger = logging.getLogger(__name__)
+
+
+def initialize_firebase():
+    """Initialize Firebase Admin and reuse an existing default app."""
+
+    try:
+        return firebase_admin.get_app()
+    except ValueError:
+        pass
+
+    cred_path = settings.FIREBASE_CREDENTIALS_PATH
+    project_id = settings.FIREBASE_PROJECT_ID
+
+    if not cred_path:
+        raise RuntimeError("Firebase credentials path is not configured.")
+
+    if not os.path.isfile(cred_path):
+        raise RuntimeError("Firebase credentials file is unavailable.")
+
+    if not project_id:
+        raise RuntimeError("Firebase project ID is not configured.")
+
+    credential = credentials.Certificate(cred_path)
+
+    return firebase_admin.initialize_app(
+        credential,
+        {"projectId": project_id},
+    )
+
+
+# Development-only test identities.
+MOCK_TOKENS: Dict[str, Dict[str, Any]] = {
+    "mock-owner-token": {
+        "uid": "owner_demo_annapurna",
+        "email": "owner@annapurna.com",
+        "email_verified": True,
+        "name": "V. S. Wagaraj",
+        "roles": ["owner", "admin"],
+    },
+    "mock-staff-token": {
+        "uid": "staff_waiter_ramesh",
+        "email": "ramesh.waiter@annapurna.com",
+        "email_verified": True,
+        "name": "Ramesh Kumar (W-01)",
+        "roles": ["waiter", "staff"],
+    },
+    "mock-admin-token": {
+        "uid": "saas_super_admin_root",
+        "email": "superadmin@vswrestaurantos.com",
+        "email_verified": True,
+        "name": "VSW SaaS Admin",
+        "roles": ["super_admin", "admin"],
+    },
+}
+
+
+def _mock_auth_allowed() -> bool:
+    """Allow mock identities only when explicitly enabled outside production."""
+
+    environment = str(
+        getattr(settings, "ENVIRONMENT", "production")
+    ).strip().lower()
+
+    explicitly_enabled = bool(
+        getattr(settings, "ALLOW_MOCK_AUTH", False)
+    )
+
+    return (
+        explicitly_enabled
+        and environment in {"development", "dev", "test", "testing"}
+    )
+
+
+def _normalize_token(id_token: str) -> str:
+    if not isinstance(id_token, str):
+        raise UnauthorizedException("Invalid authorization token.")
+
+    token = id_token.strip()
+
+    if token.lower().startswith("bearer "):
+        token = token[7:].strip()
+
+    if not token:
+        raise UnauthorizedException("Authorization token is required.")
+
+    return token
+
+
+def verify_firebase_id_token(id_token: str) -> UserContext:
+    """
+    Verify Firebase identity and return a minimal UserContext.
+
+    Tenant membership and database roles are intentionally not loaded here.
+    """
+
+    clean_token = _normalize_token(id_token)
+
+    if clean_token in MOCK_TOKENS:
+        if not _mock_auth_allowed():
+            logger.warning("Rejected mock authentication token.")
+            raise UnauthorizedException("Invalid or expired authentication token.")
+
+        data = MOCK_TOKENS[clean_token]
+
+        return UserContext(
+            uid=data["uid"],
+            email=data["email"],
+            email_verified=data["email_verified"],
+            display_name=data["name"],
+            is_super_admin=False,
+            roles=["user"],
+            tenant_roles={},
+        )
+
+    try:
+        app = initialize_firebase()
+
+        decoded = firebase_auth.verify_id_token(
+            clean_token,
+            app=app,
+            check_revoked=True,
+        )
+
+    except Exception as exc:
+        logger.warning(
+            "Firebase token verification failed: %s",
+            type(exc).__name__,
+        )
+        raise UnauthorizedException(
+            "Invalid or expired authentication token."
+        ) from exc
+
+    uid = str(decoded.get("uid") or decoded.get("sub") or "").strip()
+
+    if not uid:
+        raise UnauthorizedException("Authentication token has no valid user ID.")
+
+    email = str(decoded.get("email") or "").strip()
+
+    if not email:
+        email = f"{uid}@firebase.user"
+
+    display_name = decoded.get("name")
+
+    # Firebase custom claims are signed by Firebase Admin.
+    # Database authorization will still determine effective privileges.
+    firebase_super_admin_claim = decoded.get("super_admin", False)
+
+    if not isinstance(firebase_super_admin_claim, bool):
+        firebase_super_admin_claim = False
+
+    return UserContext(
+        uid=uid,
+        email=email,
+        email_verified=bool(decoded.get("email_verified", False)),
+        display_name=str(display_name) if display_name else None,
+        is_super_admin=firebase_super_admin_claim,
+        roles=["user"],
+        tenant_roles={},
+    )
+========== SECURITY ==========
+"""
+Cryptographic password/PIN hashing (Argon2id), token digesting, rate limiting, and audit logging.
+"""
+
+import base64
+import hashlib
+import hmac
+import json
+import secrets
+import time
+from typing import Any, Dict, Optional
+
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError, InvalidHashError
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+from app.core.config import settings
+from app.core.logging import get_logger
+
+logger = get_logger("vsw.security")
+
+_password_hasher = PasswordHasher(
+    time_cost=2,
+    memory_cost=65536,
+    parallelism=2,
+    hash_len=32,
+    salt_len=16,
+)
+
+limiter = Limiter(
+    key_func=get_remote_address,
+    default_limits=[settings.RATE_LIMIT_DEFAULT],
+    enabled=settings.RATE_LIMIT_ENABLED,
+)
+
+
+def hash_secret(plain_text: str) -> str:
+    """Hashes a password or staff PIN using Argon2id."""
+    if not plain_text:
+        raise ValueError("Secret to hash cannot be empty.")
+    return _password_hasher.hash(plain_text)
+
+
+def verify_secret(plain_text: str, hashed_value: str) -> bool:
+    """Verifies a password or staff PIN against an Argon2id hash."""
+    if not plain_text or not hashed_value:
+        return False
+    try:
+        return _password_hasher.verify(hashed_value, plain_text)
+    except (VerifyMismatchError, InvalidHashError):
+        return False
+
+
+def digest_token(raw_token: str) -> str:
+    """Computes a keyed SHA-256 hex digest for session/token storage without saving raw secrets."""
+    key = settings.JWT_SECRET_KEY.encode("utf-8")
+    return hmac.new(key, raw_token.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def generate_secure_token(nbytes: int = 32) -> str:
+    return secrets.token_urlsafe(nbytes)
+
+
+def _b64url_encode(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _b64url_decode(val: str) -> bytes:
+    padding = "=" * (-len(val) % 4)
+    return base64.urlsafe_b64decode(val + padding)
+
+
+def sign_staff_token(
+    *,
+    uid: str,
+    sub_type: str,
+    staff_id: str,
+    restaurant_id: str,
+    role: str,
+    display_name: str,
+    email: str,
+    branch_id: Optional[str] = None,
+    ttl_seconds: Optional[int] = None,
+) -> str:
+    """Issues an HMAC-SHA256 signed bearer token with explicit `vsw_staff.` prefix."""
+    now = int(time.time())
+    ttl = ttl_seconds if ttl_seconds is not None else settings.SESSION_TTL_HOURS * 3600
+    payload = {
+        "uid": uid,
+        "sub_type": sub_type,
+        "staff_id": staff_id,
+        "restaurant_id": restaurant_id,
+        "branch_id": branch_id,
+        "role": role,
+        "display_name": display_name,
+        "email": email,
+        "iat": now,
+        "exp": now + ttl,
+        "jti": secrets.token_hex(8),
+    }
+    payload_bytes = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    payload_b64 = _b64url_encode(payload_bytes)
+    sig = hmac.new(
+        settings.JWT_SECRET_KEY.encode("utf-8"),
+        payload_b64.encode("ascii"),
+        hashlib.sha256,
+    ).digest()
+    return f"vsw_staff.{payload_b64}.{_b64url_encode(sig)}"
+
+
+def verify_staff_token(raw_token: str) -> Optional[Dict[str, Any]]:
+    """Verifies signature and expiration of a `vsw_staff.` token. Returns payload or None."""
+    if not raw_token or not raw_token.startswith("vsw_staff."):
+        return None
+    parts = raw_token.split(".")
+    if len(parts) != 3:
+        return None
+    _, payload_b64, sig_b64 = parts
+    try:
+        expected_sig = hmac.new(
+            settings.JWT_SECRET_KEY.encode("utf-8"),
+            payload_b64.encode("ascii"),
+            hashlib.sha256,
+        ).digest()
+        provided_sig = _b64url_decode(sig_b64)
+        if not hmac.compare_digest(expected_sig, provided_sig):
+            return None
+        payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
+        if not isinstance(payload, dict):
+            return None
+        exp = int(payload.get("exp", 0))
+        if exp <= int(time.time()):
+            return None
+        if payload.get("sub_type") not in ("waiter", "kitchen"):
+            return None
+        if not payload.get("restaurant_id") or not payload.get("uid"):
+            return None
+        return payload
+    except Exception:
+        return None
+
+
+def record_audit_log(
+    action: str,
+    actor_uid: Optional[str] = None,
+    actor_email: Optional[str] = None,
+    restaurant_id: Optional[str] = None,
+    target_type: Optional[str] = None,
+    target_id: Optional[str] = None,
+    ip_address: Optional[str] = None,
+    metadata: Optional[Dict[str, Any]] = None,
+    db=None,
+) -> None:
+    """Persists an immutable security/admin audit record to PostgreSQL."""
+    try:
+        from app.database.session import SessionLocal
+        from app.models.auth import AuditLog
+
+        own_session = db is None
+        session = db if db is not None else (SessionLocal() if SessionLocal else None)
+        if session is None:
+            return
+        try:
+            entry = AuditLog(
+                actor_uid=actor_uid,
+                actor_email=actor_email,
+                restaurant_id=restaurant_id,
+                action=action,
+                target_type=target_type,
+                target_id=target_id,
+                ip_address=ip_address,
+                metadata_json=json.dumps(metadata or {}, default=str),
+            )
+            session.add(entry)
+            if own_session:
+                session.commit()
+        except Exception as err:
+            if own_session:
+                session.rollback()
+            logger.warning("audit_log_write_failed", action=action, error=str(err))
+        finally:
+            if own_session:
+                session.close()
+    except Exception as err:
+        logger.warning("audit_log_unavailable", action=action, error=str(err))
+========== ADMIN ENDPOINT ==========
+"""
+SaaS Super-Admin API endpoints.
+Provides /api/v1/admin/stats and /api/v1/admin/restaurants.
+Requires SaaS super-admin privileges.
+"""
+
+from typing import Dict, Any, List
+from app.schemas.admin_reporting import SaaSPlatformStatsResponse
+from app.schemas.restaurant import RestaurantResponse
+from app.services.admin_service import admin_service
+from app.integrations.firebase_auth import verify_firebase_id_token
+from app.core.exceptions import VSWBaseException, UnauthorizedException, ForbiddenException
+
+try:
+    from fastapi import APIRouter, Depends, Header
+    from app.middleware.auth import get_current_user, require_roles
+    from app.schemas.auth import UserContext
+
+    router = APIRouter(prefix="/admin", tags=["16. SaaS Super-Admin"])
+
+    @router.get("/stats", response_model=SaaSPlatformStatsResponse)
+    async def get_platform_stats(
+        user: UserContext = Depends(require_roles(["super_admin"])),
+    ) -> SaaSPlatformStatsResponse:
+        """Returns platform-wide tenant counts, global GMV, and system health."""
+        stats = admin_service.get_platform_stats()
+        return SaaSPlatformStatsResponse(**stats)
+
+    @router.get("/restaurants", response_model=List[RestaurantResponse])
+    async def list_all_restaurants(
+        user: UserContext = Depends(require_roles(["super_admin"])),
+    ) -> List[RestaurantResponse]:
+        """Lists all tenant organizations across the entire SaaS platform."""
+        tenants = admin_service.list_all_tenants()
+        return [RestaurantResponse(**t) for t in tenants]
+
+    @router.patch("/restaurants/{restaurant_id}/status")
+    async def toggle_restaurant_status(
+        restaurant_id: str,
+        payload: Dict[str, Any],
+        user: UserContext = Depends(require_roles(["super_admin"])),
+    ) -> Dict[str, Any]:
+        """Activates or suspends any restaurant outlet across the platform."""
+        updated = admin_service.set_tenant_status(restaurant_id, bool(payload.get("is_active", True)))
+        return {"success": True, "data": updated}
+
+    @router.post("/restaurants/{restaurant_id}/plan")
+    async def override_restaurant_plan(
+        restaurant_id: str,
+        payload: Dict[str, Any],
+        user: UserContext = Depends(require_roles(["super_admin"])),
+    ) -> Dict[str, Any]:
+        """Overrides subscription plan for any restaurant with immediate activation."""
+        sub = admin_service.override_tenant_plan(restaurant_id, str(payload.get("plan_id", "pro")))
+        return {"success": True, "data": sub}
+
+    @router.get("/rbac/members")
+    async def list_rbac_members(
+        restaurant_id: str = None,
+        user: UserContext = Depends(require_roles(["super_admin"])),
+    ) -> Dict[str, Any]:
+        """Lists RBAC role assignments across all tenants or a specific restaurant."""
+        return {"success": True, "data": admin_service.list_rbac_members(restaurant_id)}
+
+    @router.post("/rbac/members")
+    async def assign_rbac_member(
+        payload: Dict[str, Any],
+        user: UserContext = Depends(require_roles(["super_admin"])),
+    ) -> Dict[str, Any]:
+        """Assigns or updates an RBAC role (owner, manager, kitchen, waiter, cashier) for a user."""
+        member = admin_service.assign_rbac_role(
+            restaurant_id=str(payload.get("restaurant_id", "rest_demo_annapurna")),
+            user_email=str(payload.get("user_email", "")),
+            role=str(payload.get("role", "waiter")),
+            user_id=payload.get("user_id"),
+            display_name=payload.get("display_name"),
+        )
+        return {"success": True, "data": member}
+
+    @router.delete("/rbac/members/{member_id}")
+    async def revoke_rbac_member(
+        member_id: str,
+        user: UserContext = Depends(require_roles(["super_admin"])),
+    ) -> Dict[str, Any]:
+        """Revokes an RBAC membership assignment."""
+        admin_service.revoke_rbac_role(member_id)
+        return {"success": True, "message": f"RBAC member '{member_id}' revoked."}
+
+except ImportError:
+    router = None  # type: ignore
+
+
+def handle_admin_dispatch(
+    method: str,
+    path: str,
+    body: Dict[str, Any],
+    headers: Dict[str, str],
+    query_params: Dict[str, str] = None,
+) -> tuple[int, Dict[str, Any]]:
+    """Standard library dispatcher for /api/v1/admin routes."""
+    clean_path = path.rstrip("/")
+    query_params = query_params or {}
+
+    auth_header = headers.get("Authorization", headers.get("authorization", ""))
+    if not auth_header:
+        return 401, {"success": False, "error": {"code": "UNAUTHORIZED", "message": "Authorization header required."}}
+
+    try:
+        user = verify_firebase_id_token(auth_header)
+        if not user.is_super_admin and "super_admin" not in user.roles:
+            raise ForbiddenException("Super-admin privileges required for platform management.")
+    except (UnauthorizedException, ForbiddenException) as e:
+        return e.status_code, {"success": False, "error": e.to_dict()}
+
+    try:
+        # GET /api/v1/admin/stats
+        if clean_path == "/api/v1/admin/stats" and method == "GET":
+            stats = admin_service.get_platform_stats()
+            return 200, {"success": True, "data": stats}
+
+        # GET /api/v1/admin/restaurants
+        if clean_path == "/api/v1/admin/restaurants" and method == "GET":
+            tenants = admin_service.list_all_tenants()
+            return 200, {"success": True, "data": tenants}
+
+        # PATCH /api/v1/admin/restaurants/{id}/status
+        if clean_path.startswith("/api/v1/admin/restaurants/") and clean_path.endswith("/status") and method in ("PATCH", "PUT", "POST"):
+            rest_id = clean_path.split("/")[-2]
+            updated = admin_service.set_tenant_status(rest_id, bool(body.get("is_active", True)))
+            return 200, {"success": True, "data": updated}
+
+        # POST /api/v1/admin/restaurants/{id}/plan
+        if clean_path.startswith("/api/v1/admin/restaurants/") and clean_path.endswith("/plan") and method == "POST":
+            rest_id = clean_path.split("/")[-2]
+            sub = admin_service.override_tenant_plan(rest_id, str(body.get("plan_id", "pro")))
+            return 200, {"success": True, "data": sub}
+
+        # GET /api/v1/admin/rbac/members
+        if clean_path == "/api/v1/admin/rbac/members" and method == "GET":
+            members = admin_service.list_rbac_members(query_params.get("restaurant_id"))
+            return 200, {"success": True, "data": members}
+
+        # POST /api/v1/admin/rbac/members
+        if clean_path == "/api/v1/admin/rbac/members" and method == "POST":
+            member = admin_service.assign_rbac_role(
+                restaurant_id=str(body.get("restaurant_id", "rest_demo_annapurna")),
+                user_email=str(body.get("user_email", "")),
+                role=str(body.get("role", "waiter")),
+                user_id=body.get("user_id"),
+                display_name=body.get("display_name"),
+            )
+            return 201, {"success": True, "data": member}
+
+        # DELETE /api/v1/admin/rbac/members/{member_id}
+        if clean_path.startswith("/api/v1/admin/rbac/members/") and method == "DELETE":
+            member_id = clean_path.split("/")[-1]
+            admin_service.revoke_rbac_role(member_id)
+            return 200, {"success": True, "message": f"RBAC member '{member_id}' revoked."}
+
+    except VSWBaseException as e:
+        return e.status_code, {"success": False, "error": e.to_dict()}
+
+    return 404, {"success": False, "error": {"code": "ENDPOINT_NOT_FOUND", "message": f"Route {method} {path} not found."}}
+========== USER SESSION MODEL ==========
+30-    phone = Column(String(24), nullable=True)
+31-    is_super_admin = Column(Boolean, default=False, nullable=False)
+32-    is_active = Column(Boolean, default=True, nullable=False)
+33-    last_login_at = Column(DateTime(timezone=True), nullable=True)
+34-
+35-    sessions = relationship(
+36-        "UserSession", back_populates="user", cascade="all, delete-orphan"
+37-    )
+38-
+39-
+40:class UserSession(Base, BaseModelMixin):
+41-    """Persistent backend user session bound to a verified token digest."""
+42-
+43-    __tablename__ = "user_sessions"
+44-
+45-    user_id = Column(
+46-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+47-    )
+48-    firebase_uid = Column(String(128), nullable=False, index=True)
+49-    token_hash = Column(String(128), nullable=False, index=True)
+50-    active_restaurant_id = Column(String(64), nullable=True, index=True)
+51-    ip_address = Column(String(64), nullable=True)
+52-    user_agent = Column(String(256), nullable=True)
+53-    expires_at = Column(DateTime(timezone=True), nullable=False)
+54-    revoked_at = Column(DateTime(timezone=True), nullable=True)
+55-    is_active = Column(Boolean, default=True, nullable=False, index=True)
+56-
+57-    user = relationship("User", back_populates="sessions")
+58-
+59-
+60-class Role(Base, BaseModelMixin):
+61-    """RBAC system role catalog (super_admin, owner, manager, waiter, kitchen, cashier)."""
+62-
+63-    __tablename__ = "roles"
+64-
+65-    code = Column(String(32), unique=True, nullable=False, index=True)
+66-    name = Column(String(64), nullable=False)
+67-    description = Column(String(256), nullable=True)
+68-    is_system = Column(Boolean, default=True, nullable=False)
+69-
+70-
+71-class Permission(Base, BaseModelMixin):
+72-    """Granular permission catalog."""
+73-
+74-    __tablename__ = "permissions"
+75-
+76-    code = Column(String(64), unique=True, nullable=False, index=True)
+77-    module = Column(String(32), nullable=False, index=True)
+78-    description = Column(String(256), nullable=True)
+79-
+80-
+81-class RolePermission(Base, BaseModelMixin):
+82-    """Mapping between roles and permissions."""
+83-
+84-    __tablename__ = "role_permissions"
+85-
+86-    role_id = Column(
+87-        String(36), ForeignKey("roles.id", ondelete="CASCADE"), nullable=False, index=True
+88-    )
+89-    permission_id = Column(
+90-        String(36),
+91-        ForeignKey("permissions.id", ondelete="CASCADE"),
+92-        nullable=False,
+93-        index=True,
+94-    )
+95-
+96-    __table_args__ = (
+97-        UniqueConstraint("role_id", "permission_id", name="uq_role_permission"),
+98-    )
+99-
+100-
+101-class AuditLog(Base, BaseModelMixin):
+102-    """Immutable security, RBAC, and tenant admin audit trail."""
+103-
+104-    __tablename__ = "audit_logs"
+105-
+106-    actor_uid = Column(String(128), nullable=True, index=True)
+107-    actor_email = Column(String(160), nullable=True)
+108-    restaurant_id = Column(String(64), nullable=True, index=True)
+109-    action = Column(String(64), nullable=False, index=True)
+110-    target_type = Column(String(64), nullable=True)
+111-    target_id = Column(String(128), nullable=True)
+112-    ip_address = Column(String(64), nullable=True)
+113-    metadata_json = Column(Text, nullable=True)
+114-
+115-    __table_args__ = (
+116-        Index("ix_audit_logs_restaurant_action", "restaurant_id", "action"),
+117-    )
+118-
+119-
+120-class PlatformSetting(Base, BaseModelMixin):
+========== CURRENT USER DEPENDENCIES ==========
+app/api/v1/endpoints/admin.py-8-from app.schemas.admin_reporting import SaaSPlatformStatsResponse
+app/api/v1/endpoints/admin.py-9-from app.schemas.restaurant import RestaurantResponse
+app/api/v1/endpoints/admin.py-10-from app.services.admin_service import admin_service
+app/api/v1/endpoints/admin.py-11-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/admin.py-12-from app.core.exceptions import VSWBaseException, UnauthorizedException, ForbiddenException
+app/api/v1/endpoints/admin.py-13-
+app/api/v1/endpoints/admin.py-14-try:
+app/api/v1/endpoints/admin.py-15-    from fastapi import APIRouter, Depends, Header
+app/api/v1/endpoints/admin.py:16:    from app.middleware.auth import get_current_user, require_roles
+app/api/v1/endpoints/admin.py-17-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/admin.py-18-
+app/api/v1/endpoints/admin.py-19-    router = APIRouter(prefix="/admin", tags=["16. SaaS Super-Admin"])
+app/api/v1/endpoints/admin.py-20-
+app/api/v1/endpoints/admin.py-21-    @router.get("/stats", response_model=SaaSPlatformStatsResponse)
+app/api/v1/endpoints/admin.py-22-    async def get_platform_stats(
+app/api/v1/endpoints/admin.py-23-        user: UserContext = Depends(require_roles(["super_admin"])),
+app/api/v1/endpoints/admin.py-24-    ) -> SaaSPlatformStatsResponse:
+app/api/v1/endpoints/admin.py-25-        """Returns platform-wide tenant counts, global GMV, and system health."""
+app/api/v1/endpoints/admin.py-26-        stats = admin_service.get_platform_stats()
+app/api/v1/endpoints/admin.py-27-        return SaaSPlatformStatsResponse(**stats)
+app/api/v1/endpoints/admin.py-28-
+app/api/v1/endpoints/admin.py-29-    @router.get("/restaurants", response_model=List[RestaurantResponse])
+app/api/v1/endpoints/admin.py-30-    async def list_all_restaurants(
+app/api/v1/endpoints/admin.py-31-        user: UserContext = Depends(require_roles(["super_admin"])),
+app/api/v1/endpoints/admin.py-32-    ) -> List[RestaurantResponse]:
+app/api/v1/endpoints/admin.py-33-        """Lists all tenant organizations across the entire SaaS platform."""
+app/api/v1/endpoints/admin.py-34-        tenants = admin_service.list_all_tenants()
+app/api/v1/endpoints/admin.py-35-        return [RestaurantResponse(**t) for t in tenants]
+app/api/v1/endpoints/admin.py-36-
+--
+app/api/v1/endpoints/auth.py-88-    user_data = user.model_dump() if hasattr(user, "model_dump") else user.dict()
+app/api/v1/endpoints/auth.py-89-    user_data["is_super_admin"] = bool(canonical_user.get("is_super_admin", False))
+app/api/v1/endpoints/auth.py-90-
+app/api/v1/endpoints/auth.py-91-    return UserContext(**user_data), session
+app/api/v1/endpoints/auth.py-92-
+app/api/v1/endpoints/auth.py-93-
+app/api/v1/endpoints/auth.py-94-try:
+app/api/v1/endpoints/auth.py-95-    from fastapi import APIRouter, Depends, Header, Request
+app/api/v1/endpoints/auth.py:96:    from app.middleware.auth import get_current_user
+app/api/v1/endpoints/auth.py-97-
+app/api/v1/endpoints/auth.py-98-    router = APIRouter(prefix="/auth", tags=["1. Authentication & Tenant Authorization"])
+app/api/v1/endpoints/auth.py-99-
+app/api/v1/endpoints/auth.py-100-    @router.post("/verify", response_model=TokenVerifyResponse)
+app/api/v1/endpoints/auth.py-101-    @limiter.limit("5/minute")
+app/api/v1/endpoints/auth.py-102-    async def verify_token_endpoint(request: Request, payload: TokenVerifyRequest) -> TokenVerifyResponse:
+app/api/v1/endpoints/auth.py-103-        """Verify Firebase identity and create a persistent application session."""
+app/api/v1/endpoints/auth.py-104-        user = verify_firebase_id_token(payload.id_token)
+app/api/v1/endpoints/auth.py-105-        user, session = _create_persistent_login(payload.id_token, user)
+app/api/v1/endpoints/auth.py-106-        memberships = [
+app/api/v1/endpoints/auth.py-107-            TenantMembership(**m)
+app/api/v1/endpoints/auth.py-108-            for m in _resolve_memberships_dicts(user)
+app/api/v1/endpoints/auth.py-109-        ]
+app/api/v1/endpoints/auth.py-110-
+app/api/v1/endpoints/auth.py-111-        return TokenVerifyResponse(
+app/api/v1/endpoints/auth.py-112-            success=True,
+app/api/v1/endpoints/auth.py-113-            user=user,
+app/api/v1/endpoints/auth.py-114-            accessible_tenants=memberships,
+app/api/v1/endpoints/auth.py-115-            session_id=session.get("id"),
+app/api/v1/endpoints/auth.py-116-        )
+app/api/v1/endpoints/auth.py-117-
+app/api/v1/endpoints/auth.py-118-    @router.post("/logout")
+app/api/v1/endpoints/auth.py-119-    async def logout_endpoint(
+app/api/v1/endpoints/auth.py:120:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/auth.py-121-        authorization: str = Header(None),
+app/api/v1/endpoints/auth.py-122-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/auth.py-123-        """Revoke the current persistent application session."""
+app/api/v1/endpoints/auth.py-124-        from app.repositories.auth_repo import auth_repository
+app/api/v1/endpoints/auth.py-125-
+app/api/v1/endpoints/auth.py-126-        if not authorization:
+app/api/v1/endpoints/auth.py-127-            raise UnauthorizedException("Authorization bearer token is required.")
+app/api/v1/endpoints/auth.py-128-
+app/api/v1/endpoints/auth.py-129-        parts = authorization.strip().split(None, 1)
+app/api/v1/endpoints/auth.py-130-        if len(parts) != 2 or parts[0].lower() != "bearer":
+app/api/v1/endpoints/auth.py-131-            raise UnauthorizedException("A valid Bearer token is required.")
+app/api/v1/endpoints/auth.py-132-
+app/api/v1/endpoints/auth.py-133-        revoked = auth_repository.revoke_session(raw_token=parts[1].strip())
+app/api/v1/endpoints/auth.py-134-
+app/api/v1/endpoints/auth.py-135-        if not revoked:
+app/api/v1/endpoints/auth.py-136-            raise UnauthorizedException("No active session was found.")
+app/api/v1/endpoints/auth.py-137-
+app/api/v1/endpoints/auth.py-138-        return {"success": True, "message": "Session logged out successfully."}
+app/api/v1/endpoints/auth.py-139-
+app/api/v1/endpoints/auth.py-140-    @router.get("/me", response_model=UserContext)
+app/api/v1/endpoints/auth.py:141:    async def get_current_user_profile(user: UserContext = Depends(get_current_user)) -> UserContext:
+app/api/v1/endpoints/auth.py-142-        """Returns the currently authenticated user context and roles."""
+app/api/v1/endpoints/auth.py-143-        return user
+app/api/v1/endpoints/auth.py-144-
+app/api/v1/endpoints/auth.py-145-    @router.get("/tenants", response_model=List[TenantMembership])
+app/api/v1/endpoints/auth.py:146:    async def get_user_tenants(user: UserContext = Depends(get_current_user)) -> List[TenantMembership]:
+app/api/v1/endpoints/auth.py-147-        """Returns all restaurant tenants that this user has access to."""
+app/api/v1/endpoints/auth.py-148-        return [TenantMembership(**m) for m in _resolve_memberships_dicts(user)]
+app/api/v1/endpoints/auth.py-149-
+app/api/v1/endpoints/auth.py-150-    @router.post("/waiter-login")
+app/api/v1/endpoints/auth.py-151-    async def waiter_pin_login(payload: Dict[str, Any]) -> Dict[str, Any]:
+app/api/v1/endpoints/auth.py-152-        """Dedicated RBAC login endpoint for Waiter staff using Employee Code + PIN."""
+app/api/v1/endpoints/auth.py-153-        from app.repositories.waiter_repo import waiter_repository
+app/api/v1/endpoints/auth.py-154-        rest_id = str(payload.get("restaurant_id") or "").strip()
+app/api/v1/endpoints/auth.py-155-        if not rest_id:
+app/api/v1/endpoints/auth.py-156-            raise UnauthorizedException("restaurant_id is required.")
+app/api/v1/endpoints/auth.py-157-        code = str(payload.get("employee_code") or "").strip().upper()
+app/api/v1/endpoints/auth.py-158-        pin = str(payload.get("pin_code") or "").strip()
+app/api/v1/endpoints/auth.py-159-        waiter = waiter_repository.verify_waiter_pin(rest_id, code, pin)
+app/api/v1/endpoints/auth.py-160-        if not waiter:
+app/api/v1/endpoints/auth.py-161-            raise UnauthorizedException("Invalid waiter employee code or staff PIN.")
+app/api/v1/endpoints/auth.py-162-        return {
+app/api/v1/endpoints/auth.py-163-            "success": True,
+app/api/v1/endpoints/auth.py-164-            "role": "waiter",
+app/api/v1/endpoints/auth.py-165-            "waiter": waiter,
+app/api/v1/endpoints/auth.py-166-            "user": {
+--
+app/api/v1/endpoints/branches.py-4-
+app/api/v1/endpoints/branches.py-5-from typing import List, Dict, Any, Optional
+app/api/v1/endpoints/branches.py-6-from app.services.branch_service import branch_service
+app/api/v1/endpoints/branches.py-7-from app.core.exceptions import VSWBaseException
+app/api/v1/endpoints/branches.py-8-
+app/api/v1/endpoints/branches.py-9-try:
+app/api/v1/endpoints/branches.py-10-    from fastapi import APIRouter, Depends, Query, Path, status
+app/api/v1/endpoints/branches.py-11-    from app.schemas.branch import BranchCreate, BranchUpdate, BranchResponse
+app/api/v1/endpoints/branches.py:12:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/branches.py-13-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/branches.py-14-
+app/api/v1/endpoints/branches.py-15-    router = APIRouter(prefix="/branches", tags=["Multi-Outlet Branches"])
+app/api/v1/endpoints/branches.py-16-
+app/api/v1/endpoints/branches.py-17-    @router.get("", response_model=List[BranchResponse])
+app/api/v1/endpoints/branches.py-18-    async def list_branches(
+app/api/v1/endpoints/branches.py-19-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/branches.py-20-        active_only: bool = Query(True),
+app/api/v1/endpoints/branches.py:21:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/branches.py-22-    ) -> List[BranchResponse]:
+app/api/v1/endpoints/branches.py-23-        """Lists all outlet branches associated with the restaurant."""
+app/api/v1/endpoints/branches.py-24-        require_tenant_access(restaurant_id, user, allowed_roles=["owner", "admin", "manager"])
+app/api/v1/endpoints/branches.py-25-        results = branch_service.list_branches(restaurant_id, active_only)
+app/api/v1/endpoints/branches.py-26-        return [BranchResponse(**b) for b in results]
+app/api/v1/endpoints/branches.py-27-
+app/api/v1/endpoints/branches.py-28-    @router.post("", response_model=BranchResponse, status_code=status.HTTP_201_CREATED)
+app/api/v1/endpoints/branches.py-29-    async def create_branch(
+app/api/v1/endpoints/branches.py-30-        payload: BranchCreate = ...,
+app/api/v1/endpoints/branches.py:31:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/branches.py-32-    ) -> BranchResponse:
+app/api/v1/endpoints/branches.py-33-        """Registers a new branch location under the restaurant group."""
+app/api/v1/endpoints/branches.py-34-        require_tenant_access(payload.restaurant_id, user, allowed_roles=["owner", "admin"])
+app/api/v1/endpoints/branches.py-35-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/branches.py-36-        created = branch_service.create_branch(payload.restaurant_id, data)
+app/api/v1/endpoints/branches.py-37-        return BranchResponse(**created)
+app/api/v1/endpoints/branches.py-38-
+app/api/v1/endpoints/branches.py-39-    @router.get("/{branch_id}", response_model=BranchResponse)
+app/api/v1/endpoints/branches.py-40-    async def get_branch(
+app/api/v1/endpoints/branches.py-41-        branch_id: str = Path(...),
+app/api/v1/endpoints/branches.py:42:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/branches.py-43-    ) -> BranchResponse:
+app/api/v1/endpoints/branches.py-44-        """Fetches branch address, contact details, and main branch status."""
+app/api/v1/endpoints/branches.py-45-        b = branch_service.get_branch(branch_id)
+app/api/v1/endpoints/branches.py-46-        return BranchResponse(**b)
+app/api/v1/endpoints/branches.py-47-
+app/api/v1/endpoints/branches.py-48-    @router.put("/{branch_id}", response_model=BranchResponse)
+app/api/v1/endpoints/branches.py-49-    async def update_branch(
+app/api/v1/endpoints/branches.py-50-        branch_id: str = Path(...),
+app/api/v1/endpoints/branches.py-51-        payload: BranchUpdate = ...,
+app/api/v1/endpoints/branches.py:52:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/branches.py-53-    ) -> BranchResponse:
+app/api/v1/endpoints/branches.py-54-        """Updates branch address, phone, or active status."""
+app/api/v1/endpoints/branches.py-55-        updates = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else payload.dict(exclude_unset=True)
+app/api/v1/endpoints/branches.py-56-        updated = branch_service.update_branch(branch_id, updates)
+app/api/v1/endpoints/branches.py-57-        return BranchResponse(**updated)
+app/api/v1/endpoints/branches.py-58-
+app/api/v1/endpoints/branches.py-59-except ImportError:
+app/api/v1/endpoints/branches.py-60-    router = None  # type: ignore
+app/api/v1/endpoints/branches.py-61-
+app/api/v1/endpoints/branches.py-62-
+app/api/v1/endpoints/branches.py-63-def handle_branches_dispatch(
+app/api/v1/endpoints/branches.py-64-    method: str,
+app/api/v1/endpoints/branches.py-65-    path: str,
+app/api/v1/endpoints/branches.py-66-    body: Dict[str, Any],
+app/api/v1/endpoints/branches.py-67-    headers: Dict[str, str],
+app/api/v1/endpoints/branches.py-68-    query_params: Optional[Dict[str, str]] = None,
+app/api/v1/endpoints/branches.py-69-) -> tuple[int, Dict[str, Any]]:
+app/api/v1/endpoints/branches.py-70-    """Standard library dispatcher for /api/v1/branches routes."""
+app/api/v1/endpoints/branches.py-71-    clean_path = path.rstrip("/")
+app/api/v1/endpoints/branches.py-72-    query_params = query_params or {}
+--
+app/api/v1/endpoints/crm.py-4-
+app/api/v1/endpoints/crm.py-5-from typing import List, Dict, Any, Optional
+app/api/v1/endpoints/crm.py-6-from app.services.crm_service import crm_service
+app/api/v1/endpoints/crm.py-7-from app.core.exceptions import VSWBaseException
+app/api/v1/endpoints/crm.py-8-
+app/api/v1/endpoints/crm.py-9-try:
+app/api/v1/endpoints/crm.py-10-    from fastapi import APIRouter, Depends, Query, status
+app/api/v1/endpoints/crm.py-11-    from app.schemas.crm import PromoCreate, PromoResponse, ValidatePromoRequest, ValidatePromoResponse
+app/api/v1/endpoints/crm.py:12:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/crm.py-13-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/crm.py-14-
+app/api/v1/endpoints/crm.py-15-    router = APIRouter(prefix="/crm", tags=["CRM & Promo Discounts"])
+app/api/v1/endpoints/crm.py-16-
+app/api/v1/endpoints/crm.py-17-    @router.get("/promos", response_model=List[PromoResponse])
+app/api/v1/endpoints/crm.py-18-    async def list_promos(
+app/api/v1/endpoints/crm.py-19-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/crm.py-20-        active_only: bool = Query(True),
+app/api/v1/endpoints/crm.py:21:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/crm.py-22-    ) -> List[PromoResponse]:
+app/api/v1/endpoints/crm.py-23-        """Lists active promotional discounts and coupons for the restaurant."""
+app/api/v1/endpoints/crm.py-24-        require_tenant_access(restaurant_id, user, allowed_roles=["owner", "admin", "manager"])
+app/api/v1/endpoints/crm.py-25-        results = crm_service.list_promos(restaurant_id, active_only)
+app/api/v1/endpoints/crm.py-26-        return [PromoResponse(**p) for p in results]
+app/api/v1/endpoints/crm.py-27-
+app/api/v1/endpoints/crm.py-28-    @router.post("/promos", response_model=PromoResponse, status_code=status.HTTP_201_CREATED)
+app/api/v1/endpoints/crm.py-29-    async def create_promo(
+app/api/v1/endpoints/crm.py-30-        payload: PromoCreate = ...,
+app/api/v1/endpoints/crm.py:31:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/crm.py-32-    ) -> PromoResponse:
+app/api/v1/endpoints/crm.py-33-        """Configures a new promo code with integer paise minimums and caps."""
+app/api/v1/endpoints/crm.py-34-        require_tenant_access(payload.restaurant_id, user, allowed_roles=["owner", "admin", "manager"])
+app/api/v1/endpoints/crm.py-35-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/crm.py-36-        created = crm_service.create_promo(payload.restaurant_id, data)
+app/api/v1/endpoints/crm.py-37-        return PromoResponse(**created)
+app/api/v1/endpoints/crm.py-38-
+app/api/v1/endpoints/crm.py-39-    @router.post("/validate-promo", response_model=ValidatePromoResponse)
+app/api/v1/endpoints/crm.py-40-    async def validate_promo(
+app/api/v1/endpoints/crm.py-41-        payload: ValidatePromoRequest = ...,
+app/api/v1/endpoints/crm.py-42-    ) -> ValidatePromoResponse:
+app/api/v1/endpoints/crm.py-43-        """Validates promo code against table order subtotal in integer paise."""
+app/api/v1/endpoints/crm.py-44-        result = crm_service.validate_promo(
+app/api/v1/endpoints/crm.py-45-            restaurant_id=payload.restaurant_id,
+app/api/v1/endpoints/crm.py-46-            code=payload.code,
+app/api/v1/endpoints/crm.py-47-            subtotal_paise=payload.subtotal_paise,
+app/api/v1/endpoints/crm.py-48-        )
+app/api/v1/endpoints/crm.py-49-        return ValidatePromoResponse(**result)
+app/api/v1/endpoints/crm.py-50-
+app/api/v1/endpoints/crm.py-51-except ImportError:
+--
+app/api/v1/endpoints/customers.py-4-
+app/api/v1/endpoints/customers.py-5-from typing import List, Dict, Any, Optional
+app/api/v1/endpoints/customers.py-6-from app.services.customer_service import customer_service
+app/api/v1/endpoints/customers.py-7-from app.core.exceptions import VSWBaseException
+app/api/v1/endpoints/customers.py-8-
+app/api/v1/endpoints/customers.py-9-try:
+app/api/v1/endpoints/customers.py-10-    from fastapi import APIRouter, Depends, Query, Path
+app/api/v1/endpoints/customers.py-11-    from app.schemas.customer import CustomerCreate, CustomerResponse
+app/api/v1/endpoints/customers.py:12:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/customers.py-13-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/customers.py-14-
+app/api/v1/endpoints/customers.py-15-    router = APIRouter(prefix="/customers", tags=["Customers & Dining History"])
+app/api/v1/endpoints/customers.py-16-
+app/api/v1/endpoints/customers.py-17-    @router.get("", response_model=List[CustomerResponse])
+app/api/v1/endpoints/customers.py-18-    async def list_customers(
+app/api/v1/endpoints/customers.py-19-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/customers.py:20:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/customers.py-21-    ) -> List[CustomerResponse]:
+app/api/v1/endpoints/customers.py-22-        """Lists customers who dined at this restaurant, sorted by visit frequency."""
+app/api/v1/endpoints/customers.py-23-        require_tenant_access(restaurant_id, user, allowed_roles=["owner", "admin", "manager", "cashier"])
+app/api/v1/endpoints/customers.py-24-        results = customer_service.list_customers(restaurant_id)
+app/api/v1/endpoints/customers.py-25-        return [CustomerResponse(**c) for c in results]
+app/api/v1/endpoints/customers.py-26-
+app/api/v1/endpoints/customers.py-27-    @router.get("/{phone}", response_model=CustomerResponse)
+app/api/v1/endpoints/customers.py-28-    async def get_customer_by_phone(
+app/api/v1/endpoints/customers.py-29-        phone: str = Path(...),
+app/api/v1/endpoints/customers.py-30-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/customers.py:31:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/customers.py-32-    ) -> CustomerResponse:
+app/api/v1/endpoints/customers.py-33-        """Looks up customer dining statistics and lifetime spend."""
+app/api/v1/endpoints/customers.py-34-        require_tenant_access(restaurant_id, user, allowed_roles=["owner", "admin", "manager", "cashier"])
+app/api/v1/endpoints/customers.py-35-        cust = customer_service.get_customer_by_phone(restaurant_id, phone)
+app/api/v1/endpoints/customers.py-36-        return CustomerResponse(**cust)
+app/api/v1/endpoints/customers.py-37-
+app/api/v1/endpoints/customers.py-38-    @router.post("", response_model=CustomerResponse)
+app/api/v1/endpoints/customers.py-39-    async def register_customer(
+app/api/v1/endpoints/customers.py-40-        payload: CustomerCreate = ...,
+app/api/v1/endpoints/customers.py:41:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/customers.py-42-    ) -> CustomerResponse:
+app/api/v1/endpoints/customers.py-43-        """Finds or registers a customer profile upon table checkout."""
+app/api/v1/endpoints/customers.py-44-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/customers.py-45-        cust = customer_service.register_or_update(payload.restaurant_id, data)
+app/api/v1/endpoints/customers.py-46-        return CustomerResponse(**cust)
+app/api/v1/endpoints/customers.py-47-
+app/api/v1/endpoints/customers.py-48-except ImportError:
+app/api/v1/endpoints/customers.py-49-    router = None  # type: ignore
+app/api/v1/endpoints/customers.py-50-
+app/api/v1/endpoints/customers.py-51-
+app/api/v1/endpoints/customers.py-52-def handle_customers_dispatch(
+app/api/v1/endpoints/customers.py-53-    method: str,
+app/api/v1/endpoints/customers.py-54-    path: str,
+app/api/v1/endpoints/customers.py-55-    body: Dict[str, Any],
+app/api/v1/endpoints/customers.py-56-    headers: Dict[str, str],
+app/api/v1/endpoints/customers.py-57-    query_params: Optional[Dict[str, str]] = None,
+app/api/v1/endpoints/customers.py-58-) -> tuple[int, Dict[str, Any]]:
+app/api/v1/endpoints/customers.py-59-    """Standard library dispatcher for /api/v1/customers routes."""
+app/api/v1/endpoints/customers.py-60-    clean_path = path.rstrip("/")
+app/api/v1/endpoints/customers.py-61-    query_params = query_params or {}
+--
+app/api/v1/endpoints/inventory.py-40-from app.services.recipe_service import recipe_service
+app/api/v1/endpoints/inventory.py-41-from app.services.stock_operation_service import stock_operation_service
+app/api/v1/endpoints/inventory.py-42-from app.services.inventory_report_service import inventory_report_service
+app/api/v1/endpoints/inventory.py-43-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/inventory.py-44-from app.core.exceptions import VSWBaseException, UnauthorizedException
+app/api/v1/endpoints/inventory.py-45-
+app/api/v1/endpoints/inventory.py-46-try:
+app/api/v1/endpoints/inventory.py-47-    from fastapi import APIRouter, Depends, Header, Path, Query, status
+app/api/v1/endpoints/inventory.py:48:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/inventory.py-49-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/inventory.py-50-
+app/api/v1/endpoints/inventory.py-51-    router = APIRouter(prefix="/inventory", tags=["11. Inventory 360"])
+app/api/v1/endpoints/inventory.py-52-
+app/api/v1/endpoints/inventory.py-53-    # 1. Dashboard & Reports (Module 1 & 13)
+app/api/v1/endpoints/inventory.py-54-    @router.get("/dashboard")
+app/api/v1/endpoints/inventory.py-55-    async def get_inventory_dashboard(
+app/api/v1/endpoints/inventory.py-56-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py:57:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-58-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-59-        """Real-time inventory valuation, today's purchase/consumption/wastage values, pending POs, alerts."""
+app/api/v1/endpoints/inventory.py-60-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-61-        return inventory_report_service.get_dashboard_summary(restaurant_id)
+app/api/v1/endpoints/inventory.py-62-
+app/api/v1/endpoints/inventory.py-63-    @router.get("/reports/{report_type}")
+app/api/v1/endpoints/inventory.py-64-    async def get_inventory_report(
+app/api/v1/endpoints/inventory.py-65-        report_type: str = Path(...),
+app/api/v1/endpoints/inventory.py-66-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py:67:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-68-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-69-        """Generates one of the 12 F&B analytical reports."""
+app/api/v1/endpoints/inventory.py-70-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-71-        return inventory_report_service.generate_report(restaurant_id, report_type)
+app/api/v1/endpoints/inventory.py-72-
+app/api/v1/endpoints/inventory.py-73-    @router.get("/valuation")
+app/api/v1/endpoints/inventory.py-74-    async def get_inventory_valuation(
+app/api/v1/endpoints/inventory.py-75-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py:76:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-77-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-78-        """Calculates total inventory valuation in paise and INR with alert counts."""
+app/api/v1/endpoints/inventory.py-79-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-80-        return inventory_service.get_valuation(restaurant_id)
+app/api/v1/endpoints/inventory.py-81-
+app/api/v1/endpoints/inventory.py-82-    # 2. Categories
+app/api/v1/endpoints/inventory.py-83-    @router.get("/categories")
+app/api/v1/endpoints/inventory.py-84-    async def list_categories(
+app/api/v1/endpoints/inventory.py-85-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py-86-        active_only: bool = Query(True),
+app/api/v1/endpoints/inventory.py:87:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-88-    ) -> List[Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-89-        """Lists raw material inventory categories."""
+app/api/v1/endpoints/inventory.py-90-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-91-        return inventory_service.list_categories(restaurant_id, active_only)
+app/api/v1/endpoints/inventory.py-92-
+app/api/v1/endpoints/inventory.py-93-    @router.post("/categories", status_code=status.HTTP_201_CREATED)
+app/api/v1/endpoints/inventory.py-94-    async def create_category(
+app/api/v1/endpoints/inventory.py-95-        payload: InventoryCategoryCreate,
+app/api/v1/endpoints/inventory.py:96:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-97-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-98-        """Creates a new inventory category."""
+app/api/v1/endpoints/inventory.py-99-        require_tenant_access(payload.restaurant_id, user)
+app/api/v1/endpoints/inventory.py-100-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/inventory.py-101-        return inventory_service.create_category(payload.restaurant_id, data)
+app/api/v1/endpoints/inventory.py-102-
+app/api/v1/endpoints/inventory.py-103-    @router.put("/categories/{category_id}")
+app/api/v1/endpoints/inventory.py-104-    async def update_category(
+app/api/v1/endpoints/inventory.py-105-        category_id: str = Path(...),
+app/api/v1/endpoints/inventory.py-106-        payload: InventoryCategoryUpdate = ...,
+app/api/v1/endpoints/inventory.py:107:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-108-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-109-        """Updates an inventory category."""
+app/api/v1/endpoints/inventory.py-110-        cat = inventory_service.get_category(category_id)
+app/api/v1/endpoints/inventory.py-111-        require_tenant_access(cat.get("restaurant_id", "rest_demo_annapurna"), user)
+app/api/v1/endpoints/inventory.py-112-        data = payload.model_dump(exclude_none=True) if hasattr(payload, "model_dump") else payload.dict(exclude_none=True)
+app/api/v1/endpoints/inventory.py-113-        return inventory_service.update_category(category_id, data)
+app/api/v1/endpoints/inventory.py-114-
+app/api/v1/endpoints/inventory.py-115-    # 3. Units & Conversions
+app/api/v1/endpoints/inventory.py-116-    @router.get("/units")
+app/api/v1/endpoints/inventory.py-117-    async def list_units(
+app/api/v1/endpoints/inventory.py:118:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-119-    ) -> List[Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-120-        """Returns standard units classified by dimension (MASS, VOLUME, COUNT)."""
+app/api/v1/endpoints/inventory.py-121-        return unit_conversion_service.list_units()
+app/api/v1/endpoints/inventory.py-122-
+app/api/v1/endpoints/inventory.py-123-    @router.post("/units/convert", response_model=ConvertQuantityResponse)
+app/api/v1/endpoints/inventory.py-124-    async def convert_unit_quantity(
+app/api/v1/endpoints/inventory.py-125-        payload: ConvertQuantityRequest,
+app/api/v1/endpoints/inventory.py:126:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-127-    ) -> ConvertQuantityResponse:
+app/api/v1/endpoints/inventory.py-128-        """Converts quantity between matching unit dimensions."""
+app/api/v1/endpoints/inventory.py-129-        to_qty = unit_conversion_service.convert_quantity(
+app/api/v1/endpoints/inventory.py-130-            payload.quantity, payload.from_unit, payload.to_unit
+app/api/v1/endpoints/inventory.py-131-        )
+app/api/v1/endpoints/inventory.py-132-        multiplier = to_qty / payload.quantity if payload.quantity != 0 else 1.0
+app/api/v1/endpoints/inventory.py-133-        return ConvertQuantityResponse(
+app/api/v1/endpoints/inventory.py-134-            from_quantity=payload.quantity,
+app/api/v1/endpoints/inventory.py-135-            from_unit=payload.from_unit,
+app/api/v1/endpoints/inventory.py-136-            to_quantity=to_qty,
+app/api/v1/endpoints/inventory.py-137-            to_unit=payload.to_unit,
+app/api/v1/endpoints/inventory.py-138-            multiplier=multiplier,
+app/api/v1/endpoints/inventory.py-139-        )
+app/api/v1/endpoints/inventory.py-140-
+app/api/v1/endpoints/inventory.py-141-    # 4. Raw Materials / Inventory Items
+app/api/v1/endpoints/inventory.py-142-    @router.get("/items", response_model=List[InventoryItemResponse])
+app/api/v1/endpoints/inventory.py-143-    async def list_inventory(
+app/api/v1/endpoints/inventory.py-144-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/inventory.py-145-        low_stock_only: bool = Query(False),
+app/api/v1/endpoints/inventory.py-146-        category_id: Optional[str] = Query(None),
+app/api/v1/endpoints/inventory.py:147:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-148-    ) -> List[InventoryItemResponse]:
+app/api/v1/endpoints/inventory.py-149-        """Lists kitchen inventory items with real-time stock levels."""
+app/api/v1/endpoints/inventory.py-150-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-151-        items = inventory_service.list_inventory(restaurant_id, low_stock_only, category_id)
+app/api/v1/endpoints/inventory.py-152-        return [InventoryItemResponse(**it) for it in items]
+app/api/v1/endpoints/inventory.py-153-
+app/api/v1/endpoints/inventory.py-154-    @router.post("/items", response_model=InventoryItemResponse, status_code=201)
+app/api/v1/endpoints/inventory.py-155-    async def create_inventory_item(
+app/api/v1/endpoints/inventory.py-156-        payload: InventoryItemCreate,
+app/api/v1/endpoints/inventory.py:157:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-158-    ) -> InventoryItemResponse:
+app/api/v1/endpoints/inventory.py-159-        """Adds a new raw material/ingredient to the kitchen catalog."""
+app/api/v1/endpoints/inventory.py-160-        require_tenant_access(payload.restaurant_id, user)
+app/api/v1/endpoints/inventory.py-161-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/inventory.py-162-        created = inventory_service.create_inventory_item(payload.restaurant_id, data)
+app/api/v1/endpoints/inventory.py-163-        return InventoryItemResponse(**created)
+app/api/v1/endpoints/inventory.py-164-
+app/api/v1/endpoints/inventory.py-165-    @router.get("/items/{item_id}")
+app/api/v1/endpoints/inventory.py-166-    async def get_inventory_item(
+app/api/v1/endpoints/inventory.py-167-        item_id: str = Path(...),
+app/api/v1/endpoints/inventory.py-168-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py:169:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-170-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-171-        """Fetches detailed specifications and thresholds for a single raw material."""
+app/api/v1/endpoints/inventory.py-172-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-173-        return inventory_service.get_inventory_item(item_id)
+app/api/v1/endpoints/inventory.py-174-
+app/api/v1/endpoints/inventory.py-175-    @router.put("/items/{item_id}")
+app/api/v1/endpoints/inventory.py-176-    async def update_inventory_item(
+app/api/v1/endpoints/inventory.py-177-        item_id: str = Path(...),
+app/api/v1/endpoints/inventory.py-178-        payload: Dict[str, Any] = ...,
+app/api/v1/endpoints/inventory.py:179:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-180-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-181-        """Updates raw material master attributes and threshold levels."""
+app/api/v1/endpoints/inventory.py-182-        return inventory_service.update_inventory_item(item_id, payload)
+app/api/v1/endpoints/inventory.py-183-
+app/api/v1/endpoints/inventory.py-184-    @router.delete("/items/{item_id}")
+app/api/v1/endpoints/inventory.py-185-    async def delete_inventory_item(
+app/api/v1/endpoints/inventory.py-186-        item_id: str = Path(...),
+app/api/v1/endpoints/inventory.py:187:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-188-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-189-        """Deactivates a raw material item."""
+app/api/v1/endpoints/inventory.py-190-        inventory_service.delete_inventory_item(item_id)
+app/api/v1/endpoints/inventory.py-191-        return {"success": True, "message": f"Inventory item '{item_id}' deactivated."}
+app/api/v1/endpoints/inventory.py-192-
+app/api/v1/endpoints/inventory.py-193-    # 5. Suppliers
+app/api/v1/endpoints/inventory.py-194-    @router.get("/suppliers")
+app/api/v1/endpoints/inventory.py-195-    async def list_suppliers(
+app/api/v1/endpoints/inventory.py-196-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py-197-        active_only: bool = Query(True),
+app/api/v1/endpoints/inventory.py:198:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-199-    ) -> List[Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-200-        """Lists active vendors and suppliers with payment terms."""
+app/api/v1/endpoints/inventory.py-201-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-202-        return supplier_service.list_suppliers(restaurant_id, active_only)
+app/api/v1/endpoints/inventory.py-203-
+app/api/v1/endpoints/inventory.py-204-    @router.post("/suppliers", status_code=status.HTTP_201_CREATED)
+app/api/v1/endpoints/inventory.py-205-    async def create_supplier(
+app/api/v1/endpoints/inventory.py-206-        payload: SupplierCreate,
+app/api/v1/endpoints/inventory.py:207:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-208-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-209-        """Registers a new supplier vendor."""
+app/api/v1/endpoints/inventory.py-210-        require_tenant_access(payload.restaurant_id, user)
+app/api/v1/endpoints/inventory.py-211-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/inventory.py-212-        return supplier_service.create_supplier(payload.restaurant_id, data)
+app/api/v1/endpoints/inventory.py-213-
+app/api/v1/endpoints/inventory.py-214-    # 6. Purchases & Goods Receiving (Module 5 & 6)
+app/api/v1/endpoints/inventory.py-215-    @router.get("/purchases")
+app/api/v1/endpoints/inventory.py-216-    async def list_purchase_orders(
+app/api/v1/endpoints/inventory.py-217-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py-218-        status: Optional[str] = Query(None),
+app/api/v1/endpoints/inventory.py:219:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-220-    ) -> List[Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-221-        """Lists procurement purchase orders."""
+app/api/v1/endpoints/inventory.py-222-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-223-        return purchase_service.list_purchase_orders(restaurant_id, status)
+app/api/v1/endpoints/inventory.py-224-
+app/api/v1/endpoints/inventory.py-225-    @router.post("/purchases", status_code=status.HTTP_201_CREATED)
+app/api/v1/endpoints/inventory.py-226-    async def create_purchase_order(
+app/api/v1/endpoints/inventory.py-227-        payload: Dict[str, Any] = ...,
+app/api/v1/endpoints/inventory.py:228:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-229-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-230-        """Creates a purchase order."""
+app/api/v1/endpoints/inventory.py-231-        rest_id = payload.get("restaurant_id", "rest_demo_annapurna")
+app/api/v1/endpoints/inventory.py-232-        require_tenant_access(rest_id, user)
+app/api/v1/endpoints/inventory.py-233-        return purchase_service.create_purchase_order(rest_id, payload)
+app/api/v1/endpoints/inventory.py-234-
+app/api/v1/endpoints/inventory.py-235-    @router.get("/goods-receipts")
+app/api/v1/endpoints/inventory.py-236-    async def list_goods_receipts(
+app/api/v1/endpoints/inventory.py-237-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py:238:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-239-    ) -> List[Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-240-        """Lists Goods Receiving Notes (GRNs)."""
+app/api/v1/endpoints/inventory.py-241-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-242-        return purchase_service.list_goods_receipts(restaurant_id)
+app/api/v1/endpoints/inventory.py-243-
+app/api/v1/endpoints/inventory.py-244-    @router.post("/goods-receipts", status_code=status.HTTP_201_CREATED)
+app/api/v1/endpoints/inventory.py-245-    async def create_goods_receipt(
+app/api/v1/endpoints/inventory.py-246-        payload: Dict[str, Any] = ...,
+app/api/v1/endpoints/inventory.py:247:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-248-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-249-        """Receives goods, verifies quantities, and credits stock to balance."""
+app/api/v1/endpoints/inventory.py-250-        rest_id = payload.get("restaurant_id", "rest_demo_annapurna")
+app/api/v1/endpoints/inventory.py-251-        require_tenant_access(rest_id, user)
+app/api/v1/endpoints/inventory.py-252-        return purchase_service.create_goods_receipt(rest_id, payload)
+app/api/v1/endpoints/inventory.py-253-
+app/api/v1/endpoints/inventory.py-254-    # 7. Recipes & BOM (Module 7 & 8)
+app/api/v1/endpoints/inventory.py-255-    @router.get("/recipes")
+app/api/v1/endpoints/inventory.py-256-    async def list_recipes(
+app/api/v1/endpoints/inventory.py-257-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py:258:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-259-    ) -> List[Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-260-        """Lists dish recipe BOMs with theoretical food costs."""
+app/api/v1/endpoints/inventory.py-261-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-262-        return recipe_service.list_recipes(restaurant_id)
+app/api/v1/endpoints/inventory.py-263-
+app/api/v1/endpoints/inventory.py-264-    @router.get("/recipes/{menu_item_id}")
+app/api/v1/endpoints/inventory.py-265-    async def get_recipe(
+app/api/v1/endpoints/inventory.py-266-        menu_item_id: str = Path(...),
+app/api/v1/endpoints/inventory.py:267:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-268-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-269-        """Gets dish recipe BOM."""
+app/api/v1/endpoints/inventory.py-270-        rec = recipe_service.get_recipe(menu_item_id)
+app/api/v1/endpoints/inventory.py-271-        if not rec:
+app/api/v1/endpoints/inventory.py-272-            return {"success": False, "message": "No recipe defined"}
+app/api/v1/endpoints/inventory.py-273-        return rec
+app/api/v1/endpoints/inventory.py-274-
+app/api/v1/endpoints/inventory.py-275-    @router.post("/recipes/{menu_item_id}")
+app/api/v1/endpoints/inventory.py-276-    async def create_recipe(
+app/api/v1/endpoints/inventory.py-277-        menu_item_id: str = Path(...),
+app/api/v1/endpoints/inventory.py-278-        payload: Dict[str, Any] = ...,
+app/api/v1/endpoints/inventory.py:279:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-280-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-281-        """Creates or updates dish BOM."""
+app/api/v1/endpoints/inventory.py-282-        rest_id = payload.get("restaurant_id", "rest_demo_annapurna")
+app/api/v1/endpoints/inventory.py-283-        return recipe_service.create_or_update_recipe(rest_id, menu_item_id, payload)
+app/api/v1/endpoints/inventory.py-284-
+app/api/v1/endpoints/inventory.py-285-    # 8. Wastage (Module 9)
+app/api/v1/endpoints/inventory.py-286-    @router.get("/wastage")
+app/api/v1/endpoints/inventory.py-287-    async def list_wastage(
+app/api/v1/endpoints/inventory.py-288-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py:289:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-290-    ) -> List[Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-291-        """Lists kitchen wastage vouchers."""
+app/api/v1/endpoints/inventory.py-292-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-293-        return stock_operation_service.list_wastage(restaurant_id)
+app/api/v1/endpoints/inventory.py-294-
+app/api/v1/endpoints/inventory.py-295-    @router.post("/wastage", status_code=status.HTTP_201_CREATED)
+app/api/v1/endpoints/inventory.py-296-    async def record_wastage(
+app/api/v1/endpoints/inventory.py-297-        payload: Dict[str, Any] = ...,
+app/api/v1/endpoints/inventory.py:298:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-299-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-300-        """Records a wastage voucher and deducts stock."""
+app/api/v1/endpoints/inventory.py-301-        rest_id = payload.get("restaurant_id", "rest_demo_annapurna")
+app/api/v1/endpoints/inventory.py-302-        require_tenant_access(rest_id, user)
+app/api/v1/endpoints/inventory.py-303-        return stock_operation_service.record_wastage(rest_id, payload)
+app/api/v1/endpoints/inventory.py-304-
+app/api/v1/endpoints/inventory.py-305-    # 9. Stock Counts & Audits (Module 11)
+app/api/v1/endpoints/inventory.py-306-    @router.get("/stock-counts")
+app/api/v1/endpoints/inventory.py-307-    async def list_stock_counts(
+app/api/v1/endpoints/inventory.py-308-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py:309:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-310-    ) -> List[Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-311-        """Lists physical stock audit sessions."""
+app/api/v1/endpoints/inventory.py-312-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-313-        return stock_operation_service.list_stock_counts(restaurant_id)
+app/api/v1/endpoints/inventory.py-314-
+app/api/v1/endpoints/inventory.py-315-    @router.post("/stock-counts/start", status_code=status.HTTP_201_CREATED)
+app/api/v1/endpoints/inventory.py-316-    async def start_stock_count(
+app/api/v1/endpoints/inventory.py-317-        payload: Dict[str, Any] = ...,
+app/api/v1/endpoints/inventory.py:318:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-319-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-320-        """Starts a physical stock count session with theoretical stock snapshots."""
+app/api/v1/endpoints/inventory.py-321-        rest_id = payload.get("restaurant_id", "rest_demo_annapurna")
+app/api/v1/endpoints/inventory.py-322-        require_tenant_access(rest_id, user)
+app/api/v1/endpoints/inventory.py-323-        return stock_operation_service.start_stock_count_session(
+app/api/v1/endpoints/inventory.py-324-            rest_id, payload.get("branch_id"), payload.get("counted_by")
+app/api/v1/endpoints/inventory.py-325-        )
+app/api/v1/endpoints/inventory.py-326-
+app/api/v1/endpoints/inventory.py-327-    # 10. Stock Transfers (Module 12)
+app/api/v1/endpoints/inventory.py-328-    @router.get("/transfers")
+app/api/v1/endpoints/inventory.py-329-    async def list_transfers(
+app/api/v1/endpoints/inventory.py-330-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/inventory.py:331:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-332-    ) -> List[Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-333-        """Lists inter-branch stock transfers."""
+app/api/v1/endpoints/inventory.py-334-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-335-        return stock_operation_service.list_transfers(restaurant_id)
+app/api/v1/endpoints/inventory.py-336-
+app/api/v1/endpoints/inventory.py-337-    @router.post("/transfers", status_code=status.HTTP_201_CREATED)
+app/api/v1/endpoints/inventory.py-338-    async def create_transfer(
+app/api/v1/endpoints/inventory.py-339-        payload: Dict[str, Any] = ...,
+app/api/v1/endpoints/inventory.py:340:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-341-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/inventory.py-342-        """Creates a stock transfer request."""
+app/api/v1/endpoints/inventory.py-343-        rest_id = payload.get("restaurant_id", "rest_demo_annapurna")
+app/api/v1/endpoints/inventory.py-344-        require_tenant_access(rest_id, user)
+app/api/v1/endpoints/inventory.py-345-        return stock_operation_service.create_transfer_request(rest_id, payload)
+app/api/v1/endpoints/inventory.py-346-
+app/api/v1/endpoints/inventory.py-347-    # 11. Legacy Adjustments & Low-Stock Alerts
+app/api/v1/endpoints/inventory.py-348-    @router.post("/adjust", response_model=InventoryItemResponse)
+app/api/v1/endpoints/inventory.py-349-    async def adjust_stock(
+app/api/v1/endpoints/inventory.py-350-        payload: StockAdjustmentRequest,
+app/api/v1/endpoints/inventory.py:351:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-352-    ) -> InventoryItemResponse:
+app/api/v1/endpoints/inventory.py-353-        """Adjusts stock for received goods, kitchen consumption, or spoilage."""
+app/api/v1/endpoints/inventory.py-354-        updated = inventory_service.adjust_stock(
+app/api/v1/endpoints/inventory.py-355-            item_id=payload.item_id,
+app/api/v1/endpoints/inventory.py-356-            adjustment_type=payload.adjustment_type,
+app/api/v1/endpoints/inventory.py-357-            quantity=payload.quantity,
+app/api/v1/endpoints/inventory.py-358-            reason=payload.reason,
+app/api/v1/endpoints/inventory.py-359-        )
+app/api/v1/endpoints/inventory.py-360-        return InventoryItemResponse(**updated)
+app/api/v1/endpoints/inventory.py-361-
+app/api/v1/endpoints/inventory.py-362-    @router.get("/adjustments")
+app/api/v1/endpoints/inventory.py-363-    async def list_adjustments(
+app/api/v1/endpoints/inventory.py-364-        item_id: Optional[str] = Query(None),
+app/api/v1/endpoints/inventory.py-365-        limit: int = Query(50),
+app/api/v1/endpoints/inventory.py:366:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-367-    ) -> List[Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-368-        """Returns historical stock movement audit trail."""
+app/api/v1/endpoints/inventory.py-369-        return inventory_service.list_adjustments(item_id=item_id, limit=limit)
+app/api/v1/endpoints/inventory.py-370-
+app/api/v1/endpoints/inventory.py-371-    @router.get("/low-stock", response_model=List[InventoryItemResponse])
+app/api/v1/endpoints/inventory.py-372-    async def get_low_stock_alerts(
+app/api/v1/endpoints/inventory.py-373-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/inventory.py:374:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/inventory.py-375-    ) -> List[InventoryItemResponse]:
+app/api/v1/endpoints/inventory.py-376-        """Returns ingredients that have fallen below their safety threshold."""
+app/api/v1/endpoints/inventory.py-377-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/inventory.py-378-        items = inventory_service.get_low_stock_alerts(restaurant_id)
+app/api/v1/endpoints/inventory.py-379-        return [InventoryItemResponse(**it) for it in items]
+app/api/v1/endpoints/inventory.py-380-
+app/api/v1/endpoints/inventory.py-381-except ImportError:
+app/api/v1/endpoints/inventory.py-382-    router = None  # type: ignore
+app/api/v1/endpoints/inventory.py-383-
+app/api/v1/endpoints/inventory.py-384-
+app/api/v1/endpoints/inventory.py-385-def handle_inventory_dispatch(
+app/api/v1/endpoints/inventory.py-386-    method: str,
+app/api/v1/endpoints/inventory.py-387-    path: str,
+app/api/v1/endpoints/inventory.py-388-    body: Dict[str, Any],
+app/api/v1/endpoints/inventory.py-389-    headers: Dict[str, str],
+app/api/v1/endpoints/inventory.py-390-    query_params: Optional[Dict[str, str]] = None,
+app/api/v1/endpoints/inventory.py-391-) -> tuple[int, Dict[str, Any]]:
+app/api/v1/endpoints/inventory.py-392-    """Standard library dispatcher for all /api/v1/inventory routes."""
+app/api/v1/endpoints/inventory.py-393-    clean_path = path.rstrip("/")
+app/api/v1/endpoints/inventory.py-394-    query_params = query_params or {}
+--
+app/api/v1/endpoints/kitchen.py-7-from app.schemas.pos_kitchen import KDSQueueResponse, BulkPrepItem
+app/api/v1/endpoints/kitchen.py-8-from app.schemas.order import OrderResponse
+app/api/v1/endpoints/kitchen.py-9-from app.services.kitchen_service import kitchen_service
+app/api/v1/endpoints/kitchen.py-10-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/kitchen.py-11-from app.core.exceptions import VSWBaseException, UnauthorizedException
+app/api/v1/endpoints/kitchen.py-12-
+app/api/v1/endpoints/kitchen.py-13-try:
+app/api/v1/endpoints/kitchen.py-14-    from fastapi import APIRouter, Depends, Header, Path, Query
+app/api/v1/endpoints/kitchen.py:15:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/kitchen.py-16-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/kitchen.py-17-
+app/api/v1/endpoints/kitchen.py-18-    router = APIRouter(prefix="/kitchen", tags=["9. Kitchen Display System (KDS)"])
+app/api/v1/endpoints/kitchen.py-19-
+app/api/v1/endpoints/kitchen.py-20-    @router.get("/tickets", response_model=List[OrderResponse])
+app/api/v1/endpoints/kitchen.py-21-    async def get_kitchen_tickets(
+app/api/v1/endpoints/kitchen.py-22-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/kitchen.py:23:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/kitchen.py-24-    ) -> List[OrderResponse]:
+app/api/v1/endpoints/kitchen.py-25-        """Returns all live tickets currently requiring preparation in the kitchen."""
+app/api/v1/endpoints/kitchen.py-26-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/kitchen.py-27-        tickets = kitchen_service.get_kitchen_tickets(restaurant_id)
+app/api/v1/endpoints/kitchen.py-28-        return [OrderResponse(**t) for t in tickets]
+app/api/v1/endpoints/kitchen.py-29-
+app/api/v1/endpoints/kitchen.py-30-    @router.get("/bulk-prep", response_model=KDSQueueResponse)
+app/api/v1/endpoints/kitchen.py-31-    async def get_bulk_prep(
+app/api/v1/endpoints/kitchen.py-32-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/kitchen.py:33:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/kitchen.py-34-    ) -> KDSQueueResponse:
+app/api/v1/endpoints/kitchen.py-35-        """Returns aggregated dish prep queue for chefs to cook in bulk."""
+app/api/v1/endpoints/kitchen.py-36-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/kitchen.py-37-        res = kitchen_service.get_bulk_prep_queue(restaurant_id)
+app/api/v1/endpoints/kitchen.py-38-        return KDSQueueResponse(
+app/api/v1/endpoints/kitchen.py-39-            active_ticket_count=res["active_ticket_count"],
+app/api/v1/endpoints/kitchen.py-40-            bulk_items=[BulkPrepItem(**it) for it in res["bulk_items"]],
+app/api/v1/endpoints/kitchen.py-41-        )
+app/api/v1/endpoints/kitchen.py-42-
+app/api/v1/endpoints/kitchen.py-43-except ImportError:
+app/api/v1/endpoints/kitchen.py-44-    router = None  # type: ignore
+app/api/v1/endpoints/kitchen.py-45-
+app/api/v1/endpoints/kitchen.py-46-
+app/api/v1/endpoints/kitchen.py-47-def handle_kitchen_dispatch(
+app/api/v1/endpoints/kitchen.py-48-    method: str,
+app/api/v1/endpoints/kitchen.py-49-    path: str,
+app/api/v1/endpoints/kitchen.py-50-    body: Dict[str, Any],
+app/api/v1/endpoints/kitchen.py-51-    headers: Dict[str, str],
+app/api/v1/endpoints/kitchen.py-52-    query_params: Optional[Dict[str, str]] = None,
+app/api/v1/endpoints/kitchen.py-53-) -> tuple[int, Dict[str, Any]]:
+--
+app/api/v1/endpoints/menu.py-11-    MenuItemResponse,
+app/api/v1/endpoints/menu.py-12-)
+app/api/v1/endpoints/menu.py-13-from app.services.menu_service import menu_service
+app/api/v1/endpoints/menu.py-14-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/menu.py-15-from app.core.exceptions import VSWBaseException, UnauthorizedException
+app/api/v1/endpoints/menu.py-16-
+app/api/v1/endpoints/menu.py-17-try:
+app/api/v1/endpoints/menu.py-18-    from fastapi import APIRouter, Depends, Header, Path, Query
+app/api/v1/endpoints/menu.py:19:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/menu.py-20-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/menu.py-21-
+app/api/v1/endpoints/menu.py-22-    router = APIRouter(prefix="/menu", tags=["4. Menu & Category Management"])
+app/api/v1/endpoints/menu.py-23-
+app/api/v1/endpoints/menu.py-24-    # 1. Categories
+app/api/v1/endpoints/menu.py-25-    @router.get("/categories", response_model=List[CategoryResponse])
+app/api/v1/endpoints/menu.py-26-    async def list_categories(
+app/api/v1/endpoints/menu.py-27-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/menu.py-28-    ) -> List[CategoryResponse]:
+app/api/v1/endpoints/menu.py-29-        """Lists active menu categories for a restaurant (Public / Dine-In)."""
+app/api/v1/endpoints/menu.py-30-        data = menu_service.list_categories(restaurant_id)
+app/api/v1/endpoints/menu.py-31-        return [CategoryResponse(**c) for c in data]
+app/api/v1/endpoints/menu.py-32-
+app/api/v1/endpoints/menu.py-33-    @router.post("/categories", response_model=CategoryResponse, status_code=201)
+app/api/v1/endpoints/menu.py-34-    async def create_category(
+app/api/v1/endpoints/menu.py-35-        payload: CategoryCreate,
+app/api/v1/endpoints/menu.py:36:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/menu.py-37-    ) -> CategoryResponse:
+app/api/v1/endpoints/menu.py-38-        """Creates a new menu category."""
+app/api/v1/endpoints/menu.py-39-        require_tenant_access(payload.restaurant_id, user, allowed_roles=["owner", "admin", "manager"])
+app/api/v1/endpoints/menu.py-40-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/menu.py-41-        created = menu_service.create_category(payload.restaurant_id, data)
+app/api/v1/endpoints/menu.py-42-        return CategoryResponse(**created)
+app/api/v1/endpoints/menu.py-43-
+app/api/v1/endpoints/menu.py-44-    @router.put("/categories/{category_id}", response_model=CategoryResponse)
+app/api/v1/endpoints/menu.py-45-    async def update_category(
+app/api/v1/endpoints/menu.py-46-        category_id: str = Path(...),
+app/api/v1/endpoints/menu.py-47-        payload: CategoryUpdate = ...,
+app/api/v1/endpoints/menu.py:48:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/menu.py-49-    ) -> CategoryResponse:
+app/api/v1/endpoints/menu.py-50-        """Updates category name, description, or sort order."""
+app/api/v1/endpoints/menu.py-51-        updates = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else payload.dict(exclude_unset=True)
+app/api/v1/endpoints/menu.py-52-        updated = menu_service.update_category(category_id, updates)
+app/api/v1/endpoints/menu.py-53-        return CategoryResponse(**updated)
+app/api/v1/endpoints/menu.py-54-
+app/api/v1/endpoints/menu.py-55-    # 2. Items
+app/api/v1/endpoints/menu.py-56-    @router.get("/items", response_model=List[MenuItemResponse])
+app/api/v1/endpoints/menu.py-57-    async def list_items(
+app/api/v1/endpoints/menu.py-58-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/menu.py-59-        category_id: Optional[str] = Query(None),
+app/api/v1/endpoints/menu.py-60-        available_only: bool = Query(False),
+app/api/v1/endpoints/menu.py-61-    ) -> List[MenuItemResponse]:
+app/api/v1/endpoints/menu.py-62-        """Lists dishes for a restaurant with strict integer paise pricing."""
+app/api/v1/endpoints/menu.py-63-        items = menu_service.list_items(
+app/api/v1/endpoints/menu.py-64-            restaurant_id=restaurant_id,
+app/api/v1/endpoints/menu.py-65-            category_id=category_id,
+app/api/v1/endpoints/menu.py-66-            available_only=available_only,
+app/api/v1/endpoints/menu.py-67-        )
+app/api/v1/endpoints/menu.py-68-        return [MenuItemResponse(**i) for i in items]
+app/api/v1/endpoints/menu.py-69-
+app/api/v1/endpoints/menu.py-70-    @router.post("/items", response_model=MenuItemResponse, status_code=201)
+app/api/v1/endpoints/menu.py-71-    async def create_item(
+app/api/v1/endpoints/menu.py-72-        payload: MenuItemCreate,
+app/api/v1/endpoints/menu.py:73:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/menu.py-74-    ) -> MenuItemResponse:
+app/api/v1/endpoints/menu.py-75-        """Creates a menu dish with integer paise pricing."""
+app/api/v1/endpoints/menu.py-76-        require_tenant_access(payload.restaurant_id, user, allowed_roles=["owner", "admin", "manager"])
+app/api/v1/endpoints/menu.py-77-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/menu.py-78-        created = menu_service.create_item(payload.restaurant_id, data)
+app/api/v1/endpoints/menu.py-79-        return MenuItemResponse(**created)
+app/api/v1/endpoints/menu.py-80-
+app/api/v1/endpoints/menu.py-81-    @router.put("/items/{item_id}", response_model=MenuItemResponse)
+app/api/v1/endpoints/menu.py-82-    async def update_item(
+app/api/v1/endpoints/menu.py-83-        item_id: str = Path(...),
+app/api/v1/endpoints/menu.py-84-        payload: MenuItemUpdate = ...,
+app/api/v1/endpoints/menu.py:85:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/menu.py-86-    ) -> MenuItemResponse:
+app/api/v1/endpoints/menu.py-87-        """Updates item details, spice level, or integer paise pricing."""
+app/api/v1/endpoints/menu.py-88-        updates = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else payload.dict(exclude_unset=True)
+app/api/v1/endpoints/menu.py-89-        updated = menu_service.update_item(item_id, updates)
+app/api/v1/endpoints/menu.py-90-        return MenuItemResponse(**updated)
+app/api/v1/endpoints/menu.py-91-
+app/api/v1/endpoints/menu.py-92-    @router.patch("/items/{item_id}/availability", response_model=MenuItemResponse)
+app/api/v1/endpoints/menu.py-93-    async def toggle_availability(
+app/api/v1/endpoints/menu.py-94-        item_id: str = Path(...),
+app/api/v1/endpoints/menu.py-95-        payload: MenuItemAvailabilityUpdate = ...,
+app/api/v1/endpoints/menu.py:96:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/menu.py-97-    ) -> MenuItemResponse:
+app/api/v1/endpoints/menu.py-98-        """Instantly toggles a dish in-stock or 86 out-of-stock."""
+app/api/v1/endpoints/menu.py-99-        updated = menu_service.set_availability(item_id, payload.is_available)
+app/api/v1/endpoints/menu.py-100-        return MenuItemResponse(**updated)
+app/api/v1/endpoints/menu.py-101-
+app/api/v1/endpoints/menu.py-102-    @router.patch("/items/{item_id}/stock", response_model=MenuItemResponse)
+app/api/v1/endpoints/menu.py-103-    async def set_item_stock(
+app/api/v1/endpoints/menu.py-104-        item_id: str = Path(...),
+app/api/v1/endpoints/menu.py-105-        payload: MenuItemStockUpdate = ...,
+app/api/v1/endpoints/menu.py:106:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/menu.py-107-    ) -> MenuItemResponse:
+app/api/v1/endpoints/menu.py-108-        """Sets item stock to 'in_stock', 'low_stock', or 'out_of_stock'."""
+app/api/v1/endpoints/menu.py-109-        updated = menu_service.set_stock_status(item_id, payload.status, payload.stock_count)
+app/api/v1/endpoints/menu.py-110-        return MenuItemResponse(**updated)
+app/api/v1/endpoints/menu.py-111-
+app/api/v1/endpoints/menu.py-112-except ImportError:
+app/api/v1/endpoints/menu.py-113-    router = None  # type: ignore
+app/api/v1/endpoints/menu.py-114-
+app/api/v1/endpoints/menu.py-115-
+app/api/v1/endpoints/menu.py-116-def handle_menu_dispatch(
+app/api/v1/endpoints/menu.py-117-    method: str,
+app/api/v1/endpoints/menu.py-118-    path: str,
+app/api/v1/endpoints/menu.py-119-    body: Dict[str, Any],
+app/api/v1/endpoints/menu.py-120-    headers: Dict[str, str],
+app/api/v1/endpoints/menu.py-121-    query_params: Optional[Dict[str, str]] = None,
+app/api/v1/endpoints/menu.py-122-) -> tuple[int, Dict[str, Any]]:
+app/api/v1/endpoints/menu.py-123-    """Standard library dispatcher for /api/v1/menu routes."""
+app/api/v1/endpoints/menu.py-124-    clean_path = path.rstrip("/")
+app/api/v1/endpoints/menu.py-125-    query_params = query_params or {}
+app/api/v1/endpoints/menu.py-126-    rest_id = query_params.get("restaurant_id", "rest_demo_annapurna")
+--
+app/api/v1/endpoints/orders.py-10-    OrderStatusUpdate,
+app/api/v1/endpoints/orders.py-11-)
+app/api/v1/endpoints/orders.py-12-from app.services.order_service import order_service
+app/api/v1/endpoints/orders.py-13-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/orders.py-14-from app.core.exceptions import VSWBaseException, UnauthorizedException
+app/api/v1/endpoints/orders.py-15-
+app/api/v1/endpoints/orders.py-16-try:
+app/api/v1/endpoints/orders.py-17-    from fastapi import APIRouter, Depends, Header, Path, Query
+app/api/v1/endpoints/orders.py:18:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/orders.py-19-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/orders.py-20-
+app/api/v1/endpoints/orders.py-21-    router = APIRouter(prefix="/orders", tags=["6. Order Management & Kitchen Transmission"])
+app/api/v1/endpoints/orders.py-22-
+app/api/v1/endpoints/orders.py-23-    @router.post("", response_model=OrderResponse, status_code=201)
+app/api/v1/endpoints/orders.py-24-    async def create_order(
+app/api/v1/endpoints/orders.py-25-        payload: OrderCreate,
+app/api/v1/endpoints/orders.py-26-    ) -> OrderResponse:
+app/api/v1/endpoints/orders.py-27-        """
+app/api/v1/endpoints/orders.py-28-        Creates a customer or POS dine-in order.
+app/api/v1/endpoints/orders.py-29-        Computes integer paise arithmetic and validates table QR token.
+app/api/v1/endpoints/orders.py-30-        """
+app/api/v1/endpoints/orders.py-31-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/orders.py-32-        created = order_service.create_order(data)
+app/api/v1/endpoints/orders.py-33-        return OrderResponse(**created)
+app/api/v1/endpoints/orders.py-34-
+app/api/v1/endpoints/orders.py-35-    @router.get("", response_model=List[OrderResponse])
+app/api/v1/endpoints/orders.py-36-    async def list_orders(
+app/api/v1/endpoints/orders.py-37-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/orders.py-38-        status: Optional[str] = Query(None),
+app/api/v1/endpoints/orders.py-39-        payment_status: Optional[str] = Query(None),
+app/api/v1/endpoints/orders.py-40-        table_number: Optional[str] = Query(None),
+app/api/v1/endpoints/orders.py:41:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/orders.py-42-    ) -> List[OrderResponse]:
+app/api/v1/endpoints/orders.py-43-        """Lists active and past orders for a restaurant."""
+app/api/v1/endpoints/orders.py-44-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/orders.py-45-        orders = order_service.list_orders(
+app/api/v1/endpoints/orders.py-46-            restaurant_id=restaurant_id,
+app/api/v1/endpoints/orders.py-47-            status=status,
+app/api/v1/endpoints/orders.py-48-            payment_status=payment_status,
+app/api/v1/endpoints/orders.py-49-            table_number=table_number,
+app/api/v1/endpoints/orders.py-50-        )
+app/api/v1/endpoints/orders.py-51-        return [OrderResponse(**o) for o in orders]
+app/api/v1/endpoints/orders.py-52-
+app/api/v1/endpoints/orders.py-53-    @router.get("/{order_id}", response_model=OrderResponse)
+app/api/v1/endpoints/orders.py-54-    async def get_order_details(
+app/api/v1/endpoints/orders.py-55-        order_id: str = Path(...),
+app/api/v1/endpoints/orders.py:56:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/orders.py-57-    ) -> OrderResponse:
+app/api/v1/endpoints/orders.py-58-        """Gets full order details including line items and paise calculations."""
+app/api/v1/endpoints/orders.py-59-        order = order_service.get_order(order_id)
+app/api/v1/endpoints/orders.py-60-        require_tenant_access(order["restaurant_id"], user)
+app/api/v1/endpoints/orders.py-61-        return OrderResponse(**order)
+app/api/v1/endpoints/orders.py-62-
+app/api/v1/endpoints/orders.py-63-    @router.patch("/{order_id}/status", response_model=OrderResponse)
+app/api/v1/endpoints/orders.py-64-    async def update_order_status(
+app/api/v1/endpoints/orders.py-65-        order_id: str = Path(...),
+app/api/v1/endpoints/orders.py-66-        payload: OrderStatusUpdate = ...,
+app/api/v1/endpoints/orders.py:67:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/orders.py-68-    ) -> OrderResponse:
+app/api/v1/endpoints/orders.py-69-        """Transitions order status (pending -> accepted -> preparing -> ready -> served)."""
+app/api/v1/endpoints/orders.py-70-        existing = order_service.get_order(order_id)
+app/api/v1/endpoints/orders.py-71-        require_tenant_access(
+app/api/v1/endpoints/orders.py-72-            existing["restaurant_id"],
+app/api/v1/endpoints/orders.py-73-            user,
+app/api/v1/endpoints/orders.py-74-            allowed_roles=["owner", "admin", "manager", "chef", "waiter", "staff"],
+app/api/v1/endpoints/orders.py-75-        )
+app/api/v1/endpoints/orders.py-76-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/orders.py-77-        updated = order_service.update_order_status(
+app/api/v1/endpoints/orders.py-78-            order_id=order_id,
+app/api/v1/endpoints/orders.py-79-            status=data["status"],
+app/api/v1/endpoints/orders.py-80-            cancellation_reason=data.get("cancellation_reason"),
+app/api/v1/endpoints/orders.py-81-            assigned_waiter_name=data.get("assigned_waiter_name"),
+app/api/v1/endpoints/orders.py-82-        )
+app/api/v1/endpoints/orders.py-83-        return OrderResponse(**updated)
+app/api/v1/endpoints/orders.py-84-
+app/api/v1/endpoints/orders.py-85-except ImportError:
+app/api/v1/endpoints/orders.py-86-    router = None  # type: ignore
+app/api/v1/endpoints/orders.py-87-
+--
+app/api/v1/endpoints/payments.py-11-    PaymentVerificationResponse,
+app/api/v1/endpoints/payments.py-12-)
+app/api/v1/endpoints/payments.py-13-from app.services.payment_service import payment_service
+app/api/v1/endpoints/payments.py-14-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/payments.py-15-from app.core.exceptions import VSWBaseException, UnauthorizedException
+app/api/v1/endpoints/payments.py-16-
+app/api/v1/endpoints/payments.py-17-try:
+app/api/v1/endpoints/payments.py-18-    from fastapi import APIRouter, Depends, Header, Path, Query
+app/api/v1/endpoints/payments.py:19:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/payments.py-20-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/payments.py-21-
+app/api/v1/endpoints/payments.py-22-    router = APIRouter(prefix="/payments", tags=["7. Payment Management & PhonePe UPI"])
+app/api/v1/endpoints/payments.py-23-
+app/api/v1/endpoints/payments.py-24-    @router.post("/phonepe/initiate", response_model=PhonePeInitiateResponse)
+app/api/v1/endpoints/payments.py-25-    async def initiate_phonepe(
+app/api/v1/endpoints/payments.py-26-        payload: PhonePeInitiateRequest,
+app/api/v1/endpoints/payments.py-27-    ) -> PhonePeInitiateResponse:
+app/api/v1/endpoints/payments.py-28-        """Initiates a PhonePe UPI payment session and generates standard UPI intent string."""
+app/api/v1/endpoints/payments.py-29-        res = payment_service.initiate_phonepe_payment(
+app/api/v1/endpoints/payments.py-30-            order_id=payload.order_id,
+app/api/v1/endpoints/payments.py-31-            restaurant_id=payload.restaurant_id,
+app/api/v1/endpoints/payments.py-32-            amount_paise=payload.amount_paise,
+app/api/v1/endpoints/payments.py-33-            idempotency_key=payload.idempotency_key,
+app/api/v1/endpoints/payments.py-34-            customer_phone=payload.customer_phone,
+app/api/v1/endpoints/payments.py-35-        )
+app/api/v1/endpoints/payments.py-36-        return PhonePeInitiateResponse(**res)
+app/api/v1/endpoints/payments.py-37-
+app/api/v1/endpoints/payments.py-38-    @router.post("/phonepe/verify", response_model=PaymentVerificationResponse)
+app/api/v1/endpoints/payments.py-39-    async def verify_phonepe(
+--
+app/api/v1/endpoints/payments.py-50-            provider_transaction_id=payload.get("provider_transaction_id", "PHONEPE_UPI_VERIFIED"),
+app/api/v1/endpoints/payments.py-51-            status=payload.get("status", "SUCCESS"),
+app/api/v1/endpoints/payments.py-52-        )
+app/api/v1/endpoints/payments.py-53-        return PaymentVerificationResponse(**res)
+app/api/v1/endpoints/payments.py-54-
+app/api/v1/endpoints/payments.py-55-    @router.post("/counter-collect", response_model=PaymentVerificationResponse)
+app/api/v1/endpoints/payments.py-56-    async def collect_counter_payment(
+app/api/v1/endpoints/payments.py-57-        payload: CounterPaymentCollectRequest,
+app/api/v1/endpoints/payments.py:58:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/payments.py-59-    ) -> PaymentVerificationResponse:
+app/api/v1/endpoints/payments.py-60-        """Waiters or cashiers collect cash / counter UPI and mark order paid."""
+app/api/v1/endpoints/payments.py-61-        require_tenant_access(
+app/api/v1/endpoints/payments.py-62-            payload.restaurant_id,
+app/api/v1/endpoints/payments.py-63-            user,
+app/api/v1/endpoints/payments.py-64-            allowed_roles=["owner", "admin", "manager", "cashier", "waiter", "staff"],
+app/api/v1/endpoints/payments.py-65-        )
+app/api/v1/endpoints/payments.py-66-        res = payment_service.collect_counter_payment(
+app/api/v1/endpoints/payments.py-67-            order_id=payload.order_id,
+app/api/v1/endpoints/payments.py-68-            restaurant_id=payload.restaurant_id,
+app/api/v1/endpoints/payments.py-69-            amount_paise=payload.amount_paise,
+app/api/v1/endpoints/payments.py-70-            payment_method=payload.payment_method,
+app/api/v1/endpoints/payments.py-71-            collected_by_staff_id=user.user_id,
+app/api/v1/endpoints/payments.py-72-        )
+app/api/v1/endpoints/payments.py-73-        return PaymentVerificationResponse(**res)
+app/api/v1/endpoints/payments.py-74-
+app/api/v1/endpoints/payments.py-75-except ImportError:
+app/api/v1/endpoints/payments.py-76-    router = None  # type: ignore
+app/api/v1/endpoints/payments.py-77-
+app/api/v1/endpoints/payments.py-78-
+--
+app/api/v1/endpoints/pos.py-7-from app.schemas.pos_kitchen import WaiterAssignmentRequest, POSReconciliationResponse
+app/api/v1/endpoints/pos.py-8-from app.schemas.order import OrderResponse
+app/api/v1/endpoints/pos.py-9-from app.services.pos_service import pos_service
+app/api/v1/endpoints/pos.py-10-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/pos.py-11-from app.core.exceptions import VSWBaseException, UnauthorizedException
+app/api/v1/endpoints/pos.py-12-
+app/api/v1/endpoints/pos.py-13-try:
+app/api/v1/endpoints/pos.py-14-    from fastapi import APIRouter, Depends, Header, Path, Query
+app/api/v1/endpoints/pos.py:15:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/pos.py-16-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/pos.py-17-
+app/api/v1/endpoints/pos.py-18-    router = APIRouter(prefix="/pos", tags=["8. POS & Billing"])
+app/api/v1/endpoints/pos.py-19-
+app/api/v1/endpoints/pos.py-20-    @router.post("/waiter-assign", response_model=OrderResponse)
+app/api/v1/endpoints/pos.py-21-    async def assign_waiter(
+app/api/v1/endpoints/pos.py-22-        payload: WaiterAssignmentRequest,
+app/api/v1/endpoints/pos.py:23:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/pos.py-24-    ) -> OrderResponse:
+app/api/v1/endpoints/pos.py-25-        """Assigns a floor waiter to an active dining order."""
+app/api/v1/endpoints/pos.py-26-        updated = pos_service.assign_waiter_to_order(
+app/api/v1/endpoints/pos.py-27-            order_id=payload.order_id,
+app/api/v1/endpoints/pos.py-28-            waiter_id=payload.waiter_id,
+app/api/v1/endpoints/pos.py-29-            waiter_name=payload.waiter_name,
+app/api/v1/endpoints/pos.py-30-        )
+app/api/v1/endpoints/pos.py-31-        return OrderResponse(**updated)
+app/api/v1/endpoints/pos.py-32-
+app/api/v1/endpoints/pos.py-33-    @router.get("/reconciliation", response_model=POSReconciliationResponse)
+app/api/v1/endpoints/pos.py-34-    async def get_reconciliation(
+app/api/v1/endpoints/pos.py-35-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/pos.py-36-        date: Optional[str] = Query(None),
+app/api/v1/endpoints/pos.py:37:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/pos.py-38-    ) -> POSReconciliationResponse:
+app/api/v1/endpoints/pos.py-39-        """Returns daily sales totals, GST breakdown, and settlement split."""
+app/api/v1/endpoints/pos.py-40-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/pos.py-41-        res = pos_service.get_daily_reconciliation(restaurant_id, date)
+app/api/v1/endpoints/pos.py-42-        return POSReconciliationResponse(**res)
+app/api/v1/endpoints/pos.py-43-
+app/api/v1/endpoints/pos.py-44-except ImportError:
+app/api/v1/endpoints/pos.py-45-    router = None  # type: ignore
+app/api/v1/endpoints/pos.py-46-
+app/api/v1/endpoints/pos.py-47-
+app/api/v1/endpoints/pos.py-48-def handle_pos_dispatch(
+app/api/v1/endpoints/pos.py-49-    method: str,
+app/api/v1/endpoints/pos.py-50-    path: str,
+app/api/v1/endpoints/pos.py-51-    body: Dict[str, Any],
+app/api/v1/endpoints/pos.py-52-    headers: Dict[str, str],
+app/api/v1/endpoints/pos.py-53-    query_params: Optional[Dict[str, str]] = None,
+app/api/v1/endpoints/pos.py-54-) -> tuple[int, Dict[str, Any]]:
+app/api/v1/endpoints/pos.py-55-    """Standard library dispatcher for /api/v1/pos routes."""
+app/api/v1/endpoints/pos.py-56-    clean_path = path.rstrip("/")
+app/api/v1/endpoints/pos.py-57-    query_params = query_params or {}
+--
+app/api/v1/endpoints/reports.py-6-from typing import Dict, Any, List, Optional
+app/api/v1/endpoints/reports.py-7-from app.schemas.admin_reporting import SalesAnalyticsResponse, TopDishItem
+app/api/v1/endpoints/reports.py-8-from app.services.reporting_service import reporting_service
+app/api/v1/endpoints/reports.py-9-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/reports.py-10-from app.core.exceptions import VSWBaseException, UnauthorizedException
+app/api/v1/endpoints/reports.py-11-
+app/api/v1/endpoints/reports.py-12-try:
+app/api/v1/endpoints/reports.py-13-    from fastapi import APIRouter, Depends, Header, Query
+app/api/v1/endpoints/reports.py:14:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/reports.py-15-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/reports.py-16-
+app/api/v1/endpoints/reports.py-17-    router = APIRouter(prefix="/reports", tags=["17. Reporting & Analytics"])
+app/api/v1/endpoints/reports.py-18-
+app/api/v1/endpoints/reports.py-19-    @router.get("/sales-summary", response_model=SalesAnalyticsResponse)
+app/api/v1/endpoints/reports.py-20-    async def get_sales_summary(
+app/api/v1/endpoints/reports.py-21-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/reports.py-22-        period: str = Query("last_30_days"),
+app/api/v1/endpoints/reports.py:23:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/reports.py-24-    ) -> SalesAnalyticsResponse:
+app/api/v1/endpoints/reports.py-25-        """Returns gross revenue, net revenue, GST totals, and top-selling dishes."""
+app/api/v1/endpoints/reports.py-26-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/reports.py-27-        res = reporting_service.get_sales_analytics(restaurant_id, period)
+app/api/v1/endpoints/reports.py-28-        return SalesAnalyticsResponse(
+app/api/v1/endpoints/reports.py-29-            restaurant_id=res["restaurant_id"],
+app/api/v1/endpoints/reports.py-30-            period=res["period"],
+app/api/v1/endpoints/reports.py-31-            total_orders=res["total_orders"],
+app/api/v1/endpoints/reports.py-32-            gross_revenue_paise=res["gross_revenue_paise"],
+app/api/v1/endpoints/reports.py-33-            net_revenue_paise=res["net_revenue_paise"],
+app/api/v1/endpoints/reports.py-34-            gst_collected_paise=res["gst_collected_paise"],
+app/api/v1/endpoints/reports.py-35-            average_order_value_paise=res["average_order_value_paise"],
+app/api/v1/endpoints/reports.py-36-            top_selling_items=[TopDishItem(**it) for it in res["top_selling_items"]],
+app/api/v1/endpoints/reports.py-37-        )
+app/api/v1/endpoints/reports.py-38-
+app/api/v1/endpoints/reports.py-39-except ImportError:
+app/api/v1/endpoints/reports.py-40-    router = None  # type: ignore
+app/api/v1/endpoints/reports.py-41-
+app/api/v1/endpoints/reports.py-42-
+app/api/v1/endpoints/reports.py-43-def handle_reports_dispatch(
+--
+app/api/v1/endpoints/restaurants.py-13-    BranchResponse,
+app/api/v1/endpoints/restaurants.py-14-)
+app/api/v1/endpoints/restaurants.py-15-from app.services.restaurant_service import restaurant_service
+app/api/v1/endpoints/restaurants.py-16-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/restaurants.py-17-from app.core.exceptions import VSWBaseException, UnauthorizedException, ForbiddenException
+app/api/v1/endpoints/restaurants.py-18-
+app/api/v1/endpoints/restaurants.py-19-try:
+app/api/v1/endpoints/restaurants.py-20-    from fastapi import APIRouter, Depends, Header, Path, Query
+app/api/v1/endpoints/restaurants.py:21:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/restaurants.py-22-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/restaurants.py-23-
+app/api/v1/endpoints/restaurants.py-24-    router = APIRouter(prefix="/restaurants", tags=["2. Restaurant & Branch Management"])
+app/api/v1/endpoints/restaurants.py-25-
+app/api/v1/endpoints/restaurants.py-26-    @router.get("", response_model=List[RestaurantResponse])
+app/api/v1/endpoints/restaurants.py-27-    async def list_restaurants(
+app/api/v1/endpoints/restaurants.py:28:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/restaurants.py-29-    ) -> List[RestaurantResponse]:
+app/api/v1/endpoints/restaurants.py-30-        """Lists all restaurants accessible by the current authenticated user."""
+app/api/v1/endpoints/restaurants.py-31-        data = restaurant_service.list_restaurants_for_user(
+app/api/v1/endpoints/restaurants.py-32-            user_id=user.user_id,
+app/api/v1/endpoints/restaurants.py-33-            is_super_admin=user.is_super_admin,
+app/api/v1/endpoints/restaurants.py-34-        )
+app/api/v1/endpoints/restaurants.py-35-        return [RestaurantResponse(**r) for r in data]
+app/api/v1/endpoints/restaurants.py-36-
+app/api/v1/endpoints/restaurants.py-37-    @router.post("/register", response_model=RestaurantRegistrationResponse, status_code=201)
+app/api/v1/endpoints/restaurants.py-38-    async def register_restaurant(
+app/api/v1/endpoints/restaurants.py-39-        payload: RestaurantCreate,
+app/api/v1/endpoints/restaurants.py:40:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/restaurants.py-41-    ) -> RestaurantRegistrationResponse:
+app/api/v1/endpoints/restaurants.py-42-        """Full restaurant registration: provisions restaurant, main branch, owner role, starter tables, categories, and subscription."""
+app/api/v1/endpoints/restaurants.py-43-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/restaurants.py-44-        result = restaurant_service.register_restaurant(
+app/api/v1/endpoints/restaurants.py-45-            data=data,
+app/api/v1/endpoints/restaurants.py-46-            owner_id=user.user_id,
+app/api/v1/endpoints/restaurants.py-47-            owner_email=data.get("owner_email") or user.email,
+app/api/v1/endpoints/restaurants.py-48-        )
+app/api/v1/endpoints/restaurants.py-49-        return RestaurantRegistrationResponse(**result)
+app/api/v1/endpoints/restaurants.py-50-
+app/api/v1/endpoints/restaurants.py-51-    @router.post("", response_model=RestaurantResponse, status_code=201)
+app/api/v1/endpoints/restaurants.py-52-    async def create_restaurant(
+app/api/v1/endpoints/restaurants.py-53-        payload: RestaurantCreate,
+app/api/v1/endpoints/restaurants.py:54:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/restaurants.py-55-    ) -> RestaurantResponse:
+app/api/v1/endpoints/restaurants.py-56-        """Registers a new restaurant organization and sets the caller as owner."""
+app/api/v1/endpoints/restaurants.py-57-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/restaurants.py-58-        created = restaurant_service.create_restaurant(
+app/api/v1/endpoints/restaurants.py-59-            data=data,
+app/api/v1/endpoints/restaurants.py-60-            owner_id=user.user_id,
+app/api/v1/endpoints/restaurants.py-61-            owner_email=data.get("owner_email") or user.email,
+app/api/v1/endpoints/restaurants.py-62-        )
+app/api/v1/endpoints/restaurants.py-63-        return RestaurantResponse(**created)
+app/api/v1/endpoints/restaurants.py-64-
+app/api/v1/endpoints/restaurants.py-65-    @router.get("/{restaurant_id}", response_model=RestaurantResponse)
+app/api/v1/endpoints/restaurants.py-66-    async def get_restaurant(
+app/api/v1/endpoints/restaurants.py-67-        restaurant_id: str = Path(...),
+app/api/v1/endpoints/restaurants.py:68:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/restaurants.py-69-    ) -> RestaurantResponse:
+app/api/v1/endpoints/restaurants.py-70-        """Gets single restaurant details, enforcing tenant-level access."""
+app/api/v1/endpoints/restaurants.py-71-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/restaurants.py-72-        restaurant = restaurant_service.get_restaurant(restaurant_id)
+app/api/v1/endpoints/restaurants.py-73-        return RestaurantResponse(**restaurant)
+app/api/v1/endpoints/restaurants.py-74-
+app/api/v1/endpoints/restaurants.py-75-    @router.put("/{restaurant_id}", response_model=RestaurantResponse)
+app/api/v1/endpoints/restaurants.py-76-    async def update_restaurant(
+app/api/v1/endpoints/restaurants.py-77-        restaurant_id: str = Path(...),
+app/api/v1/endpoints/restaurants.py-78-        payload: RestaurantUpdate = ...,
+app/api/v1/endpoints/restaurants.py:79:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/restaurants.py-80-    ) -> RestaurantResponse:
+app/api/v1/endpoints/restaurants.py-81-        """Updates restaurant metadata, UPI VPA, GST, or payment policy."""
+app/api/v1/endpoints/restaurants.py-82-        require_tenant_access(restaurant_id, user, allowed_roles=["owner", "admin"])
+app/api/v1/endpoints/restaurants.py-83-        updates = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else payload.dict(exclude_unset=True)
+app/api/v1/endpoints/restaurants.py-84-        updated = restaurant_service.update_restaurant(restaurant_id, updates)
+app/api/v1/endpoints/restaurants.py-85-        return RestaurantResponse(**updated)
+app/api/v1/endpoints/restaurants.py-86-
+app/api/v1/endpoints/restaurants.py-87-    @router.get("/{restaurant_id}/branches", response_model=List[BranchResponse])
+app/api/v1/endpoints/restaurants.py-88-    async def list_branches(
+app/api/v1/endpoints/restaurants.py-89-        restaurant_id: str = Path(...),
+app/api/v1/endpoints/restaurants.py:90:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/restaurants.py-91-    ) -> List[BranchResponse]:
+app/api/v1/endpoints/restaurants.py-92-        """Lists branches for a given restaurant."""
+app/api/v1/endpoints/restaurants.py-93-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/restaurants.py-94-        branches = restaurant_service.list_branches(restaurant_id)
+app/api/v1/endpoints/restaurants.py-95-        return [BranchResponse(**b) for b in branches]
+app/api/v1/endpoints/restaurants.py-96-
+app/api/v1/endpoints/restaurants.py-97-    @router.post("/{restaurant_id}/branches", response_model=BranchResponse, status_code=201)
+app/api/v1/endpoints/restaurants.py-98-    async def create_branch(
+app/api/v1/endpoints/restaurants.py-99-        restaurant_id: str = Path(...),
+app/api/v1/endpoints/restaurants.py-100-        payload: BranchCreate = ...,
+app/api/v1/endpoints/restaurants.py:101:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/restaurants.py-102-    ) -> BranchResponse:
+app/api/v1/endpoints/restaurants.py-103-        """Adds a new branch location for the restaurant."""
+app/api/v1/endpoints/restaurants.py-104-        require_tenant_access(restaurant_id, user, allowed_roles=["owner", "admin", "manager"])
+app/api/v1/endpoints/restaurants.py-105-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/restaurants.py-106-        branch = restaurant_service.create_branch(restaurant_id, data)
+app/api/v1/endpoints/restaurants.py-107-        return BranchResponse(**branch)
+app/api/v1/endpoints/restaurants.py-108-
+app/api/v1/endpoints/restaurants.py-109-except ImportError:
+app/api/v1/endpoints/restaurants.py-110-    router = None  # type: ignore
+app/api/v1/endpoints/restaurants.py-111-
+app/api/v1/endpoints/restaurants.py-112-
+app/api/v1/endpoints/restaurants.py-113-def handle_restaurants_dispatch(
+app/api/v1/endpoints/restaurants.py-114-    method: str,
+app/api/v1/endpoints/restaurants.py-115-    path: str,
+app/api/v1/endpoints/restaurants.py-116-    body: Dict[str, Any],
+app/api/v1/endpoints/restaurants.py-117-    headers: Dict[str, str],
+app/api/v1/endpoints/restaurants.py-118-    query_params: Optional[Dict[str, str]] = None,
+app/api/v1/endpoints/restaurants.py-119-) -> tuple[int, Dict[str, Any]]:
+app/api/v1/endpoints/restaurants.py-120-    """Standard library dispatcher for /api/v1/restaurants routes."""
+app/api/v1/endpoints/restaurants.py-121-    clean_path = path.rstrip("/")
+--
+app/api/v1/endpoints/rewards.py-11-    RewardRedeemRequest,
+app/api/v1/endpoints/rewards.py-12-)
+app/api/v1/endpoints/rewards.py-13-from app.services.reward_service import reward_service
+app/api/v1/endpoints/rewards.py-14-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/rewards.py-15-from app.core.exceptions import VSWBaseException, UnauthorizedException
+app/api/v1/endpoints/rewards.py-16-
+app/api/v1/endpoints/rewards.py-17-try:
+app/api/v1/endpoints/rewards.py-18-    from fastapi import APIRouter, Depends, Header, Path, Query
+app/api/v1/endpoints/rewards.py:19:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/rewards.py-20-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/rewards.py-21-
+app/api/v1/endpoints/rewards.py-22-    router = APIRouter(prefix="/rewards", tags=["12. Rewards & Coin Engine"])
+app/api/v1/endpoints/rewards.py-23-
+app/api/v1/endpoints/rewards.py-24-    @router.get("/wallet/{customer_phone}", response_model=CustomerWalletResponse)
+app/api/v1/endpoints/rewards.py-25-    async def get_wallet(
+app/api/v1/endpoints/rewards.py-26-        customer_phone: str = Path(...),
+app/api/v1/endpoints/rewards.py-27-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/rewards.py-28-    ) -> CustomerWalletResponse:
+app/api/v1/endpoints/rewards.py-29-        """Gets current coin balance and lifetime statistics for a customer."""
+app/api/v1/endpoints/rewards.py-30-        wallet = reward_service.get_customer_wallet(restaurant_id, customer_phone)
+app/api/v1/endpoints/rewards.py-31-        return CustomerWalletResponse(**wallet)
+app/api/v1/endpoints/rewards.py-32-
+app/api/v1/endpoints/rewards.py-33-    @router.post("/credit", response_model=CustomerWalletResponse)
+app/api/v1/endpoints/rewards.py-34-    async def credit_coins(
+app/api/v1/endpoints/rewards.py-35-        payload: RewardCreditRequest,
+app/api/v1/endpoints/rewards.py:36:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/rewards.py-37-    ) -> CustomerWalletResponse:
+app/api/v1/endpoints/rewards.py-38-        """Idempotently credits reward coins after order payment verification."""
+app/api/v1/endpoints/rewards.py-39-        require_tenant_access(payload.restaurant_id, user)
+app/api/v1/endpoints/rewards.py-40-        res = reward_service.credit_coins_for_order(
+app/api/v1/endpoints/rewards.py-41-            restaurant_id=payload.restaurant_id,
+app/api/v1/endpoints/rewards.py-42-            order_id=payload.reference_order_id,
+app/api/v1/endpoints/rewards.py-43-            customer_phone=payload.customer_phone,
+app/api/v1/endpoints/rewards.py-44-            amount=payload.amount,
+app/api/v1/endpoints/rewards.py-45-        )
+app/api/v1/endpoints/rewards.py-46-        return CustomerWalletResponse(**res["wallet"])
+app/api/v1/endpoints/rewards.py-47-
+app/api/v1/endpoints/rewards.py-48-    @router.post("/redeem", response_model=CustomerWalletResponse)
+app/api/v1/endpoints/rewards.py-49-    async def redeem_coins(
+app/api/v1/endpoints/rewards.py-50-        payload: RewardRedeemRequest,
+app/api/v1/endpoints/rewards.py-51-    ) -> CustomerWalletResponse:
+app/api/v1/endpoints/rewards.py-52-        """Redeems customer coins to discount an active bill."""
+app/api/v1/endpoints/rewards.py-53-        res = reward_service.redeem_coins_on_order(
+app/api/v1/endpoints/rewards.py-54-            restaurant_id=payload.restaurant_id,
+app/api/v1/endpoints/rewards.py-55-            order_id=payload.reference_order_id,
+app/api/v1/endpoints/rewards.py-56-            customer_phone=payload.customer_phone,
+app/api/v1/endpoints/rewards.py-57-            amount=payload.amount,
+app/api/v1/endpoints/rewards.py-58-        )
+app/api/v1/endpoints/rewards.py-59-        return CustomerWalletResponse(**res["wallet"])
+app/api/v1/endpoints/rewards.py-60-
+app/api/v1/endpoints/rewards.py-61-    @router.get("/history", response_model=List[RewardLedgerTransactionResponse])
+app/api/v1/endpoints/rewards.py-62-    async def get_history(
+app/api/v1/endpoints/rewards.py-63-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/rewards.py-64-        customer_phone: Optional[str] = Query(None),
+app/api/v1/endpoints/rewards.py:65:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/rewards.py-66-    ) -> List[RewardLedgerTransactionResponse]:
+app/api/v1/endpoints/rewards.py-67-        """Returns immutable append-only coin ledger transaction log."""
+app/api/v1/endpoints/rewards.py-68-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/rewards.py-69-        txs = reward_service.list_ledger_history(restaurant_id, customer_phone)
+app/api/v1/endpoints/rewards.py-70-        return [RewardLedgerTransactionResponse(**t) for t in txs]
+app/api/v1/endpoints/rewards.py-71-
+app/api/v1/endpoints/rewards.py-72-except ImportError:
+app/api/v1/endpoints/rewards.py-73-    router = None  # type: ignore
+app/api/v1/endpoints/rewards.py-74-
+app/api/v1/endpoints/rewards.py-75-
+app/api/v1/endpoints/rewards.py-76-def handle_rewards_dispatch(
+app/api/v1/endpoints/rewards.py-77-    method: str,
+app/api/v1/endpoints/rewards.py-78-    path: str,
+app/api/v1/endpoints/rewards.py-79-    body: Dict[str, Any],
+app/api/v1/endpoints/rewards.py-80-    headers: Dict[str, str],
+app/api/v1/endpoints/rewards.py-81-    query_params: Optional[Dict[str, str]] = None,
+app/api/v1/endpoints/rewards.py-82-) -> tuple[int, Dict[str, Any]]:
+app/api/v1/endpoints/rewards.py-83-    """Standard library dispatcher for /api/v1/rewards routes."""
+app/api/v1/endpoints/rewards.py-84-    clean_path = path.rstrip("/")
+app/api/v1/endpoints/rewards.py-85-    query_params = query_params or {}
+--
+app/api/v1/endpoints/subscriptions.py-11-    SubscriptionEnrollResponse,
+app/api/v1/endpoints/subscriptions.py-12-)
+app/api/v1/endpoints/subscriptions.py-13-from app.services.admin_service import admin_service
+app/api/v1/endpoints/subscriptions.py-14-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/subscriptions.py-15-from app.core.exceptions import VSWBaseException, UnauthorizedException, ValidationException
+app/api/v1/endpoints/subscriptions.py-16-
+app/api/v1/endpoints/subscriptions.py-17-try:
+app/api/v1/endpoints/subscriptions.py-18-    from fastapi import APIRouter, Depends, Header, Query, status
+app/api/v1/endpoints/subscriptions.py:19:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/subscriptions.py-20-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/subscriptions.py-21-
+app/api/v1/endpoints/subscriptions.py-22-    router = APIRouter(prefix="/subscriptions", tags=["15. Subscription Management"])
+app/api/v1/endpoints/subscriptions.py-23-
+app/api/v1/endpoints/subscriptions.py-24-    @router.get("/plans", response_model=List[SubscriptionPlan])
+app/api/v1/endpoints/subscriptions.py-25-    async def get_plans() -> List[SubscriptionPlan]:
+app/api/v1/endpoints/subscriptions.py-26-        """Lists available SaaS tiers: Starter, Growth, Professional."""
+app/api/v1/endpoints/subscriptions.py-27-        plans = admin_service.list_subscription_plans()
+app/api/v1/endpoints/subscriptions.py-28-        return [SubscriptionPlan(**p) for p in plans]
+app/api/v1/endpoints/subscriptions.py-29-
+app/api/v1/endpoints/subscriptions.py-30-    @router.get("/current", response_model=SubscriptionResponse)
+app/api/v1/endpoints/subscriptions.py-31-    async def get_current_subscription(
+app/api/v1/endpoints/subscriptions.py-32-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/subscriptions.py:33:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/subscriptions.py-34-    ) -> SubscriptionResponse:
+app/api/v1/endpoints/subscriptions.py-35-        """Returns active subscription plan and resource quotas for a restaurant."""
+app/api/v1/endpoints/subscriptions.py-36-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/subscriptions.py-37-        sub = admin_service.get_tenant_subscription(restaurant_id)
+app/api/v1/endpoints/subscriptions.py-38-        return SubscriptionResponse(**sub)
+app/api/v1/endpoints/subscriptions.py-39-
+app/api/v1/endpoints/subscriptions.py-40-    @router.post("/subscribe", response_model=SubscriptionEnrollResponse, status_code=status.HTTP_200_OK)
+app/api/v1/endpoints/subscriptions.py-41-    async def subscribe_plan(
+app/api/v1/endpoints/subscriptions.py-42-        payload: SubscribeRequest,
+app/api/v1/endpoints/subscriptions.py:43:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/subscriptions.py-44-    ) -> SubscriptionEnrollResponse:
+app/api/v1/endpoints/subscriptions.py-45-        """Enrolls or upgrades a restaurant into a chosen subscription tier with instant access."""
+app/api/v1/endpoints/subscriptions.py-46-        require_tenant_access(payload.restaurant_id, user)
+app/api/v1/endpoints/subscriptions.py-47-        sub = admin_service.subscribe_tenant(
+app/api/v1/endpoints/subscriptions.py-48-            restaurant_id=payload.restaurant_id,
+app/api/v1/endpoints/subscriptions.py-49-            plan_id=payload.plan_id,
+app/api/v1/endpoints/subscriptions.py-50-            payment_method=payload.payment_method,
+app/api/v1/endpoints/subscriptions.py-51-            upi_transaction_id=payload.upi_transaction_id,
+app/api/v1/endpoints/subscriptions.py-52-            billing_cycle=payload.billing_cycle,
+app/api/v1/endpoints/subscriptions.py-53-            amount_paid_paise=payload.amount_paid_paise,
+app/api/v1/endpoints/subscriptions.py-54-        )
+app/api/v1/endpoints/subscriptions.py-55-        return SubscriptionEnrollResponse(
+app/api/v1/endpoints/subscriptions.py-56-            success=True,
+app/api/v1/endpoints/subscriptions.py-57-            message=f"Successfully subscribed {sub['plan_name']} plan! All plan features are now active.",
+app/api/v1/endpoints/subscriptions.py-58-            subscription=sub,
+app/api/v1/endpoints/subscriptions.py-59-        )
+app/api/v1/endpoints/subscriptions.py-60-
+app/api/v1/endpoints/subscriptions.py-61-except ImportError:
+app/api/v1/endpoints/subscriptions.py-62-    router = None  # type: ignore
+app/api/v1/endpoints/subscriptions.py-63-
+--
+app/api/v1/endpoints/tables.py-11-    QRValidationResponse,
+app/api/v1/endpoints/tables.py-12-)
+app/api/v1/endpoints/tables.py-13-from app.services.table_service import table_service
+app/api/v1/endpoints/tables.py-14-from app.integrations.firebase_auth import verify_firebase_id_token
+app/api/v1/endpoints/tables.py-15-from app.core.exceptions import VSWBaseException, UnauthorizedException, ValidationException
+app/api/v1/endpoints/tables.py-16-
+app/api/v1/endpoints/tables.py-17-try:
+app/api/v1/endpoints/tables.py-18-    from fastapi import APIRouter, Depends, Header, Path, Query
+app/api/v1/endpoints/tables.py:19:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/tables.py-20-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/tables.py-21-
+app/api/v1/endpoints/tables.py-22-    router = APIRouter(prefix="/tables", tags=["3. Table & QR Management"])
+app/api/v1/endpoints/tables.py-23-
+app/api/v1/endpoints/tables.py-24-    @router.get("/qr/{qr_token}", response_model=QRValidationResponse)
+app/api/v1/endpoints/tables.py-25-    async def resolve_qr_code(qr_token: str = Path(...)) -> QRValidationResponse:
+app/api/v1/endpoints/tables.py-26-        """
+app/api/v1/endpoints/tables.py-27-        PUBLIC customer endpoint:
+app/api/v1/endpoints/tables.py-28-        Resolves a scanned physical table QR token into verified restaurant and table metadata.
+app/api/v1/endpoints/tables.py-29-        """
+app/api/v1/endpoints/tables.py-30-        data = table_service.resolve_qr_token(qr_token)
+app/api/v1/endpoints/tables.py-31-        return QRValidationResponse(**data)
+app/api/v1/endpoints/tables.py-32-
+app/api/v1/endpoints/tables.py-33-    @router.get("", response_model=List[TableResponse])
+app/api/v1/endpoints/tables.py-34-    async def list_tables(
+app/api/v1/endpoints/tables.py-35-        restaurant_id: str = Query(...),
+app/api/v1/endpoints/tables.py-36-        branch_id: Optional[str] = Query(None),
+app/api/v1/endpoints/tables.py:37:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/tables.py-38-    ) -> List[TableResponse]:
+app/api/v1/endpoints/tables.py-39-        """Lists dining tables for a restaurant."""
+app/api/v1/endpoints/tables.py-40-        require_tenant_access(restaurant_id, user)
+app/api/v1/endpoints/tables.py-41-        tables = table_service.list_tables(restaurant_id, branch_id)
+app/api/v1/endpoints/tables.py-42-        return [TableResponse(**t) for t in tables]
+app/api/v1/endpoints/tables.py-43-
+app/api/v1/endpoints/tables.py-44-    @router.post("", response_model=TableResponse, status_code=201)
+app/api/v1/endpoints/tables.py-45-    async def create_table(
+app/api/v1/endpoints/tables.py-46-        payload: TableCreate,
+app/api/v1/endpoints/tables.py:47:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/tables.py-48-    ) -> TableResponse:
+app/api/v1/endpoints/tables.py-49-        """Adds a dining table and generates an unguessable QR token."""
+app/api/v1/endpoints/tables.py-50-        require_tenant_access(payload.restaurant_id, user, allowed_roles=["owner", "admin", "manager"])
+app/api/v1/endpoints/tables.py-51-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/tables.py-52-        created = table_service.create_table(payload.restaurant_id, data)
+app/api/v1/endpoints/tables.py-53-        return TableResponse(**created)
+app/api/v1/endpoints/tables.py-54-
+app/api/v1/endpoints/tables.py-55-    @router.post("/{table_id}/regenerate-qr", response_model=TableResponse)
+app/api/v1/endpoints/tables.py-56-    async def regenerate_table_qr(
+app/api/v1/endpoints/tables.py-57-        table_id: str = Path(...),
+app/api/v1/endpoints/tables.py:58:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/tables.py-59-    ) -> TableResponse:
+app/api/v1/endpoints/tables.py-60-        """Regenerates a table's QR token if the physical code has been compromised."""
+app/api/v1/endpoints/tables.py-61-        existing = table_service.get_table(table_id)
+app/api/v1/endpoints/tables.py-62-        require_tenant_access(existing["restaurant_id"], user, allowed_roles=["owner", "admin", "manager"])
+app/api/v1/endpoints/tables.py-63-        regenerated = table_service.regenerate_qr(table_id)
+app/api/v1/endpoints/tables.py-64-        return TableResponse(**regenerated)
+app/api/v1/endpoints/tables.py-65-
+app/api/v1/endpoints/tables.py-66-except ImportError:
+app/api/v1/endpoints/tables.py-67-    router = None  # type: ignore
+app/api/v1/endpoints/tables.py-68-
+app/api/v1/endpoints/tables.py-69-
+app/api/v1/endpoints/tables.py-70-def handle_tables_dispatch(
+app/api/v1/endpoints/tables.py-71-    method: str,
+app/api/v1/endpoints/tables.py-72-    path: str,
+app/api/v1/endpoints/tables.py-73-    body: Dict[str, Any],
+app/api/v1/endpoints/tables.py-74-    headers: Dict[str, str],
+app/api/v1/endpoints/tables.py-75-    query_params: Optional[Dict[str, str]] = None,
+app/api/v1/endpoints/tables.py-76-) -> tuple[int, Dict[str, Any]]:
+app/api/v1/endpoints/tables.py-77-    """Standard library dispatcher for /api/v1/tables routes."""
+app/api/v1/endpoints/tables.py-78-    clean_path = path.rstrip("/")
+--
+app/api/v1/endpoints/waiters.py-11-    from app.schemas.waiter import (
+app/api/v1/endpoints/waiters.py-12-        WaiterCreate,
+app/api/v1/endpoints/waiters.py-13-        WaiterUpdate,
+app/api/v1/endpoints/waiters.py-14-        WaiterResponse,
+app/api/v1/endpoints/waiters.py-15-        WaiterAssignOrderRequest,
+app/api/v1/endpoints/waiters.py-16-        ServiceCallRequest,
+app/api/v1/endpoints/waiters.py-17-        ServiceCallResponse,
+app/api/v1/endpoints/waiters.py-18-    )
+app/api/v1/endpoints/waiters.py:19:    from app.middleware.auth import get_current_user, require_tenant_access
+app/api/v1/endpoints/waiters.py-20-    from app.schemas.auth import UserContext
+app/api/v1/endpoints/waiters.py-21-
+app/api/v1/endpoints/waiters.py-22-    router = APIRouter(prefix="/waiters", tags=["Waiters & Floor Service"])
+app/api/v1/endpoints/waiters.py-23-
+app/api/v1/endpoints/waiters.py-24-    @router.get("", response_model=List[WaiterResponse])
+app/api/v1/endpoints/waiters.py-25-    async def list_waiters(
+app/api/v1/endpoints/waiters.py-26-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/waiters.py-27-        active_only: bool = Query(True),
+app/api/v1/endpoints/waiters.py:28:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/waiters.py-29-    ) -> List[WaiterResponse]:
+app/api/v1/endpoints/waiters.py-30-        """Lists active waiters for the restaurant with served order counts."""
+app/api/v1/endpoints/waiters.py-31-        require_tenant_access(restaurant_id, user, allowed_roles=["owner", "admin", "manager", "cashier", "waiter"])
+app/api/v1/endpoints/waiters.py-32-        results = waiter_service.list_waiters(restaurant_id, active_only)
+app/api/v1/endpoints/waiters.py-33-        return [WaiterResponse(**w) for w in results]
+app/api/v1/endpoints/waiters.py-34-
+app/api/v1/endpoints/waiters.py-35-    @router.post("", response_model=WaiterResponse, status_code=status.HTTP_201_CREATED)
+app/api/v1/endpoints/waiters.py-36-    async def create_waiter(
+app/api/v1/endpoints/waiters.py-37-        payload: WaiterCreate = ...,
+app/api/v1/endpoints/waiters.py:38:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/waiters.py-39-    ) -> WaiterResponse:
+app/api/v1/endpoints/waiters.py-40-        """Registers a new floor waiter with employee code and assigned sections."""
+app/api/v1/endpoints/waiters.py-41-        require_tenant_access(payload.restaurant_id, user, allowed_roles=["owner", "admin", "manager"])
+app/api/v1/endpoints/waiters.py-42-        data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+app/api/v1/endpoints/waiters.py-43-        created = waiter_service.create_waiter(payload.restaurant_id, data)
+app/api/v1/endpoints/waiters.py-44-        return WaiterResponse(**created)
+app/api/v1/endpoints/waiters.py-45-
+app/api/v1/endpoints/waiters.py-46-    @router.put("/{waiter_id}", response_model=WaiterResponse)
+app/api/v1/endpoints/waiters.py-47-    async def update_waiter(
+app/api/v1/endpoints/waiters.py-48-        waiter_id: str = Path(...),
+app/api/v1/endpoints/waiters.py-49-        payload: WaiterUpdate = ...,
+app/api/v1/endpoints/waiters.py:50:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/waiters.py-51-    ) -> WaiterResponse:
+app/api/v1/endpoints/waiters.py-52-        """Updates waiter contact info or floor section assignments."""
+app/api/v1/endpoints/waiters.py-53-        updates = payload.model_dump(exclude_unset=True) if hasattr(payload, "model_dump") else payload.dict(exclude_unset=True)
+app/api/v1/endpoints/waiters.py-54-        updated = waiter_service.update_waiter(waiter_id, updates)
+app/api/v1/endpoints/waiters.py-55-        return WaiterResponse(**updated)
+app/api/v1/endpoints/waiters.py-56-
+app/api/v1/endpoints/waiters.py-57-    @router.delete("/{waiter_id}")
+app/api/v1/endpoints/waiters.py-58-    async def delete_waiter(
+app/api/v1/endpoints/waiters.py-59-        waiter_id: str = Path(...),
+app/api/v1/endpoints/waiters.py:60:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/waiters.py-61-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/waiters.py-62-        """Removes a waiter from the floor staff registry."""
+app/api/v1/endpoints/waiters.py-63-        waiter_service.delete_waiter(waiter_id)
+app/api/v1/endpoints/waiters.py-64-        return {"success": True, "message": f"Waiter '{waiter_id}' removed."}
+app/api/v1/endpoints/waiters.py-65-
+app/api/v1/endpoints/waiters.py-66-    @router.post("/assign-order")
+app/api/v1/endpoints/waiters.py-67-    async def assign_waiter_to_order(
+app/api/v1/endpoints/waiters.py-68-        payload: WaiterAssignOrderRequest = ...,
+app/api/v1/endpoints/waiters.py:69:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/waiters.py-70-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/waiters.py-71-        """Assigns a floor waiter to an active order ticket."""
+app/api/v1/endpoints/waiters.py-72-        return waiter_service.assign_to_order(
+app/api/v1/endpoints/waiters.py-73-            restaurant_id=user.restaurant_id or "rest_demo_annapurna",
+app/api/v1/endpoints/waiters.py-74-            order_id=payload.order_id,
+app/api/v1/endpoints/waiters.py-75-            waiter_id=payload.waiter_id,
+app/api/v1/endpoints/waiters.py-76-        )
+app/api/v1/endpoints/waiters.py-77-
+app/api/v1/endpoints/waiters.py-78-    @router.post("/mark-served")
+app/api/v1/endpoints/waiters.py-79-    async def mark_order_served(
+app/api/v1/endpoints/waiters.py-80-        payload: WaiterAssignOrderRequest = ...,
+app/api/v1/endpoints/waiters.py:81:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/waiters.py-82-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/waiters.py-83-        """Marks an order ticket as served by the waiter and increments their metric."""
+app/api/v1/endpoints/waiters.py-84-        return waiter_service.mark_order_served(payload.order_id, payload.waiter_id)
+app/api/v1/endpoints/waiters.py-85-
+app/api/v1/endpoints/waiters.py-86-    @router.post("/service-call", response_model=ServiceCallResponse)
+app/api/v1/endpoints/waiters.py-87-    async def call_waiter_from_table(
+app/api/v1/endpoints/waiters.py-88-        payload: ServiceCallRequest = ...,
+app/api/v1/endpoints/waiters.py-89-    ) -> ServiceCallResponse:
+app/api/v1/endpoints/waiters.py-90-        """Customer buzzer from table QR menu to request service or water."""
+app/api/v1/endpoints/waiters.py-91-        record = waiter_service.call_waiter_from_table(
+app/api/v1/endpoints/waiters.py-92-            restaurant_id=payload.restaurant_id,
+app/api/v1/endpoints/waiters.py-93-            table_number=payload.table_number,
+app/api/v1/endpoints/waiters.py-94-            service_type=payload.service_type,
+app/api/v1/endpoints/waiters.py-95-            notes=payload.notes,
+app/api/v1/endpoints/waiters.py-96-        )
+app/api/v1/endpoints/waiters.py-97-        return ServiceCallResponse(**record)
+app/api/v1/endpoints/waiters.py-98-
+app/api/v1/endpoints/waiters.py-99-    @router.get("/service-calls")
+app/api/v1/endpoints/waiters.py-100-    async def list_service_calls(
+app/api/v1/endpoints/waiters.py-101-        restaurant_id: str = Query("rest_demo_annapurna"),
+app/api/v1/endpoints/waiters.py-102-        pending_only: bool = Query(True),
+app/api/v1/endpoints/waiters.py:103:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/waiters.py-104-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/waiters.py-105-        """Lists active buzzer requests for restaurant floor staff."""
+app/api/v1/endpoints/waiters.py-106-        calls = waiter_service.list_service_calls(restaurant_id, pending_only)
+app/api/v1/endpoints/waiters.py-107-        return {"success": True, "data": calls}
+app/api/v1/endpoints/waiters.py-108-
+app/api/v1/endpoints/waiters.py-109-    @router.patch("/service-calls/{call_id}/resolve")
+app/api/v1/endpoints/waiters.py-110-    async def resolve_service_call(
+app/api/v1/endpoints/waiters.py-111-        call_id: str = Path(...),
+app/api/v1/endpoints/waiters.py:112:        user: UserContext = Depends(get_current_user),
+app/api/v1/endpoints/waiters.py-113-    ) -> Dict[str, Any]:
+app/api/v1/endpoints/waiters.py-114-        """Resolves an acknowledged table service request."""
+app/api/v1/endpoints/waiters.py-115-        resolved = waiter_service.resolve_service_call(call_id)
+app/api/v1/endpoints/waiters.py-116-        return {"success": True, "data": resolved}
+app/api/v1/endpoints/waiters.py-117-
+app/api/v1/endpoints/waiters.py-118-except ImportError:
+app/api/v1/endpoints/waiters.py-119-    router = None  # type: ignore
+app/api/v1/endpoints/waiters.py-120-
+app/api/v1/endpoints/waiters.py-121-
+app/api/v1/endpoints/waiters.py-122-def handle_waiters_dispatch(
+app/api/v1/endpoints/waiters.py-123-    method: str,
+app/api/v1/endpoints/waiters.py-124-    path: str,
+app/api/v1/endpoints/waiters.py-125-    body: Dict[str, Any],
+app/api/v1/endpoints/waiters.py-126-    headers: Dict[str, str],
+app/api/v1/endpoints/waiters.py-127-    query_params: Optional[Dict[str, str]] = None,
+app/api/v1/endpoints/waiters.py-128-) -> tuple[int, Dict[str, Any]]:
+app/api/v1/endpoints/waiters.py-129-    """Standard library dispatcher for /api/v1/waiters routes."""
+app/api/v1/endpoints/waiters.py-130-    clean_path = path.rstrip("/")
+app/api/v1/endpoints/waiters.py-131-    query_params = query_params or {}
+app/api/v1/endpoints/waiters.py-132-    rest_id = query_params.get("restaurant_id", "rest_demo_annapurna")
+Binary file app/api/v1/endpoints/__pycache__/admin.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/auth.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/branches.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/crm.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/customers.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/inventory.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/kitchen.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/menu.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/orders.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/payments.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/pos.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/reports.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/restaurants.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/rewards.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/subscriptions.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/tables.cpython-311.pyc matches
+Binary file app/api/v1/endpoints/__pycache__/waiters.cpython-311.pyc matches
+--
+app/middleware/auth.py-15-from app.integrations.firebase_auth import verify_firebase_id_token
+app/middleware/auth.py-16-
+app/middleware/auth.py-17-try:
+app/middleware/auth.py-18-    from fastapi import Header, Security
+app/middleware/auth.py-19-    from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+app/middleware/auth.py-20-
+app/middleware/auth.py-21-    security_bearer = HTTPBearer(auto_error=False)
+app/middleware/auth.py-22-
+app/middleware/auth.py:23:    async def get_current_user(
+app/middleware/auth.py-24-        credentials: Optional[HTTPAuthorizationCredentials] = Security(security_bearer),
+app/middleware/auth.py-25-        authorization: Optional[str] = Header(None),
+app/middleware/auth.py-26-    ) -> UserContext:
+app/middleware/auth.py-27-        """
+app/middleware/auth.py-28-        Verify Firebase identity and require an active persistent DB session.
+app/middleware/auth.py-29-        """
+app/middleware/auth.py-30-        raw_token = None
+app/middleware/auth.py-31-
+app/middleware/auth.py-32-        if credentials and credentials.credentials:
+app/middleware/auth.py-33-            raw_token = credentials.credentials
+app/middleware/auth.py-34-        elif authorization:
+app/middleware/auth.py-35-            parts = authorization.strip().split(None, 1)
+app/middleware/auth.py-36-
+app/middleware/auth.py-37-            if len(parts) != 2 or parts[0].lower() != "bearer":
+app/middleware/auth.py-38-                raise UnauthorizedException(
+app/middleware/auth.py-39-                    "A valid Bearer authorization header is required."
+app/middleware/auth.py-40-                )
+app/middleware/auth.py-41-
+app/middleware/auth.py-42-            raw_token = parts[1].strip()
+app/middleware/auth.py-43-
+--
+app/middleware/auth.py-71-        # Confirm that the canonical database user still exists and is active.
+app/middleware/auth.py-72-        db_user = auth_repository.get_user_by_uid(user.user_id)
+app/middleware/auth.py-73-        if not db_user or not db_user.get("is_active", False):
+app/middleware/auth.py-74-            raise UnauthorizedException("User account is unavailable.")
+app/middleware/auth.py-75-
+app/middleware/auth.py-76-        return user
+app/middleware/auth.py-77-
+app/middleware/auth.py-78-except ImportError:
+app/middleware/auth.py:79:    def get_current_user(*args, **kwargs):  # type: ignore
+app/middleware/auth.py-80-        pass
+app/middleware/auth.py-81-
+app/middleware/auth.py-82-
+app/middleware/auth.py-83-def require_roles(allowed_roles: List[str]) -> Callable[[UserContext], UserContext]:
+app/middleware/auth.py-84-    """Dependency factory enforcing user has at least one of the specified roles or super-admin."""
+app/middleware/auth.py-85-    def role_checker(user: UserContext) -> UserContext:
+app/middleware/auth.py-86-        if user.is_super_admin:
+app/middleware/auth.py-87-            return user
+app/middleware/auth.py-88-        user_roles = set(user.roles)
+app/middleware/auth.py-89-        if not user_roles.intersection(set(allowed_roles)):
+app/middleware/auth.py-90-            raise ForbiddenException(
+app/middleware/auth.py-91-                f"Action requires one of roles: {', '.join(allowed_roles)}. User has: {', '.join(user.roles)}"
+app/middleware/auth.py-92-            )
+app/middleware/auth.py-93-        return user
+app/middleware/auth.py-94-    return role_checker
+app/middleware/auth.py-95-
+app/middleware/auth.py-96-
+app/middleware/auth.py-97-def require_tenant_access(
+app/middleware/auth.py-98-    restaurant_id: str,
+app/middleware/auth.py-99-    user: UserContext,
+--
+app/middleware/auth.py.bak_20261212_103609-15-from app.integrations.firebase_auth import verify_firebase_id_token
+app/middleware/auth.py.bak_20261212_103609-16-
+app/middleware/auth.py.bak_20261212_103609-17-try:
+app/middleware/auth.py.bak_20261212_103609-18-    from fastapi import Header, Security
+app/middleware/auth.py.bak_20261212_103609-19-    from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+app/middleware/auth.py.bak_20261212_103609-20-
+app/middleware/auth.py.bak_20261212_103609-21-    security_bearer = HTTPBearer(auto_error=False)
+app/middleware/auth.py.bak_20261212_103609-22-
+app/middleware/auth.py.bak_20261212_103609:23:    async def get_current_user(
+app/middleware/auth.py.bak_20261212_103609-24-        credentials: Optional[HTTPAuthorizationCredentials] = Security(security_bearer),
+app/middleware/auth.py.bak_20261212_103609-25-        authorization: Optional[str] = Header(None),
+app/middleware/auth.py.bak_20261212_103609-26-    ) -> UserContext:
+app/middleware/auth.py.bak_20261212_103609-27-        """
+app/middleware/auth.py.bak_20261212_103609-28-        Verify Firebase identity and require an active persistent DB session.
+app/middleware/auth.py.bak_20261212_103609-29-        """
+app/middleware/auth.py.bak_20261212_103609-30-        raw_token = None
+app/middleware/auth.py.bak_20261212_103609-31-
+app/middleware/auth.py.bak_20261212_103609-32-        if credentials and credentials.credentials:
+app/middleware/auth.py.bak_20261212_103609-33-            raw_token = credentials.credentials
+app/middleware/auth.py.bak_20261212_103609-34-        elif authorization:
+app/middleware/auth.py.bak_20261212_103609-35-            parts = authorization.strip().split(None, 1)
+app/middleware/auth.py.bak_20261212_103609-36-
+app/middleware/auth.py.bak_20261212_103609-37-            if len(parts) != 2 or parts[0].lower() != "bearer":
+app/middleware/auth.py.bak_20261212_103609-38-                raise UnauthorizedException(
+app/middleware/auth.py.bak_20261212_103609-39-                    "A valid Bearer authorization header is required."
+app/middleware/auth.py.bak_20261212_103609-40-                )
+app/middleware/auth.py.bak_20261212_103609-41-
+app/middleware/auth.py.bak_20261212_103609-42-            raw_token = parts[1].strip()
+app/middleware/auth.py.bak_20261212_103609-43-
+--
+app/middleware/auth.py.bak_20261212_103609-73-
+app/middleware/auth.py.bak_20261212_103609-74-        user_data["is_super_admin"] = bool(
+app/middleware/auth.py.bak_20261212_103609-75-            db_user.get("is_super_admin", False)
+app/middleware/auth.py.bak_20261212_103609-76-        )
+app/middleware/auth.py.bak_20261212_103609-77-
+app/middleware/auth.py.bak_20261212_103609-78-        return UserContext(**user_data)
+app/middleware/auth.py.bak_20261212_103609-79-
+app/middleware/auth.py.bak_20261212_103609-80-except ImportError:
+app/middleware/auth.py.bak_20261212_103609:81:    def get_current_user(*args, **kwargs):  # type: ignore
+app/middleware/auth.py.bak_20261212_103609-82-        raise RuntimeError("FastAPI is required for authentication middleware.")
+app/middleware/auth.py.bak_20261212_103609-83-
+app/middleware/auth.py.bak_20261212_103609-84-
+app/middleware/auth.py.bak_20261212_103609-85-def require_roles(
+app/middleware/auth.py.bak_20261212_103609-86-    allowed_roles: List[str],
+app/middleware/auth.py.bak_20261212_103609-87-) -> Callable[[UserContext], UserContext]:
+app/middleware/auth.py.bak_20261212_103609-88-    """Require at least one permitted role or canonical super-admin status."""
+app/middleware/auth.py.bak_20261212_103609-89-
+app/middleware/auth.py.bak_20261212_103609-90-    def role_checker(user: UserContext) -> UserContext:
+app/middleware/auth.py.bak_20261212_103609-91-        if user.is_super_admin:
+app/middleware/auth.py.bak_20261212_103609-92-            return user
+app/middleware/auth.py.bak_20261212_103609-93-
+app/middleware/auth.py.bak_20261212_103609-94-        user_roles = set(user.roles or [])
+app/middleware/auth.py.bak_20261212_103609-95-
+app/middleware/auth.py.bak_20261212_103609-96-        if not user_roles.intersection(set(allowed_roles)):
+app/middleware/auth.py.bak_20261212_103609-97-            raise ForbiddenException(
+app/middleware/auth.py.bak_20261212_103609-98-                f"Action requires one of roles: {', '.join(allowed_roles)}."
+app/middleware/auth.py.bak_20261212_103609-99-            )
+app/middleware/auth.py.bak_20261212_103609-100-
+app/middleware/auth.py.bak_20261212_103609-101-        return user
+Binary file app/middleware/__pycache__/auth.cpython-311.pyc matches

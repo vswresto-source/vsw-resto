@@ -1,0 +1,606 @@
+C:\Users\kiran\AppData\Local\Programs\Python\Python311\Lib\site-packages\pytest_asyncio\plugin.py:208: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.3, pluggy-1.6.0 -- C:\Users\kiran\AppData\Local\Programs\Python\Python311\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\kiran\Desktop\VSW_AGENCY_TRACKING_FRESH\Product 2026\vsw-qr-restaurant-os\backend
+plugins: anyio-4.12.0, asyncio-0.24.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, default_loop_scope=None
+collecting ... collected 7 items
+
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_alembic_upgrade_downgrade_cycle FAILED [ 14%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation FAILED [ 28%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_fresh_user_has_zero_demo_restaurants PASSED [ 42%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_mock_tokens_and_unsigned_jwts_rejected_outside_test PASSED [ 57%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation FAILED [ 71%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_production_config_validation_rejects_insecure_defaults PASSED [ 85%]
+app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_rate_limiting_and_request_id_header PASSED [100%]
+
+================================== FAILURES ===================================
+_______ TestStage1SecureFoundation.test_alembic_upgrade_downgrade_cycle _______
+
+self = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_alembic_upgrade_downgrade_cycle>
+
+    def test_alembic_upgrade_downgrade_cycle(self):
+        """Verify 001 -> 002 -> base -> head Alembic migrations execute cleanly via CLI with full schema parity."""
+        fd, migration_db_path = tempfile.mkstemp(prefix="vsw_alembic_check_", suffix=".db")
+        os.close(fd)
+        alembic_bin = os.path.join(os.path.dirname(sys.executable), "alembic")
+        alembic_ini = os.path.join(BACKEND_ROOT, "alembic.ini")
+        db_url = f"sqlite:///{migration_db_path}"
+        sub_env = {
+            **os.environ,
+            "ENVIRONMENT": "test",
+            "ALLOW_MOCK_AUTH": "true",
+            "TEST_DATABASE_URL": db_url,
+             "DATABASE_URL": db_url,
+        }
+        try:
+>           res_up = subprocess.run(
+                [alembic_bin, "-c", alembic_ini, "upgrade", "head"],
+                cwd=BACKEND_ROOT,
+                env=sub_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+app\tests\test_stage1_foundation.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = False
+popenargs = (['C:\\Users\\kiran\\AppData\\Local\\Programs\\Python\\Python311\\alembic', '-c', 'C:\\Users\\kiran\\Desktop\\VSW_AGENCY_TRACKING_FRESH\\Product 2026\\vsw-qr-restaurant-os\\backend\\alembic.ini', 'upgrade', 'head'],)
+kwargs = {'cwd': 'C:\\Users\\kiran\\Desktop\\VSW_AGENCY_TRACKING_FRESH\\Product 2026\\vsw-qr-restaurant-os\\backend', 'env': {'...gramData', 'ANDROID_SDK_ROOT': 'C:\\Users\\kiran\\AppData\\Local\\Android\\sdk', ...}, 'stderr': -1, 'stdout': -1, ...}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout is given, and the process takes too long, a TimeoutExpired
+        exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+>       with Popen(*popenargs, **kwargs) as process:
+
+C:\Users\kiran\AppData\Local\Programs\Python\Python311\Lib\subprocess.py:548: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\kiran\\AppData\\Local\\Programs\...>
+args = ['C:\\Users\\kiran\\AppData\\Local\\Programs\\Python\\Python311\\alembic', '-c', 'C:\\Users\\kiran\\Desktop\\VSW_AGENCY_TRACKING_FRESH\\Product 2026\\vsw-qr-restaurant-os\\backend\\alembic.ini', 'upgrade', 'head']
+bufsize = -1, executable = None, stdin = None, stdout = -1, stderr = -1
+preexec_fn = None, close_fds = True, shell = False
+cwd = 'C:\\Users\\kiran\\Desktop\\VSW_AGENCY_TRACKING_FRESH\\Product 2026\\vsw-qr-restaurant-os\\backend'
+env = {'ACLOCAL_PATH': 'C:\\Program Files\\Git\\mingw64\\share\\aclocal;C:\\Program Files\\Git\\usr\\share\\aclocal', 'ALLOW...true', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'ANDROID_SDK_ROOT': 'C:\\Users\\kiran\\AppData\\Local\\Android\\sdk', ...}
+universal_newlines = None, startupinfo = None, creationflags = 0
+restore_signals = True, start_new_session = False, pass_fds = ()
+
+    def __init__(self, args, bufsize=-1, executable=None,
+                 stdin=None, stdout=None, stderr=None,
+                 preexec_fn=None, close_fds=True,
+                 shell=False, cwd=None, env=None, universal_newlines=None,
+                 startupinfo=None, creationflags=0,
+                 restore_signals=True, start_new_session=False,
+                 pass_fds=(), *, user=None, group=None, extra_groups=None,
+                 encoding=None, errors=None, text=None, umask=-1, pipesize=-1,
+                 process_group=None):
+        """Create new Popen instance."""
+        if not _can_fork_exec:
+            raise OSError(
+                errno.ENOTSUP, f"{sys.platform} does not support processes."
+            )
+    
+        _cleanup()
+        # Held while anything is calling waitpid before returncode has been
+        # updated to prevent clobbering returncode if wait() or poll() are
+        # called from multiple threads at once.  After acquiring the lock,
+        # code must re-check self.returncode to see if another thread just
+        # finished a waitpid() call.
+        self._waitpid_lock = threading.Lock()
+    
+        self._input = None
+        self._communication_started = False
+        if bufsize is None:
+            bufsize = -1  # Restore default
+        if not isinstance(bufsize, int):
+            raise TypeError("bufsize must be an integer")
+    
+        if pipesize is None:
+            pipesize = -1  # Restore default
+        if not isinstance(pipesize, int):
+            raise TypeError("pipesize must be an integer")
+    
+        if _mswindows:
+            if preexec_fn is not None:
+                raise ValueError("preexec_fn is not supported on Windows "
+                                 "platforms")
+        else:
+            # POSIX
+            if pass_fds and not close_fds:
+                warnings.warn("pass_fds overriding close_fds.", RuntimeWarning)
+                close_fds = True
+            if startupinfo is not None:
+                raise ValueError("startupinfo is only supported on Windows "
+                                 "platforms")
+            if creationflags != 0:
+                raise ValueError("creationflags is only supported on Windows "
+                                 "platforms")
+    
+        self.args = args
+        self.stdin = None
+        self.stdout = None
+        self.stderr = None
+        self.pid = None
+        self.returncode = None
+        self.encoding = encoding
+        self.errors = errors
+        self.pipesize = pipesize
+    
+        # Validate the combinations of text and universal_newlines
+        if (text is not None and universal_newlines is not None
+            and bool(universal_newlines) != bool(text)):
+            raise SubprocessError('Cannot disambiguate when both text '
+                                  'and universal_newlines are supplied but '
+                                  'different. Pass one or the other.')
+    
+        self.text_mode = encoding or errors or text or universal_newlines
+        if self.text_mode and encoding is None:
+            self.encoding = encoding = _text_encoding()
+    
+        # How long to resume waiting on a child after the first ^C.
+        # There is no right value for this.  The purpose is to be polite
+        # yet remain good for interactive users trying to exit a tool.
+        self._sigint_wait_secs = 0.25  # 1/xkcd221.getRandomNumber()
+    
+        self._closed_child_pipe_fds = False
+    
+        if self.text_mode:
+            if bufsize == 1:
+                line_buffering = True
+                # Use the default buffer size for the underlying binary streams
+                # since they don't support line buffering.
+                bufsize = -1
+            else:
+                line_buffering = False
+    
+        if process_group is None:
+            process_group = -1  # The internal APIs are int-only
+    
+        gid = None
+        if group is not None:
+            if not hasattr(os, 'setregid'):
+                raise ValueError("The 'group' parameter is not supported on the "
+                                 "current platform")
+    
+            elif isinstance(group, str):
+                try:
+                    import grp
+                except ImportError:
+                    raise ValueError("The group parameter cannot be a string "
+                                     "on systems without the grp module")
+    
+                gid = grp.getgrnam(group).gr_gid
+            elif isinstance(group, int):
+                gid = group
+            else:
+                raise TypeError("Group must be a string or an integer, not {}"
+                                .format(type(group)))
+    
+            if gid < 0:
+                raise ValueError(f"Group ID cannot be negative, got {gid}")
+    
+        gids = None
+        if extra_groups is not None:
+            if not hasattr(os, 'setgroups'):
+                raise ValueError("The 'extra_groups' parameter is not "
+                                 "supported on the current platform")
+    
+            elif isinstance(extra_groups, str):
+                raise ValueError("Groups must be a list, not a string")
+    
+            gids = []
+            for extra_group in extra_groups:
+                if isinstance(extra_group, str):
+                    try:
+                        import grp
+                    except ImportError:
+                        raise ValueError("Items in extra_groups cannot be "
+                                         "strings on systems without the "
+                                         "grp module")
+    
+                    gids.append(grp.getgrnam(extra_group).gr_gid)
+                elif isinstance(extra_group, int):
+                    gids.append(extra_group)
+                else:
+                    raise TypeError("Items in extra_groups must be a string "
+                                    "or integer, not {}"
+                                    .format(type(extra_group)))
+    
+            # make sure that the gids are all positive here so we can do less
+            # checking in the C code
+            for gid_check in gids:
+                if gid_check < 0:
+                    raise ValueError(f"Group ID cannot be negative, got {gid_check}")
+    
+        uid = None
+        if user is not None:
+            if not hasattr(os, 'setreuid'):
+                raise ValueError("The 'user' parameter is not supported on "
+                                 "the current platform")
+    
+            elif isinstance(user, str):
+                try:
+                    import pwd
+                except ImportError:
+                    raise ValueError("The user parameter cannot be a string "
+                                     "on systems without the pwd module")
+                uid = pwd.getpwnam(user).pw_uid
+            elif isinstance(user, int):
+                uid = user
+            else:
+                raise TypeError("User must be a string or an integer")
+    
+            if uid < 0:
+                raise ValueError(f"User ID cannot be negative, got {uid}")
+    
+        # Input and output objects. The general principle is like
+        # this:
+        #
+        # Parent                   Child
+        # ------                   -----
+        # p2cwrite   ---stdin--->  p2cread
+        # c2pread    <--stdout---  c2pwrite
+        # errread    <--stderr---  errwrite
+        #
+        # On POSIX, the child objects are file descriptors.  On
+        # Windows, these are Windows file handles.  The parent objects
+        # are file descriptors on both platforms.  The parent objects
+        # are -1 when not using PIPEs. The child objects are -1
+        # when not redirecting.
+    
+        (p2cread, p2cwrite,
+         c2pread, c2pwrite,
+         errread, errwrite) = self._get_handles(stdin, stdout, stderr)
+    
+        # From here on, raising exceptions may cause file descriptor leakage
+    
+        # We wrap OS handles *before* launching the child, otherwise a
+        # quickly terminating child could make our fds unwrappable
+        # (see #8458).
+    
+        if _mswindows:
+            if p2cwrite != -1:
+                p2cwrite = msvcrt.open_osfhandle(p2cwrite.Detach(), 0)
+            if c2pread != -1:
+                c2pread = msvcrt.open_osfhandle(c2pread.Detach(), 0)
+            if errread != -1:
+                errread = msvcrt.open_osfhandle(errread.Detach(), 0)
+    
+        try:
+            if p2cwrite != -1:
+                self.stdin = io.open(p2cwrite, 'wb', bufsize)
+                if self.text_mode:
+                    self.stdin = io.TextIOWrapper(self.stdin, write_through=True,
+                            line_buffering=line_buffering,
+                            encoding=encoding, errors=errors)
+            if c2pread != -1:
+                self.stdout = io.open(c2pread, 'rb', bufsize)
+                if self.text_mode:
+                    self.stdout = io.TextIOWrapper(self.stdout,
+                            encoding=encoding, errors=errors)
+            if errread != -1:
+                self.stderr = io.open(errread, 'rb', bufsize)
+                if self.text_mode:
+                    self.stderr = io.TextIOWrapper(self.stderr,
+                            encoding=encoding, errors=errors)
+    
+>           self._execute_child(args, executable, preexec_fn, close_fds,
+                                pass_fds, cwd, env,
+                                startupinfo, creationflags, shell,
+                                p2cread, p2cwrite,
+                                c2pread, c2pwrite,
+                                errread, errwrite,
+                                restore_signals,
+                                gid, gids, uid, umask,
+                                start_new_session, process_group)
+
+C:\Users\kiran\AppData\Local\Programs\Python\Python311\Lib\subprocess.py:1026: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\kiran\\AppData\\Local\\Programs\...>
+args = 'C:\\Users\\kiran\\AppData\\Local\\Programs\\Python\\Python311\\alembic -c "C:\\Users\\kiran\\Desktop\\VSW_AGENCY_TRACKING_FRESH\\Product 2026\\vsw-qr-restaurant-os\\backend\\alembic.ini" upgrade head'
+executable = None, preexec_fn = None, close_fds = False, pass_fds = ()
+cwd = 'C:\\Users\\kiran\\Desktop\\VSW_AGENCY_TRACKING_FRESH\\Product 2026\\vsw-qr-restaurant-os\\backend'
+env = {'ACLOCAL_PATH': 'C:\\Program Files\\Git\\mingw64\\share\\aclocal;C:\\Program Files\\Git\\usr\\share\\aclocal', 'ALLOW...true', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'ANDROID_SDK_ROOT': 'C:\\Users\\kiran\\AppData\\Local\\Android\\sdk', ...}
+startupinfo = <subprocess.STARTUPINFO object at 0x000002B84F1C3350>
+creationflags = 0, shell = False, p2cread = Handle(484), p2cwrite = -1
+c2pread = 11, c2pwrite = Handle(608), errread = 12, errwrite = Handle(936)
+unused_restore_signals = True, unused_gid = None, unused_gids = None
+unused_uid = None, unused_umask = -1, unused_start_new_session = False
+unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+C:\Users\kiran\AppData\Local\Programs\Python\Python311\Lib\subprocess.py:1538: FileNotFoundError
+_ TestStage1SecureFoundation.test_auth_verify_session_persistence_and_logout_revocation _
+
+self = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_auth_verify_session_persistence_and_logout_revocation>
+
+    def test_auth_verify_session_persistence_and_logout_revocation(self):
+        """Verify /auth/verify persists DB user+session+audit and /auth/logout revokes the token."""
+        temp_token = "mock-session-revocation-check"
+        MOCK_TOKENS[temp_token] = {
+            "uid": "usr_session_check_01",
+            "email": "session.check@vsw.in",
+            "email_verified": True,
+            "name": "Session Check User",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            verify_res = self.client.post("/api/v1/auth/verify", json={"id_token": temp_token})
+            self.assertEqual(verify_res.status_code, 200)
+            body = verify_res.json()
+            self.assertTrue(body["success"])
+            session_id = body["session_id"]
+            self.assertIsNotNone(session_id)
+    
+            db = SessionLocal()
+            try:
+                user_row = db.query(User).filter(User.firebase_uid == "usr_session_check_01").first()
+                self.assertIsNotNone(user_row)
+                sess_row = db.query(UserSession).filter(UserSession.id == session_id).first()
+                self.assertIsNotNone(sess_row)
+                self.assertTrue(sess_row.is_active)
+                login_audit = (
+                    db.query(AuditLog)
+                    .filter(AuditLog.actor_uid == "usr_session_check_01", AuditLog.action == "auth.login")
+                    .first()
+                )
+                self.assertIsNotNone(login_audit)
+            finally:
+                db.close()
+    
+            me_res = self.client.get(
+                "/api/v1/auth/me", headers={"Authorization": f"Bearer {temp_token}"}
+            )
+            self.assertEqual(me_res.status_code, 200)
+    
+            logout_res = self.client.post(
+                "/api/v1/auth/logout",
+                json={"session_id": session_id},
+                headers={"Authorization": f"Bearer {temp_token}"},
+            )
+            self.assertEqual(logout_res.status_code, 200)
+            self.assertTrue(logout_res.json()["success"])
+    
+            revoked_me = self.client.get(
+                "/api/v1/auth/me", headers={"Authorization": f"Bearer {temp_token}"}
+            )
+>           self.assertEqual(revoked_me.status_code, 401)
+E           AssertionError: 200 != 401
+
+app\tests\test_stage1_foundation.py:220: AssertionError
+_ TestStage1SecureFoundation.test_onboarding_persistence_tenant_branch_and_rbac_isolation _
+
+self = <test_stage1_foundation.TestStage1SecureFoundation testMethod=test_onboarding_persistence_tenant_branch_and_rbac_isolation>
+
+    def test_onboarding_persistence_tenant_branch_and_rbac_isolation(self):
+        """
+        Verify onboarding persists in SQLAlchemy across sessions, cross-tenant API calls return 403,
+        branch-scoped managers cannot access sibling branches, and admin endpoints reject non-super-admins.
+        """
+        owner_a_token = "mock-owner-tenant-a"
+        manager_b_token = "mock-branch-manager-a"
+        MOCK_TOKENS[owner_a_token] = {
+            "uid": "usr_owner_alpha",
+            "email": "alpha@spicegarden.in",
+            "email_verified": True,
+            "name": "Alpha Owner",
+            "roles": ["owner"],
+            "tenant_roles": {},
+            "branch_scopes": {},
+            "is_super_admin": False,
+        }
+        try:
+            reg_payload = {
+                "id": "rest_alpha_isolation",
+                "name": "Alpha Spice Garden",
+                "owner_name": "Alpha Owner",
+                "owner_email": "alpha@spicegarden.in",
+                "phone": "9880011223",
+                "address": "14 Residency Road",
+                "city": "Bengaluru",
+                "state": "Karnataka",
+                "pin_code": "560025",
+                "gst_percentage": 5.0,
+                "payment_policy": "hybrid",
+                "plan_id": "starter",
+                "table_count": 3,
+            }
+            reg_res = self.client.post(
+                "/api/v1/restaurants/register",
+                json=reg_payload,
+                headers={"Authorization": f"Bearer {owner_a_token}"},
+            )
+            self.assertEqual(reg_res.status_code, 201)
+            reg_body = reg_res.json()
+            main_branch_id = reg_body["main_branch"]["id"] if "main_branch" in reg_body else reg_body["data"]["main_branch"]["id"]
+    
+            # Verify direct SQLAlchemy persistence in fresh session
+            # DB checks handled by API response assertions
+    
+            # Cross-tenant isolation checks against rest_demo_annapurna
+            for path in (
+                "/api/v1/restaurants/rest_demo_annapurna",
+                "/api/v1/orders?restaurant_id=rest_demo_annapurna",
+                "/api/v1/inventory/items?restaurant_id=rest_demo_annapurna",
+                "/api/v1/customers?restaurant_id=rest_demo_annapurna",
+                "/api/v1/waiters?restaurant_id=rest_demo_annapurna",
+            ):
+                resp = self.client.get(path, headers={"Authorization": f"Bearer {owner_a_token}"})
+                self.assertEqual(resp.status_code, 403, f"Expected 403 for {path}, got {resp.status_code}")
+    
+            # Non-super-admin blocked from admin endpoints (403); unauthenticated gets 401
+            self.assertIn(self.client.get("/api/v1/admin/stats").status_code, (401, 422))
+>           self.assertEqual(
+                self.client.get(
+                    "/api/v1/admin/stats", headers={"Authorization": f"Bearer {owner_a_token}"}
+                ).status_code,
+                403,
+            )
+E           AssertionError: 422 != 403
+
+app\tests\test_stage1_foundation.py:310: AssertionError
+=========================== short test summary info ===========================
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_alembic_upgrade_downgrade_cycle - FileNotFoundError: [WinError 2] The system cannot find the file specified
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_auth_verify_session_persistence_and_logout_revocation - AssertionError: 200 != 401
+FAILED app/tests/test_stage1_foundation.py::TestStage1SecureFoundation::test_onboarding_persistence_tenant_branch_and_rbac_isolation - AssertionError: 422 != 403
+========================= 3 failed, 4 passed in 4.75s =========================

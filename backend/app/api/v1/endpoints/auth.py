@@ -11,16 +11,19 @@ from app.schemas.auth import (
     TenantMembership,
 )
 from app.integrations.firebase_auth import verify_firebase_id_token
+from app.core.security import limiter
 from app.repositories.restaurant_repo import restaurant_repository
 from app.core.exceptions import UnauthorizedException
+import logging
 
+logger = logging.getLogger(__name__)
 
 def _resolve_memberships_dicts(user: UserContext) -> List[Dict[str, Any]]:
     memberships: List[Dict[str, Any]] = []
     seen_ids = set()
     for rest_id, role in user.tenant_roles.items():
         rest = restaurant_repository.get_by_id(rest_id)
-        rest_name = rest["name"] if rest else ("Annapurna Pure Veg (Demo)" if "annapurna" in rest_id else rest_id)
+        rest_name = rest["name"] if rest else rest_id
         memberships.append({
             "restaurant_id": rest_id,
             "restaurant_name": rest_name,
@@ -46,45 +49,57 @@ def _resolve_memberships_dicts(user: UserContext) -> List[Dict[str, Any]]:
 def _create_persistent_login(raw_token: str, user: UserContext):
     """Persist the verified Firebase user and create a database session."""
     from app.repositories.auth_repo import auth_repository
+    from app.core.security import record_audit_log
+    from app.database.session import db_session_scope
 
     if not user.email:
         raise UnauthorizedException("A verified account email is required.")
 
-    db_user = auth_repository.upsert_user(
-        firebase_uid=user.user_id,
-        email=user.email,
-        email_verified=user.email_verified,
-        display_name=user.display_name,
-        is_super_admin=None,
-    )
+    with db_session_scope() as db:
+        db_user = auth_repository.upsert_user(
+            firebase_uid=user.user_id,
+            email=user.email,
+            email_verified=user.email_verified,
+            display_name=user.display_name,
+            is_super_admin=None,
+            db=db,
+        )
 
-    canonical_user = auth_repository.get_user_by_uid(user.user_id)
+        canonical_user = auth_repository.get_user_by_uid(user.user_id, db=db)
 
-    if not canonical_user or not canonical_user.get("is_active", False):
-        raise UnauthorizedException("User account is unavailable.")
+        if not canonical_user or not canonical_user.get("is_active", False):
+            raise UnauthorizedException("User account is unavailable.")
 
-    session = auth_repository.create_session(
-        user_id=db_user["id"],
-        firebase_uid=user.user_id,
-        raw_token=raw_token,
-    )
+        session = auth_repository.create_session(
+            user_id=db_user["id"],
+            firebase_uid=user.user_id,
+            raw_token=raw_token,
+            db=db,
+        )
+
+        record_audit_log(
+            action="auth.login",
+            actor_uid=user.uid,
+            actor_email=user.email,
+            restaurant_id=session.get("active_restaurant_id"),
+            db=db,
+        )
 
     user_data = user.model_dump() if hasattr(user, "model_dump") else user.dict()
-    user_data["is_super_admin"] = bool(
-        canonical_user.get("is_super_admin", False)
-    )
+    user_data["is_super_admin"] = bool(canonical_user.get("is_super_admin", False))
 
     return UserContext(**user_data), session
 
 
 try:
-    from fastapi import APIRouter, Depends, Header
+    from fastapi import APIRouter, Depends, Header, Request
     from app.middleware.auth import get_current_user
 
     router = APIRouter(prefix="/auth", tags=["1. Authentication & Tenant Authorization"])
 
     @router.post("/verify", response_model=TokenVerifyResponse)
-    async def verify_token_endpoint(payload: TokenVerifyRequest) -> TokenVerifyResponse:
+    @limiter.limit("5/minute")
+    async def verify_token_endpoint(request: Request, payload: TokenVerifyRequest) -> TokenVerifyResponse:
         """Verify Firebase identity and create a persistent application session."""
         user = verify_firebase_id_token(payload.id_token)
         user, session = _create_persistent_login(payload.id_token, user)
@@ -97,6 +112,7 @@ try:
             success=True,
             user=user,
             accessible_tenants=memberships,
+            session_id=session.get("id"),
         )
 
     @router.post("/logout")
@@ -175,7 +191,7 @@ def handle_auth_dispatch(method: str, path: str, body: Dict[str, Any], headers: 
 
     if clean_path == "/api/v1/auth/waiter-login" and method == "POST":
         from app.repositories.waiter_repo import waiter_repository
-        rest_id = str(body.get("restaurant_id") or "rest_demo_annapurna")
+        rest_id = str(body.get("restaurant_id") or "")
         if not rest_id:
             return 400, {"success": False, "error": {"code": "MISSING_RESTAURANT_ID", "message": "restaurant_id is required."}}
         code = str(body.get("employee_code") or "").strip().upper()
@@ -213,6 +229,7 @@ def handle_auth_dispatch(method: str, path: str, body: Dict[str, Any], headers: 
                 "success": True,
                 "user": user.model_dump() if hasattr(user, "model_dump") else user.dict(),
                 "accessible_tenants": memberships,
+                "session_id": session.get("id"),
             }
         except UnauthorizedException as e:
             return e.status_code, {"success": False, "error": e.to_dict()}

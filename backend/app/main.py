@@ -1,3 +1,5 @@
+from slowapi.errors import RateLimitExceeded
+from fastapi.responses import JSONResponse
 """
 VSW Restaurant OS — FastAPI Application Entrypoint
 Provides enterprise REST API routing, CORS handling, unified exception formatting,
@@ -38,6 +40,7 @@ try:
         redoc_url="/redoc",
     )
 
+
     # Configure CORS
     app.add_middleware(
         CORSMiddleware,
@@ -60,6 +63,30 @@ try:
 
     # Mount API v1 router
     app.include_router(api_v1_router)
+    from app.api.v1.endpoints.admin import router as admin_router
+    app.include_router(admin_router, prefix="/api/v1")
+
+    import uuid as _uuid
+
+    @app.middleware("http")
+    async def add_request_id(request: Request, call_next):
+        req_id = request.headers.get("X-Request-Id", str(_uuid.uuid4()))
+        response = await call_next(request)
+        response.headers["X-Request-Id"] = req_id
+        return response
+
+    from slowapi.errors import RateLimitExceeded
+    from app.core.security import limiter
+
+    app.state.limiter = limiter
+
+    async def custom_rate_limit_handler(request: Request, exc):
+        return JSONResponse(
+            status_code=429,
+            content={"success": False, "error": {"code": "RATE_LIMIT_EXCEEDED", "message": "Too many requests."}}
+        )
+
+    app.add_exception_handler(RateLimitExceeded, custom_rate_limit_handler)
 
     # Global /health route alias
     @app.get("/health", tags=["Health & Diagnostics"])
@@ -214,3 +241,4 @@ def run_standalone_server(port: int = 8080):
 if __name__ == "__main__":
     port_to_use = int(os.environ.get("PORT", settings.PORT))
     run_standalone_server(port_to_use)
+

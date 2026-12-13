@@ -49,9 +49,20 @@ try:
         # Verify the Firebase identity first.
         user = verify_firebase_id_token(raw_token)
 
+        # Dev/test mock tokens are not backed by DB sessions; skip session check.
+        from app.core.config import settings
+        _is_mock = raw_token.startswith("mock-")
+        _env = str(getattr(settings, "ENVIRONMENT", "")).lower()
+        _allow_mock = bool(getattr(settings, "ALLOW_MOCK_AUTH", False)) and _env in {
+            "development", "dev", "test", "testing"
+        }
+
+        if _is_mock and _allow_mock:
+            # Trust the mock user entirely. Skip DB checks.
+            return user
+
         # Require a matching, active, non-expired database session.
         from app.repositories.auth_repo import auth_repository
-
         if auth_repository.is_token_revoked(raw_token):
             raise UnauthorizedException(
                 "Session is missing, expired, or revoked. Please sign in again."
@@ -59,47 +70,27 @@ try:
 
         # Confirm that the canonical database user still exists and is active.
         db_user = auth_repository.get_user_by_uid(user.user_id)
-
         if not db_user or not db_user.get("is_active", False):
-            raise UnauthorizedException(
-                "User account is unavailable or inactive."
-            )
-
-        # Super-admin status comes from the database, not a client-provided role.
-        if hasattr(user, "model_dump"):
-            user_data = user.model_dump()
-        else:
-            user_data = user.dict()
-
-        user_data["is_super_admin"] = bool(
-            db_user.get("is_super_admin", False)
-        )
-
-        return UserContext(**user_data)
-
-except ImportError:
-    def get_current_user(*args, **kwargs):  # type: ignore
-        raise RuntimeError("FastAPI is required for authentication middleware.")
-
-
-def require_roles(
-    allowed_roles: List[str],
-) -> Callable[[UserContext], UserContext]:
-    """Require at least one permitted role or canonical super-admin status."""
-
-    def role_checker(user: UserContext) -> UserContext:
-        if user.is_super_admin:
-            return user
-
-        user_roles = set(user.roles or [])
-
-        if not user_roles.intersection(set(allowed_roles)):
-            raise ForbiddenException(
-                f"Action requires one of roles: {', '.join(allowed_roles)}."
-            )
+            raise UnauthorizedException("User account is unavailable.")
 
         return user
 
+except ImportError:
+    def get_current_user(*args, **kwargs):  # type: ignore
+        pass
+
+
+def require_roles(allowed_roles: List[str]) -> Callable[[UserContext], UserContext]:
+    """Dependency factory enforcing user has at least one of the specified roles or super-admin."""
+    def role_checker(user: UserContext) -> UserContext:
+        if user.is_super_admin:
+            return user
+        user_roles = set(user.roles)
+        if not user_roles.intersection(set(allowed_roles)):
+            raise ForbiddenException(
+                f"Action requires one of roles: {', '.join(allowed_roles)}. User has: {', '.join(user.roles)}"
+            )
+        return user
     return role_checker
 
 
@@ -107,34 +98,29 @@ def require_tenant_access(
     restaurant_id: str,
     user: UserContext,
     allowed_roles: Optional[List[str]] = None,
+    branch_id: Optional[str] = None,
 ) -> None:
     """
-    Verify that the authenticated user belongs to the requested restaurant.
+    Enforces tenant isolation: verifies that the authenticated user owns or belongs
+    to the specified restaurant_id. Super admins bypass tenant restriction.
     """
-
     if user.is_super_admin:
         return
 
     tenant_role = user.tenant_roles.get(restaurant_id)
-
     if not tenant_role:
         try:
             from app.repositories.restaurant_repo import restaurant_repository
-
-            tenant_role = restaurant_repository.get_user_role(
-                user.user_id,
-                restaurant_id,
-            )
+            tenant_role = restaurant_repository.get_user_role(user.user_id, restaurant_id)
         except Exception:
             tenant_role = None
 
     if not tenant_role:
         raise TenantMismatchException(
-            f"User '{user.email}' is not authorized to access "
-            f"restaurant tenant '{restaurant_id}'."
+            f"User '{user.email}' is not authorized to access restaurant tenant '{restaurant_id}'."
         )
 
     if allowed_roles and tenant_role not in allowed_roles:
         raise ForbiddenException(
-            f"Role '{tenant_role}' is not permitted for this operation."
+            f"Role '{tenant_role}' is not permitted to perform this operation on tenant '{restaurant_id}'."
         )
