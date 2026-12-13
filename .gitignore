@@ -1,0 +1,10 @@
+backend/secrets/
+
+# Firebase and environment secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+service-account*.json
+firebase-service-account.json
