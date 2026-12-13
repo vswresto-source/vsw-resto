@@ -150,8 +150,9 @@ def verify_firebase_id_token(id_token: str) -> UserContext:
 
     except Exception as exc:
         logger.warning(
-            "Firebase token verification failed: %s",
+            "Firebase token verification failed: %s: %s",
             type(exc).__name__,
+            str(exc) if isinstance(exc, RuntimeError) else "Details hidden",
         )
         raise UnauthorizedException(
             "Invalid or expired authentication token."
