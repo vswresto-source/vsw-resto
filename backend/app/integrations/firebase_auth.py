@@ -57,6 +57,8 @@ MOCK_TOKENS: Dict[str, Dict[str, Any]] = {
         "email_verified": True,
         "name": "V. S. Wagaraj",
         "roles": ["owner", "admin"],
+        "tenant_roles": {"rest_demo_annapurna": "owner"},
+        "is_super_admin": False,
     },
     "mock-staff-token": {
         "uid": "staff_waiter_ramesh",
@@ -64,6 +66,8 @@ MOCK_TOKENS: Dict[str, Dict[str, Any]] = {
         "email_verified": True,
         "name": "Ramesh Kumar (W-01)",
         "roles": ["waiter", "staff"],
+        "tenant_roles": {"rest_demo_annapurna": "waiter"},
+        "is_super_admin": False,
     },
     "mock-admin-token": {
         "uid": "saas_super_admin_root",
@@ -71,6 +75,8 @@ MOCK_TOKENS: Dict[str, Dict[str, Any]] = {
         "email_verified": True,
         "name": "VSW SaaS Admin",
         "roles": ["super_admin", "admin"],
+        "tenant_roles": {},
+        "is_super_admin": True,
     },
 }
 
@@ -128,9 +134,9 @@ def verify_firebase_id_token(id_token: str) -> UserContext:
             email=data["email"],
             email_verified=data["email_verified"],
             display_name=data["name"],
-            is_super_admin=False,
-            roles=["user"],
-            tenant_roles={},
+            is_super_admin=bool(data.get("is_super_admin", False)),
+            roles=list(data.get("roles", ["user"])),
+            tenant_roles=dict(data.get("tenant_roles", {})),
         )
 
     try:

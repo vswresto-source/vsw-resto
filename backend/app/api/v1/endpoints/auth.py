@@ -55,6 +55,9 @@ def _create_persistent_login(raw_token: str, user: UserContext):
     if not user.email:
         raise UnauthorizedException("A verified account email is required.")
 
+    original_roles = list(user.roles)
+    original_tenant_roles = dict(user.tenant_roles)
+
     with db_session_scope() as db:
         db_user = auth_repository.upsert_user(
             firebase_uid=user.user_id,
@@ -88,6 +91,8 @@ def _create_persistent_login(raw_token: str, user: UserContext):
     user_data = user.model_dump() if hasattr(user, "model_dump") else user.dict()
     user_data["is_super_admin"] = bool(canonical_user.get("is_super_admin", False))
 
+    user_data["roles"] = original_roles
+    user_data["tenant_roles"] = original_tenant_roles
     return UserContext(**user_data), session
 
 
@@ -113,6 +118,7 @@ try:
             user=user,
             accessible_tenants=memberships,
             session_id=session.get("id"),
+            needs_onboarding=(len(memberships) == 0),
         )
 
     @router.post("/logout")

@@ -39,6 +39,7 @@ try:
         success: bool = True
         user: UserContext
         accessible_tenants: List[TenantMembership] = Field(default_factory=list)
+        needs_onboarding: bool = Field(default=False, description="True if user must onboard")
         session_id: Optional[str] = None
         expires_at: Optional[str] = None
 
