@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Install python dependencies if present
 COPY requirements.txt /app/backend/
-RUN pip install --no-cache-dir -r /app/backend/requirements.txt || true
+RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 
 # Copy backend application source
 COPY . /app/backend/
