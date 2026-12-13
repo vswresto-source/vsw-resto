@@ -115,6 +115,30 @@ def require_tenant_access(
         except Exception:
             tenant_role = None
 
+    # Fallback: check DB restaurant_members for real Firebase users
+    if not tenant_role:
+        try:
+            from app.database.session import SessionLocal
+            from app.models.restaurant import RestaurantMember
+            db = SessionLocal()
+            try:
+                member = (
+                    db.query(RestaurantMember)
+                    .filter(
+                        RestaurantMember.restaurant_id == restaurant_id,
+                        RestaurantMember.user_id == user.user_id,
+                        RestaurantMember.is_active.is_(True),
+                    )
+                    .first()
+                )
+                if member:
+                    tenant_role = member.role
+            finally:
+                db.close()
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("DB tenant lookup failed: %s", exc)
+
     if not tenant_role:
         raise TenantMismatchException(
             f"User '{user.email}' is not authorized to access restaurant tenant '{restaurant_id}'."
