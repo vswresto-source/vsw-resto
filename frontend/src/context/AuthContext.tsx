@@ -47,6 +47,7 @@ interface AuthContextType {
   user: User | null;
   backendUser: BackendUserContext | null;
   userRole: string;
+  needsOnboarding: boolean;
   isSuperAdmin: boolean;
   accessibleTenants: UserTenantMembership[];
   loading: boolean;
@@ -105,6 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
   const [accessibleTenants, setAccessibleTenants] = useState<UserTenantMembership[]>([]);
   const [userRole, setUserRole] = useState<string>('guest');
+  const [needsOnboarding, setNeedsOnboarding] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
 
@@ -283,6 +285,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         const activeTenants = mergedTenants.filter((t) => !isRestaurantDeleted(t.restaurant_id));
         setAccessibleTenants(activeTenants);
+
+        if (!verifiedSuper && activeTenants.length === 0) {
+          setNeedsOnboarding(true);
+        } else {
+          setNeedsOnboarding(false);
+        }
 
         if (
           (!restId || isRestaurantDeleted(restId)) &&
@@ -620,6 +628,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setBackendUser(null);
     setAccessibleTenants([]);
     setUserRole('guest');
+    setNeedsOnboarding(false);
     const remainingLocal = getCachedLocalRestaurants(false);
     setActiveRestaurantIdState(remainingLocal[0]?.id || '');
   };
@@ -632,6 +641,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userRole,
         isSuperAdmin,
         accessibleTenants,
+        needsOnboarding,
         loading,
         authError,
         activeRestaurantId,

@@ -14,7 +14,7 @@ import {
 
 export const LoginPage: React.FC = () => {
   const { navigate } = useRouter();
-  const { signInWithGoogle, signInWithEmail, sendPasswordReset } = useAuth();
+  const { signInWithGoogle, signInWithEmail, sendPasswordReset, needsOnboarding, loading: authLoading } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,6 +22,12 @@ export const LoginPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [resetNotice, setResetNotice] = useState('');
   const [resetSending, setResetSending] = useState(false);
+
+  React.useEffect(() => {
+    if (!authLoading && needsOnboarding) {
+      navigate('/signup');
+    }
+  }, [needsOnboarding, authLoading, navigate]);
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +41,9 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       await signInWithEmail(email, password);
-      navigate('/app');
+      if (!needsOnboarding) {
+        navigate('/app');
+      }
     } catch (err: any) {
       console.error(err);
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found') {
@@ -56,7 +64,9 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       await signInWithGoogle();
-      navigate('/app');
+      if (!needsOnboarding) {
+        navigate('/app');
+      }
     } catch (err: any) {
       const code = err?.code || '';
       if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
