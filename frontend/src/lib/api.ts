@@ -411,6 +411,7 @@ export function mapBackendTable(raw: any): Table {
   return {
     id: raw.id,
     restaurantId: raw.restaurant_id ?? raw.restaurantId,
+    branchId: raw.branch_id ?? raw.branchId ?? null,
     tableNumber: String(raw.table_number ?? raw.tableNumber),
     capacity: Number(raw.capacity ?? 4),
     qrToken: raw.qr_token ?? raw.qrToken,
@@ -763,16 +764,29 @@ export async function createCustomerOrderBackend(payload: {
   return mapBackendOrder(raw);
 }
 
-export async function verifyPhonePePaymentBackend(payload: {
+export interface PhonePeCheckoutResponse {
+  success: boolean;
   order_id: string;
-  idempotency_key: string;
+  payment_id: string;
+  merchant_order_id: string;
+  payment_status: string;
+  payment_url: string;
   amount_paise: number;
-  provider_transaction_id: string;
-  status?: 'SUCCESS' | 'FAILED';
-}): Promise<any> {
-  return apiRequest<any>('/api/v1/payments/phonepe/verify', {
+  currency: 'INR';
+  message: string;
+}
+
+export async function createPhonePeCheckoutBackend(payload: {
+  order_id: string;
+  restaurant_id: string;
+  amount_paise: number;
+  customer_session_token: string;
+  idempotency_key: string;
+  customer_phone?: string;
+}): Promise<PhonePeCheckoutResponse> {
+  return apiRequest<PhonePeCheckoutResponse>('/api/v1/payments/phonepe/initiate', {
     method: 'POST',
-    body: JSON.stringify({ status: 'SUCCESS', ...payload }),
+    body: JSON.stringify(payload),
   });
 }
 
@@ -797,6 +811,26 @@ export async function trackCustomerOrderBackend(
     { method: 'GET' }
   );
   return mapBackendOrder(raw);
+}
+
+export async function checkPhonePePaymentStatusBackend(
+  orderId: string,
+  sessionToken: string
+): Promise<{
+  success: boolean;
+  order_id: string;
+  payment_status: string;
+  provider_state: 'PENDING' | 'FAILED' | 'COMPLETED';
+  amount_paise: number;
+  message?: string;
+}> {
+  return apiRequest(
+    `/api/v1/payments/phonepe/status/${encodeURIComponent(orderId)}`,
+    {
+      method: 'GET',
+      headers: { 'X-Order-Session': sessionToken },
+    }
+  );
 }
 
 export async function fetchOrdersBackend(

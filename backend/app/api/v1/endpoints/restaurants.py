@@ -14,7 +14,34 @@ from app.schemas.restaurant import (
 )
 from app.services.restaurant_service import restaurant_service
 from app.integrations.firebase_auth import verify_firebase_id_token
-from app.core.exceptions import VSWBaseException, UnauthorizedException, ForbiddenException
+from app.core.exceptions import (
+    VSWBaseException,
+    UnauthorizedException,
+    ForbiddenException,
+    ResourceNotFoundException,
+)
+
+
+def _public_restaurant_info(restaurant_id: str) -> Dict[str, Any]:
+    restaurant = restaurant_service.get_public_restaurant(restaurant_id)
+    if not restaurant.get("is_active", False):
+        raise ResourceNotFoundException("Restaurant", restaurant_id)
+
+    return {
+        "id": restaurant["id"],
+        "name": restaurant["name"],
+        "tagline": restaurant.get("tagline"),
+        "city": restaurant.get("city"),
+        "state": restaurant.get("state"),
+        "currency": restaurant.get("currency", "INR"),
+        "gst_percentage": restaurant.get("gst_percentage", 5.0),
+        "cuisine_type": restaurant.get("cuisine_type"),
+        "outlet_type": restaurant.get("outlet_type"),
+        "phonepe_upi_vpa": restaurant.get("phonepe_upi_vpa"),
+        "payment_policy": restaurant.get("payment_policy", "hybrid"),
+        "enable_waiter_calling": restaurant.get("enable_waiter_calling", True),
+        "is_active": True,
+    }
 
 try:
     from fastapi import APIRouter, Depends, Header, Path, Query
@@ -47,6 +74,13 @@ try:
             owner_email=data.get("owner_email") or user.email,
         )
         return RestaurantRegistrationResponse(**result)
+
+    @router.get("/public/{restaurant_id}")
+    async def get_public_restaurant(
+        restaurant_id: str = Path(...),
+    ) -> Dict[str, Any]:
+        """Returns public restaurant and payment configuration without owner data."""
+        return _public_restaurant_info(restaurant_id)
 
     @router.post("", response_model=RestaurantResponse, status_code=201)
     async def create_restaurant(
@@ -119,6 +153,22 @@ def handle_restaurants_dispatch(
 ) -> tuple[int, Dict[str, Any]]:
     """Standard library dispatcher for /api/v1/restaurants routes."""
     clean_path = path.rstrip("/")
+
+    parts = clean_path.split("/")
+    if (
+        method == "GET"
+        and len(parts) == 6
+        and parts[3] == "restaurants"
+        and parts[4] == "public"
+    ):
+        try:
+            return 200, {
+                "success": True,
+                "data": _public_restaurant_info(parts[5]),
+            }
+        except VSWBaseException as e:
+            return e.status_code, {"success": False, "error": e.to_dict()}
+
     auth_header = headers.get("Authorization", headers.get("authorization", "mock-owner-token"))
 
     try:

@@ -4,6 +4,7 @@ Enforces multi-tenant isolation, unique order sequence generation, and integer p
 """
 
 import uuid
+import secrets
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Any
 
@@ -31,6 +32,7 @@ class OrderRepository:
             "table_id": demo_table_id,
             "table_number": "2",
             "qr_token": "qr_anna_tbl_02_secure77k",
+            "customer_session_token": secrets.token_urlsafe(32),
             "customer_name": "Arjun Sharma",
             "customer_phone": "+91 98450 12345",
             "customer_notes": "Mild spicy please, less oil",
@@ -136,6 +138,7 @@ class OrderRepository:
             "table_id": order_data["table_id"],
             "table_number": str(order_data["table_number"]),
             "qr_token": order_data["qr_token"],
+            "customer_session_token": secrets.token_urlsafe(32),
             "customer_name": order_data.get("customer_name"),
             "customer_phone": order_data.get("customer_phone"),
             "customer_notes": order_data.get("customer_notes"),

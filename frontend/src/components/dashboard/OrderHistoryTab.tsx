@@ -152,7 +152,7 @@ export const OrderHistoryTab: React.FC<OrderHistoryTabProps> = ({ orders, restau
         totalGstPaise += o.gstPaise;
         totalCoinsRedeemed += o.coinsRedeemed || 0;
 
-        if (o.paymentStatus === 'phonepe_upi_paid' || o.paymentMethod === 'phonepe_upi') {
+        if (o.paymentStatus === 'phonepe_upi_paid') {
           totalPhonePePaise += o.totalPaise;
         } else if (o.paymentStatus === 'counter_collected') {
           totalCashPaise += o.totalPaise;

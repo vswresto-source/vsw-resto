@@ -58,7 +58,6 @@ import {
   mapBackendServiceCall,
   markOrderServedBackend,
   resolveServiceCallBackend,
-  verifyPhonePePaymentBackend,
 } from '../../lib/api';
 import {
   RealtimeConnectionStatus,
@@ -1564,39 +1563,6 @@ export const WaiterAppPage: React.FC = () => {
           totalPaise={paymentOrder.totalPaise}
           merchantName={restaurant.name}
           merchantVpa={restaurant.phonePeUpiVpa}
-          onPaymentSuccess={async (txnId) => {
-            const target = paymentOrder;
-            try {
-              await verifyPhonePePaymentBackend({
-                order_id: target.id,
-                idempotency_key: `pp_${target.id}_${txnId}`,
-                amount_paise: target.totalPaise,
-                provider_transaction_id: txnId,
-                status: 'SUCCESS',
-              });
-            } catch (err: any) {
-              showToast(err?.message || 'PhonePe verification warning.');
-            }
-            const nowIso = new Date().toISOString();
-            const updatedOrder: Order = {
-              ...target,
-              paymentStatus: 'phonepe_upi_paid',
-              paymentMethod: 'phonepe_upi',
-              upiTransactionId: txnId,
-              updatedAt: nowIso,
-            };
-            setOrders((prev) => prev.map((o) => (o.id === target.id ? updatedOrder : o)));
-            saveLocalSyncedOrder(restaurantId, updatedOrder);
-            broadcastWaiterEvent({ type: 'ORDER_UPDATED', restaurantId, order: updatedOrder });
-
-            try {
-              await executePostPaymentCoinCredit(updatedOrder, 'phonepe');
-            } catch {}
-
-            showToast(`PhonePe payment verified (Txn: ${txnId})`);
-            setIsPhonePeModalOpen(false);
-            setPaymentOrder(null);
-          }}
         />
       )}
     </div>

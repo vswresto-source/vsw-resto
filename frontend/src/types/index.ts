@@ -187,6 +187,7 @@ export interface MenuItem {
 export interface Table {
   id: string;
   restaurantId: string;
+  branchId?: string | null;
   tableNumber: string;
   capacity: number;
   qrToken: string; // Unguessable token (e.g. 16-32 char secure token)

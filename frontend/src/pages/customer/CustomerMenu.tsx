@@ -18,7 +18,6 @@ import {
 } from '../../lib/demoData';
 import {
   formatPaise,
-  generateCustomerSessionToken,
   isValidIndianPhone,
 } from '../../lib/currency';
 import {
@@ -26,19 +25,18 @@ import {
   getRewardConfig,
   calculateOrderTotalsWithRewards,
   executeCoinRedemption,
-  executePostPaymentCoinCredit,
 } from '../../lib/rewards';
 import { collection, addDoc, getDocs, query, where, doc, getDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
 import { broadcastWaiterEvent } from '../../lib/waiterAlerts';
 import {
   createCustomerOrderBackend,
+  createPhonePeCheckoutBackend,
   createServiceCallBackend,
   fetchCategoriesBackend,
   fetchMenuItemsBackend,
   fetchPublicRestaurant,
   resolveQrTokenBackend,
-  verifyPhonePePaymentBackend,
 } from '../../lib/api';
 import {
   UtensilsCrossed,
@@ -65,7 +63,6 @@ import {
   Share2,
   Coins,
 } from 'lucide-react';
-import { PhonePeCheckoutModal } from '../../components/payment/PhonePeCheckoutModal';
 import { RewardCheckoutCard } from '../../components/rewards/RewardCheckoutCard';
 import { CustomerWalletModal } from '../../components/rewards/CustomerWalletModal';
 
@@ -172,10 +169,8 @@ export const CustomerMenu: React.FC = () => {
     } catch {}
   }, [cart, cartStorageKey]);
 
-  // Payment method selection: PhonePe UPI or Counter Unpaid
+  // Orders stay pending until the backend verifies the PhonePe payment.
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'phonepe_upi' | 'counter_unpaid'>('phonepe_upi');
-  const [isPhonePeModalOpen, setIsPhonePeModalOpen] = useState(false);
-  const [pendingOrderNumber, setPendingOrderNumber] = useState('');
   const [waiterCalled, setWaiterCalled] = useState(false);
   const [serviceMenuOpen, setServiceMenuOpen] = useState(false);
   const [callingServiceType, setCallingServiceType] = useState<'waiter' | 'water' | 'bill' | 'cutlery' | null>(null);
@@ -343,12 +338,16 @@ export const CustomerMenu: React.FC = () => {
           localStorage.setItem(`vsw_restaurant_${restaurantId}`, JSON.stringify(mergedRest));
 
           const sortedCats = [...liveCats].sort((a, b) => a.sortOrder - b.sortOrder);
-          setCategories(sortedCats);
-          localStorage.setItem(`vsw_categories_${restaurantId}`, JSON.stringify(sortedCats));
+          if (sortedCats.length > 0) {
+            setCategories(sortedCats);
+            localStorage.setItem(`vsw_categories_${restaurantId}`, JSON.stringify(sortedCats));
+          }
 
-          setMenuItems(liveItems);
-          localStorage.setItem(`vsw_menu_items_${restaurantId}`, JSON.stringify(liveItems));
-          backendLoaded = true;
+          if (liveItems.length > 0) {
+            setMenuItems(liveItems);
+            localStorage.setItem(`vsw_menu_items_${restaurantId}`, JSON.stringify(liveItems));
+            backendLoaded = true;
+          }
         }
       } catch (apiErr: any) {
         console.warn('Backend menu load notice, checking Firestore fallback:', apiErr?.message || apiErr);
@@ -371,7 +370,7 @@ export const CustomerMenu: React.FC = () => {
         const catSnapshot = await getDocs(
           query(collection(db, 'categories'), where('restaurantId', '==', restaurantId))
         );
-        if (!catSnapshot.empty && isMounted) {
+        if (isMounted) {
           const loadedCats = catSnapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Category));
           loadedCats.sort((a, b) => a.sortOrder - b.sortOrder);
           setCategories(loadedCats);
@@ -381,7 +380,7 @@ export const CustomerMenu: React.FC = () => {
         const itemSnapshot = await getDocs(
           query(collection(db, 'menuItems'), where('restaurantId', '==', restaurantId))
         );
-        if (!itemSnapshot.empty && isMounted) {
+        if (isMounted) {
           const loadedItems = itemSnapshot.docs.map((d) => ({ id: d.id, ...d.data() } as MenuItem));
           setMenuItems(loadedItems);
           localStorage.setItem(`vsw_menu_items_${restaurantId}`, JSON.stringify(loadedItems));
@@ -492,15 +491,19 @@ export const CustomerMenu: React.FC = () => {
   };
 
   // Submit order to FastAPI/PostgreSQL first, then mirror to Firestore
-  const executeOrderSubmission = async (
-    paymentStatus: 'counter_unpaid' | 'phonepe_upi_paid',
-    txnId?: string
-  ) => {
+  const executeOrderSubmission = async (paymentMethod: 'phonepe_upi' | 'counter_cash') => {
     if (cartItemsArray.length === 0) return;
     setOrderError('');
 
     if (customerPhone && !isValidIndianPhone(customerPhone)) {
       setOrderError('Please enter a valid 10-digit Indian phone number or leave blank.');
+      return;
+    }
+
+    if (!resolvedTable.tableId) {
+      setOrderError(
+        'Table verification failed. Please scan the correct restaurant table QR code again.'
+      );
       return;
     }
 
@@ -525,31 +528,16 @@ export const CustomerMenu: React.FC = () => {
           is_veg: Boolean(it.isVeg),
           notes: it.notes?.trim() || undefined,
         })),
-        payment_method: paymentStatus === 'phonepe_upi_paid' ? 'phonepe_upi' : 'counter_cash',
+        payment_method: paymentMethod,
         coins_to_redeem: coinsRedeemed,
       });
 
       const finalOrder: Order = { ...createdOrder };
 
-      if (paymentStatus === 'phonepe_upi_paid') {
-        const verifiedTxnId = txnId?.trim() || `TXN_${createdOrder.id.slice(-8).toUpperCase()}`;
-        try {
-          await verifyPhonePePaymentBackend({
-            order_id: createdOrder.id,
-            idempotency_key: `pp_${createdOrder.id}_${verifiedTxnId}`,
-            amount_paise: createdOrder.totalPaise,
-            provider_transaction_id: verifiedTxnId,
-            status: 'SUCCESS',
-          });
-          finalOrder.paymentStatus = 'phonepe_upi_paid';
-          finalOrder.paymentMethod = 'phonepe_upi';
-          finalOrder.upiTransactionId = verifiedTxnId;
-        } catch (payErr) {
-          console.warn('PhonePe callback verification notice:', payErr);
-        }
+      const sessionToken = finalOrder.customerSessionToken;
+      if (!sessionToken) {
+        throw new Error('The backend did not issue an order tracking token.');
       }
-
-      const sessionToken = finalOrder.customerSessionToken || generateCustomerSessionToken();
       localStorage.setItem(`vsw_session_${finalOrder.id}`, sessionToken);
 
       // Record coin redemption & post-payment coin credit if applicable
@@ -568,28 +556,48 @@ export const CustomerMenu: React.FC = () => {
         }
       }
 
-      if (finalOrder.paymentStatus === 'phonepe_upi_paid' && cleanPhone.length === 10) {
-        try {
-          await executePostPaymentCoinCredit(finalOrder, 'phonepe');
-        } catch (e) {
-          console.warn('Post-payment coin credit notice:', e);
-        }
-      }
-
       // Secondary best-effort Firestore mirror so real-time dashboard tabs stay synced
       try {
-        await addDoc(collection(db, 'orders'), stripUndefined({ ...finalOrder, backendOrderId: finalOrder.id }));
+        await addDoc(
+          collection(db, 'orders'),
+          stripUndefined({
+            ...finalOrder,
+            customerSessionToken: undefined,
+            backendOrderId: finalOrder.id,
+          })
+        );
       } catch {}
 
-      setIsPhonePeModalOpen(false);
       setIsCartOpen(false);
       setCart({});
       setSelectedCoinsToRedeem(0);
+
+      if (paymentMethod === 'phonepe_upi') {
+        try {
+          const checkout = await createPhonePeCheckoutBackend({
+            order_id: finalOrder.id,
+            restaurant_id: restaurantId,
+            amount_paise: finalOrder.totalPaise,
+            customer_session_token: sessionToken,
+            idempotency_key: `phonepe_${crypto.randomUUID()}`,
+            customer_phone: cleanPhone || undefined,
+          });
+          window.location.assign(checkout.payment_url);
+          return;
+        } catch (checkoutError: any) {
+          console.error('PhonePe checkout could not be started:', checkoutError);
+          navigate(
+            `/order-status/${restaurantId}/${finalOrder.id}?token=${encodeURIComponent(sessionToken)}&phonepe=unavailable`
+          );
+          setSubmittingOrder(false);
+          return;
+        }
+      }
+
       navigate(`/order-status/${restaurantId}/${finalOrder.id}?token=${encodeURIComponent(sessionToken)}`);
     } catch (err: any) {
       console.error('Order placement failed:', err);
       setOrderError(err?.message || 'Order submission failed. Please verify your table QR or notify restaurant staff.');
-      setIsPhonePeModalOpen(false);
       setSubmittingOrder(false);
     }
   };
@@ -600,13 +608,10 @@ export const CustomerMenu: React.FC = () => {
       setOrderError('Please enter a valid 10-digit Indian phone number or leave blank.');
       return;
     }
-    const ordNum = `ORD-${Date.now().toString().slice(-4)}`;
-    setPendingOrderNumber(ordNum);
-
     if (selectedPaymentMethod === 'phonepe_upi') {
-      setIsPhonePeModalOpen(true);
+      void executeOrderSubmission('phonepe_upi');
     } else {
-      executeOrderSubmission('counter_unpaid');
+      executeOrderSubmission('counter_cash');
     }
   };
 
@@ -1255,10 +1260,10 @@ export const CustomerMenu: React.FC = () => {
                       </div>
                       <div className="min-w-0">
                         <div className="font-extrabold text-stone-900 text-xs truncate">
-                          PhonePe UPI
+                          PhonePe Checkout
                         </div>
                         <span className="text-[10px] text-purple-700 font-semibold block">
-                          Instant App / QR
+                          Secure hosted payment
                         </span>
                       </div>
                     </button>
@@ -1333,7 +1338,7 @@ export const CustomerMenu: React.FC = () => {
                       पे
                     </div>
                     <span>
-                      <strong>PhonePe UPI Integration:</strong> Seamlessly pay via PhonePe App or scan dynamic QR with zero transaction charges.
+                      <strong>PhonePe Checkout:</strong> Pay on PhonePe’s secure hosted page. Your order remains pending until the backend verifies payment.
                     </span>
                   </div>
                 ) : (
@@ -1364,7 +1369,7 @@ export const CustomerMenu: React.FC = () => {
                     </>
                   ) : selectedPaymentMethod === 'phonepe_upi' ? (
                     <>
-                      <span>Pay via PhonePe &bull; {formatPaise(grandTotalPaise)}</span>
+                      <span>Pay with PhonePe &bull; {formatPaise(grandTotalPaise)}</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   ) : (
@@ -1378,20 +1383,6 @@ export const CustomerMenu: React.FC = () => {
             </div>
           </div>
         )}
-
-        {/* PhonePe Dynamic UPI Modal */}
-        <PhonePeCheckoutModal
-          isOpen={isPhonePeModalOpen}
-          onClose={() => setIsPhonePeModalOpen(false)}
-          orderNumber={pendingOrderNumber || 'ORD-NEW'}
-          tableNumber={rawTableNumber}
-          totalPaise={grandTotalPaise}
-          merchantName={restaurant.name}
-          merchantVpa={restaurant.phonePeUpiVpa || 'annapurna.restaurant@ybl'}
-          onPaymentSuccess={async (txnId) => {
-            await executeOrderSubmission('phonepe_upi_paid', txnId);
-          }}
-        />
 
         {/* Customer Rewards Wallet Modal */}
         <CustomerWalletModal

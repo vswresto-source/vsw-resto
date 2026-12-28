@@ -15,7 +15,7 @@ from app.schemas.auth import UserContext
 from app.integrations.firebase_auth import verify_firebase_id_token
 
 try:
-    from fastapi import Header, Security
+    from fastapi import Depends, Header, Security
     from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
     security_bearer = HTTPBearer(auto_error=False)
@@ -82,7 +82,7 @@ except ImportError:
 
 def require_roles(allowed_roles: List[str]) -> Callable[[UserContext], UserContext]:
     """Dependency factory enforcing user has at least one of the specified roles or super-admin."""
-    def role_checker(user: UserContext) -> UserContext:
+    def role_checker(user: UserContext = Depends(get_current_user)) -> UserContext:
         if user.is_super_admin:
             return user
         user_roles = set(user.roles)
@@ -102,12 +102,15 @@ def require_tenant_access(
 ) -> None:
     """
     Enforces tenant isolation: verifies that the authenticated user owns or belongs
-    to the specified restaurant_id. Super admins bypass tenant restriction.
+    to the specified restaurant_id (and branch_id if branch-scoped).
+    Super admins bypass tenant restriction.
     """
     if user.is_super_admin:
         return
 
     tenant_role = user.tenant_roles.get(restaurant_id)
+    scoped_branch_id: Optional[str] = getattr(user, "branch_scopes", {}).get(restaurant_id)
+
     if not tenant_role:
         try:
             from app.repositories.restaurant_repo import restaurant_repository
@@ -116,7 +119,7 @@ def require_tenant_access(
             tenant_role = None
 
     # Fallback: check DB restaurant_members for real Firebase users
-    if not tenant_role:
+    if not tenant_role or (branch_id and scoped_branch_id is None):
         try:
             from app.database.session import SessionLocal
             from app.models.restaurant import RestaurantMember
@@ -128,11 +131,15 @@ def require_tenant_access(
                         RestaurantMember.restaurant_id == restaurant_id,
                         RestaurantMember.user_id == user.user_id,
                         RestaurantMember.is_active.is_(True),
+                        RestaurantMember.is_deleted.is_(False),
                     )
                     .first()
                 )
                 if member:
-                    tenant_role = member.role
+                    if not tenant_role:
+                        tenant_role = member.role
+                    if scoped_branch_id is None and member.branch_id:
+                        scoped_branch_id = member.branch_id
             finally:
                 db.close()
         except Exception as exc:
@@ -142,6 +149,11 @@ def require_tenant_access(
     if not tenant_role:
         raise TenantMismatchException(
             f"User '{user.email}' is not authorized to access restaurant tenant '{restaurant_id}'."
+        )
+
+    if branch_id and scoped_branch_id and branch_id != scoped_branch_id:
+        raise ForbiddenException(
+            f"User '{user.email}' is scoped to branch '{scoped_branch_id}' and cannot access branch '{branch_id}'."
         )
 
     if allowed_roles and tenant_role not in allowed_roles:

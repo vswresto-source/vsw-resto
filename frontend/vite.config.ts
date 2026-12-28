@@ -1,23 +1,31 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
-import {VitePWA} from 'vite-plugin-pwa';
+import { defineConfig, loadEnv } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  // Explicitly load environment variables from frontend/.env
+  const env = loadEnv(mode, process.cwd(), '');
+
   return {
     plugins: [
       react(),
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+        includeAssets: [
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+        ],
         manifest: {
           id: '/',
           name: 'VSW QR Restaurant OS',
           short_name: 'VSW OS',
-          description: 'India-ready QR table ordering and kitchen display system by VSW Data Solutions.',
-          theme_color: '#ea580c',
+          description:
+            'India-ready QR table ordering and kitchen display system by VSW Data Solutions.',
+          theme_color: '#ea5808',
           background_color: '#ffffff',
           display: 'standalone',
           start_url: '/',
@@ -52,21 +60,25 @@ export default defineConfig(() => {
         },
       }),
     ],
+
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname || '.', '.'),
       },
     },
+
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
+      // Preserve existing HMR configuration.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+
+      // Preserve existing file-watching configuration.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+
       proxy: {
         '/api': {
-          target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8081',
-          
+          // Backend runs on port 8080.
+          target:
+            env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8080',
           changeOrigin: true,
           secure: false,
           ws: true,

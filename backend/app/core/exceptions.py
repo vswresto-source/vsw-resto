@@ -70,6 +70,12 @@ class PaymentVerificationException(VSWBaseException):
     message = "Payment signature or transaction status could not be verified."
 
 
+class PaymentGatewayUnavailableException(VSWBaseException):
+    code = "PAYMENT_GATEWAY_UNAVAILABLE"
+    status_code = 502
+    message = "PhonePe checkout is temporarily unavailable."
+
+
 class RewardInvariantException(VSWBaseException):
     code = "REWARD_RULE_VIOLATION"
     status_code = 400

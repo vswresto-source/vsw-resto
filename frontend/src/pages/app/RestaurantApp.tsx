@@ -775,21 +775,34 @@ export const RestaurantApp: React.FC = () => {
 
   const handleMarkPaymentCollected = async (orderId: string) => {
     const targetOrder = orders.find((o) => o.id === orderId);
+    if (!targetOrder) {
+      showNotice('Could not find this order to record payment.');
+      return;
+    }
+
     try {
-      await collectCounterPaymentBackend({
+      const result = await collectCounterPaymentBackend({
         order_id: orderId,
         restaurant_id: activeRestaurantId,
-        amount_paise: targetOrder?.totalPaise || 0,
+        amount_paise: targetOrder.totalPaise,
         payment_method: 'counter_cash',
       });
-    } catch {}
+      if (!result.success) {
+        throw new Error(result.message || 'The payment was not recorded by the backend.');
+      }
+    } catch (error: any) {
+      showNotice(error?.message || 'Could not record counter payment.');
+      return;
+    }
 
     try {
       await updateDoc(doc(db, 'orders', orderId), {
         paymentStatus: 'counter_collected',
         updatedAt: new Date().toISOString(),
       });
-    } catch {}
+    } catch (error) {
+      console.warn('Firestore counter payment mirror update failed:', error);
+    }
 
     setOrders((prev) =>
       prev.map((o) =>
@@ -5977,32 +5990,6 @@ export const RestaurantApp: React.FC = () => {
           totalPaise={selectedOrderForWaiterPayment.totalPaise}
           merchantName={restaurant.name}
           merchantVpa={restaurant.phonePeUpiVpa || 'annapurna.restaurant@ybl'}
-          onPaymentSuccess={async (txnId) => {
-            const ord = selectedOrderForWaiterPayment;
-            try {
-              await updateDoc(doc(db, 'orders', ord.id), {
-                paymentStatus: 'phonepe_upi_paid',
-                upiTransactionId: txnId,
-                updatedAt: new Date().toISOString(),
-              });
-            } catch (e) {}
-            setOrders((prev) =>
-              prev.map((o) =>
-                o.id === ord.id
-                  ? { ...o, paymentStatus: 'phonepe_upi_paid', upiTransactionId: txnId }
-                  : o
-              )
-            );
-            try {
-              await executePostPaymentCoinCredit(
-                { ...ord, paymentStatus: 'phonepe_upi_paid', upiTransactionId: txnId },
-                'counter_staff'
-              );
-            } catch (err) {}
-            showNotice(`PhonePe payment verified (Txn: ${txnId})! Order marked paid.`);
-            setIsWaiterPhonePeModalOpen(false);
-            setSelectedOrderForWaiterPayment(null);
-          }}
         />
       )}
 

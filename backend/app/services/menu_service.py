@@ -7,6 +7,7 @@ from typing import List, Dict, Any, Optional
 from app.repositories.menu_repo import menu_repository
 from app.repositories.restaurant_repo import restaurant_repository
 from app.core.exceptions import ResourceNotFoundException, ValidationException
+from app.integrations.firebase_firestore import get_firestore_client
 
 class MenuService:
     """Manages menu catalog, pricing in integer paise, and stock toggling."""
@@ -17,7 +18,34 @@ class MenuService:
 
     # Categories
     def list_categories(self, restaurant_id: str) -> List[Dict[str, Any]]:
-        return self.menu_repo.list_categories(restaurant_id)
+        categories = self.menu_repo.list_categories(restaurant_id)
+        if categories:
+            return categories
+
+        db = get_firestore_client()
+        if db is None:
+            return categories
+
+        snapshots = (
+            db.collection("categories")
+            .where("restaurantId", "==", restaurant_id)
+            .stream()
+        )
+        categories = []
+        for snapshot in snapshots:
+            data = snapshot.to_dict() or {}
+            if data.get("isActive", True) is False:
+                continue
+            categories.append({
+                "id": snapshot.id,
+                "restaurant_id": data.get("restaurantId", restaurant_id),
+                "name": data["name"],
+                "description": data.get("description"),
+                "sort_order": int(data.get("sortOrder", 0)),
+                "is_active": True,
+                "created_at": data.get("createdAt", ""),
+            })
+        return sorted(categories, key=lambda category: category["sort_order"])
 
     def create_category(self, restaurant_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
         if not data.get("name"):
@@ -38,7 +66,43 @@ class MenuService:
         category_id: Optional[str] = None,
         available_only: bool = False
     ) -> List[Dict[str, Any]]:
-        return self.menu_repo.list_items(restaurant_id, category_id, available_only)
+        items = self.menu_repo.list_items(restaurant_id, category_id, available_only)
+        if items:
+            return items
+
+        db = get_firestore_client()
+        if db is None:
+            return items
+
+        snapshots = (
+            db.collection("menuItems")
+            .where("restaurantId", "==", restaurant_id)
+            .stream()
+        )
+        items = []
+        for snapshot in snapshots:
+            data = snapshot.to_dict() or {}
+            is_available = data.get("isAvailable", True)
+            if category_id and data.get("categoryId") != category_id:
+                continue
+            if available_only and not is_available:
+                continue
+            items.append({
+                "id": snapshot.id,
+                "restaurant_id": data.get("restaurantId", restaurant_id),
+                "category_id": data["categoryId"],
+                "name": data["name"],
+                "description": data.get("description"),
+                "price_paise": int(data["pricePaise"]),
+                "is_veg": bool(data.get("isVeg", True)),
+                "is_spicy": bool(data.get("isSpicy", False)),
+                "is_available": bool(is_available),
+                "is_low_stock": bool(data.get("isLowStock", False)),
+                "stock_count": data.get("stockCount"),
+                "image_url": data.get("imageUrl"),
+                "created_at": data.get("createdAt", ""),
+            })
+        return items
 
     def get_item(self, item_id: str) -> Dict[str, Any]:
         item = self.menu_repo.get_item_by_id(item_id)

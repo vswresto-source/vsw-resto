@@ -7,6 +7,7 @@ import re
 from typing import List, Dict, Any, Optional
 from app.repositories.restaurant_repo import restaurant_repository, DEMO_RESTAURANT_ID
 from app.core.exceptions import ResourceNotFoundException, ValidationException, TenantMismatchException
+from app.integrations.firebase_firestore import get_firestore_client
 
 class RestaurantService:
     """Manages restaurant business rules and branch isolation."""
@@ -60,6 +61,40 @@ class RestaurantService:
         restaurant_copy = dict(restaurant)
         restaurant_copy["branches"] = self.repo.list_branches(restaurant_id)
         return restaurant_copy
+
+    def get_public_restaurant(self, restaurant_id: str) -> Dict[str, Any]:
+        restaurant = self.repo.get_by_id(restaurant_id)
+        if not restaurant:
+            db = get_firestore_client()
+            if db is not None:
+                snapshot = db.collection("restaurants").document(restaurant_id).get()
+                if snapshot.exists:
+                    data = snapshot.to_dict() or {}
+                    restaurant = self.repo.cache_verified_firestore_record({
+                        "id": snapshot.id,
+                        "name": data.get("name", ""),
+                        "tagline": data.get("tagline"),
+                        "owner_id": data.get("ownerId"),
+                        "owner_email": data.get("ownerEmail"),
+                        "phone": data.get("phone"),
+                        "address": data.get("address"),
+                        "city": data.get("city"),
+                        "state": data.get("state"),
+                        "pin_code": data.get("pinCode"),
+                        "currency": data.get("currency", "INR"),
+                        "gst_percentage": float(data.get("gstPercentage", 5.0)),
+                        "cuisine_type": data.get("cuisineType"),
+                        "outlet_type": data.get("outletType"),
+                        "phonepe_upi_vpa": data.get("phonePeUpiVpa"),
+                        "phonepe_merchant_id": data.get("phonePeMerchantId"),
+                        "payment_policy": data.get("paymentPolicy", "hybrid"),
+                        "enable_waiter_calling": data.get("enableWaiterCalling", True),
+                        "is_active": data.get("isActive") is True,
+                        "is_demo": bool(data.get("isDemo", False)),
+                    })
+        if not restaurant or not restaurant.get("is_active", False):
+            raise ResourceNotFoundException("Restaurant", restaurant_id)
+        return restaurant
 
     def create_restaurant(self, data: Dict[str, Any], owner_id: str, owner_email: str) -> Dict[str, Any]:
         if not data.get("name") or not data.get("phone") or not data.get("address"):

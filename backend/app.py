@@ -279,10 +279,11 @@ class JSONRequestHandler(BaseHTTPRequestHandler):
                     rest_id, phone, order_number, totals["coinsRedeemed"], subtotal_paise, cfg, reward_storage
                 )
 
-            initial_payment_status = (
-                PaymentStatus.PHONEPE_UPI_PAID
-                if body.get("paymentStatus") == "phonepe_upi_paid"
-                else PaymentStatus.COUNTER_UNPAID
+            initial_payment_status = PaymentStatus.COUNTER_UNPAID
+            initial_payment_method = (
+                PaymentMethod.PHONEPE_UPI
+                if body.get("paymentMethod") == "phonepe_upi"
+                else PaymentMethod.COUNTER_CASH
             )
 
             new_order = Order(
@@ -301,7 +302,7 @@ class JSONRequestHandler(BaseHTTPRequestHandler):
                 currency="INR",
                 status=OrderStatus.PENDING,
                 paymentStatus=initial_payment_status,
-                paymentMethod=PaymentMethod.PHONEPE_UPI if initial_payment_status == PaymentStatus.PHONEPE_UPI_PAID else PaymentMethod.COUNTER_CASH,
+                paymentMethod=initial_payment_method,
                 customerName=customer_name,
                 customerPhone=phone,
                 customerNotes=body.get("customerNotes"),
@@ -313,42 +314,15 @@ class JSONRequestHandler(BaseHTTPRequestHandler):
 
             orders_db[order_id] = new_order
 
-            # If paid upfront via PhonePe, execute post-payment credit immediately
-            if initial_payment_status == PaymentStatus.PHONEPE_UPI_PAID:
-                execute_post_payment_coin_credit(
-                    new_order, "phonepe", cfg, reward_storage
-                )
-
             self._send_json(201, new_order.to_dict())
             return
 
-        # 4. POST /api/orders/:orderId/pay (Mark payment verified)
+        # 4. POST /api/orders/:orderId/pay
         if path.startswith("/api/orders/") and path.endswith("/pay"):
-            order_id = path.split("/api/orders/")[1].split("/pay")[0]
-            order = orders_db.get(order_id)
-            if not order:
-                self._send_json(404, {"error": "Order not found"})
-                return
-
-            verified_by = body.get("verifiedBy", "counter_staff")
-            method = body.get("paymentMethod", "counter_cash")
-
-            order.paymentStatus = (
-                PaymentStatus.PHONEPE_UPI_PAID
-                if method == "phonepe_upi"
-                else PaymentStatus.COUNTER_COLLECTED
+            self._send_json(
+                403,
+                {"error": "Client-submitted payment data cannot verify a payment."},
             )
-            order.updatedAt = current_iso_timestamp()
-
-            cfg = reward_storage.configs.get(order.restaurantId, default_demo_config)
-            credit_res = execute_post_payment_coin_credit(
-                order, verified_by, cfg, reward_storage
-            )
-
-            self._send_json(200, {
-                "order": order.to_dict(),
-                "rewardCredit": credit_res,
-            })
             return
 
         # 5. POST /api/orders/:orderId/status (Update order progression)

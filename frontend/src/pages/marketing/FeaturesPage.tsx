@@ -17,7 +17,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { DemoEnquiryModal } from '../../components/common/DemoEnquiryModal';
-import { DEMO_RESTAURANT_ID } from '../../lib/demoData';
+import { DEMO_RESTAURANT_ID, DEMO_TABLES } from '../../lib/demoData';
 
 export const FeaturesPage: React.FC = () => {
   const { navigate } = useRouter();
@@ -37,7 +37,7 @@ export const FeaturesPage: React.FC = () => {
         'Diners can add special preparation requests (e.g., less spicy, extra sambar)',
       ],
       ctaText: 'Test Table 2 QR Menu',
-      ctaAction: () => navigate(`/menu/${DEMO_RESTAURANT_ID}/Table%202?t=vsw_t_anna_02_3m8x1`),
+      ctaAction: () => navigate(`/menu/${DEMO_RESTAURANT_ID}/Table%202?t=${encodeURIComponent(DEMO_TABLES[1].qrToken)}`),
     },
     {
       badge: 'Heart of Kitchen',

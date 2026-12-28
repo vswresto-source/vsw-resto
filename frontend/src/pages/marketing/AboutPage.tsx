@@ -1,7 +1,7 @@
 import React from 'react';
 import { useRouter } from '../../lib/router';
 import { QrCode, Shield, MapPin, Target, CheckCircle, ArrowRight } from 'lucide-react';
-import { DEMO_RESTAURANT_ID } from '../../lib/demoData';
+import { DEMO_RESTAURANT_ID, DEMO_TABLES } from '../../lib/demoData';
 
 export const AboutPage: React.FC = () => {
   const { navigate } = useRouter();
@@ -103,7 +103,7 @@ export const AboutPage: React.FC = () => {
               Contact Us
             </button>
             <button
-              onClick={() => navigate(`/menu/${DEMO_RESTAURANT_ID}/Table%202?t=vsw_t_anna_02_3m8x1`)}
+              onClick={() => navigate(`/menu/${DEMO_RESTAURANT_ID}/Table%202?t=${encodeURIComponent(DEMO_TABLES[1].qrToken)}`)}
               className="bg-stone-800 hover:bg-stone-700 text-stone-200 font-semibold text-xs px-6 py-2.5 rounded-xl border border-stone-700 transition text-center"
             >
               Try Demo Menu

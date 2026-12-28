@@ -94,10 +94,18 @@ class PaymentRepository:
         return self._payments.get(payment_id) if payment_id else None
 
     def get_by_order_id(self, order_id: str):
-        for payment in self._payments.values():
-            if payment.get("order_id") == order_id:
-                return payment
-        return None
+        payments = self.get_payments_by_order_id(order_id)
+        return payments[-1] if payments else None
+
+    def get_payments_by_order_id(self, order_id: str):
+        return sorted(
+            (
+                payment
+                for payment in self._payments.values()
+                if payment.get("order_id") == order_id
+            ),
+            key=lambda payment: payment.get("created_at", ""),
+        )
 
     def get_by_provider_transaction_id(
         self, provider_transaction_id: str
@@ -137,6 +145,8 @@ class PaymentRepository:
             "provider_transaction_id": provider_transaction_id,
             "status": status,
             "raw_gateway_payload": raw_gateway_payload,
+            "provider_order_id": None,
+            "checkout_url": None,
             "created_at": now,
             "updated_at": now,
         }
@@ -145,6 +155,20 @@ class PaymentRepository:
         self._idempotency_map[idempotency_key] = payment_id
 
         return record
+
+    def update_checkout_details(
+        self,
+        idempotency_key: str,
+        provider_order_id: str,
+        checkout_url: str,
+    ) -> Optional[Dict[str, Any]]:
+        payment = self.get_by_idempotency_key(idempotency_key)
+        if not payment:
+            return None
+        payment["provider_order_id"] = provider_order_id
+        payment["checkout_url"] = checkout_url
+        payment["updated_at"] = datetime.now(timezone.utc).isoformat()
+        return payment
 
     def update_payment_status(
         self,

@@ -1,8 +1,11 @@
 import sys
 import os
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+from firebase_admin import auth as firebase_admin_auth
 
 from app.integrations.firebase_auth import verify_firebase_id_token
 from app.middleware.auth import require_roles, require_tenant_access
@@ -36,6 +39,42 @@ class TestFirebaseAuthAndTenantIsolation(unittest.TestCase):
         
         with self.assertRaises(UnauthorizedException):
             verify_firebase_id_token("invalid_random_garbage_token")
+
+    def test_expired_and_invalid_firebase_tokens_are_rejected_safely(self):
+        token = "test-token-must-not-appear-in-logs"
+        app = object()
+        cases = (
+
+            (firebase_admin_auth.ExpiredIdTokenError("expired", None), "expired_token"),
+            (firebase_admin_auth.InvalidIdTokenError("invalid", None), "invalid_token"),
+        )
+
+        with patch(
+            "app.integrations.firebase_auth.initialize_firebase",
+            return_value=app,
+        ), patch(
+            "app.integrations.firebase_auth.firebase_auth.verify_id_token"
+        ) as verify:
+            for error, category in cases:
+                with self.subTest(category=category):
+                    verify.reset_mock()
+                    verify.side_effect = error
+
+                    with self.assertLogs(
+                        "app.integrations.firebase_auth",
+                        level="WARNING",
+                    ) as captured_logs:
+                        with self.assertRaises(UnauthorizedException):
+                            verify_firebase_id_token(token)
+
+                    verify.assert_called_once_with(
+                        token,
+                        app=app,
+                        check_revoked=True,
+                    )
+                    log_output = "\n".join(captured_logs.output)
+                    self.assertIn(f"category={category}", log_output)
+                    self.assertNotIn(token, log_output)
 
     def test_require_roles_success(self):
         user = verify_firebase_id_token("mock-owner-token")

@@ -51,7 +51,6 @@ class TestStage2OrderingAndMenu(unittest.TestCase):
             "ENVIRONMENT": "test",
             "ALLOW_MOCK_AUTH": "true",
             "TEST_DATABASE_URL": db_url,
-            "DATABASE_URL": db_url,
         }
         try:
             res_up = subprocess.run(

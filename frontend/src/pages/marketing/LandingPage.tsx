@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { DemoEnquiryModal } from '../../components/common/DemoEnquiryModal';
 import { ScanQRModal } from '../../components/common/ScanQRModal';
-import { DEMO_RESTAURANT_ID } from '../../lib/demoData';
+import { DEMO_RESTAURANT_ID, DEMO_TABLES } from '../../lib/demoData';
 
 export const LandingPage: React.FC = () => {
   const { navigate } = useRouter();
@@ -128,7 +128,7 @@ export const LandingPage: React.FC = () => {
                   <span>Scan Table QR</span>
                 </button>
                 <button
-                  onClick={() => navigate(`/menu/${DEMO_RESTAURANT_ID}/Table%202?t=vsw_t_anna_02_3m8x1`)}
+                  onClick={() => navigate(`/menu/${DEMO_RESTAURANT_ID}/Table%202?t=${encodeURIComponent(DEMO_TABLES[1].qrToken)}`)}
                   className="bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition"
                 >
                   Open Table 2

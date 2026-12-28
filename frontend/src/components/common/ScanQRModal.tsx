@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { X, QrCode, Copy, Check, ExternalLink, Smartphone, Sparkles } from 'lucide-react';
-import { DEMO_RESTAURANT_ID } from '../../lib/demoData';
+import { DEMO_RESTAURANT_ID, DEMO_TABLES } from '../../lib/demoData';
 
 interface ScanQRModalProps {
   isOpen: boolean;
@@ -14,7 +14,7 @@ export const ScanQRModal: React.FC<ScanQRModalProps> = ({
   isOpen,
   onClose,
   tableNumber = 'Table 2',
-  token = 'vsw_t_anna_02_3m8x1',
+  token = DEMO_TABLES[1].qrToken,
 }) => {
   const [selectedTable, setSelectedTable] = useState<{ number: string; token: string }>({
     number: tableNumber,
@@ -57,12 +57,11 @@ export const ScanQRModal: React.FC<ScanQRModalProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const tables = [
-    { number: 'Table 1', token: 'vsw_t_anna_01_7k9a2', section: 'Main Hall' },
-    { number: 'Table 2', token: 'vsw_t_anna_02_3m8x1', section: 'Main Hall' },
-    { number: 'Table 3', token: 'vsw_t_anna_03_9p4w8', section: 'Family AC' },
-    { number: 'Table 4', token: 'vsw_t_anna_04_2n5q6', section: 'Family AC' },
-  ];
+  const tables = DEMO_TABLES.map((table) => ({
+    number: `Table ${table.tableNumber}`,
+    token: table.qrToken,
+    section: table.section,
+  }));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">

@@ -51,12 +51,9 @@ def test_alembic_004_upgrade_and_downgrade():
         env = dict(os.environ)
         env["DATABASE_URL"] = f"sqlite:///{temp_db}"
         env["TEST_DATABASE_URL"] = f"sqlite:///{temp_db}"
-        alembic_bin = os.path.join(BACKEND_ROOT, ".venv", "bin", "alembic")
-        if not os.path.exists(alembic_bin):
-            alembic_bin = "alembic"
 
         up = subprocess.run(
-            [alembic_bin, "upgrade", "head"],
+            [sys.executable, "-m", "alembic", "upgrade", "head"],
             cwd=BACKEND_ROOT,
             env=env,
             capture_output=True,
@@ -76,7 +73,7 @@ def test_alembic_004_upgrade_and_downgrade():
         assert down.returncode == 0, f"alembic downgrade failed: {down.stderr}\n{down.stdout}"
 
         reup = subprocess.run(
-            [alembic_bin, "upgrade", "head"],
+            [sys.executable, "-m", "alembic", "upgrade", "head"],
             cwd=BACKEND_ROOT,
             env=env,
             capture_output=True,
@@ -180,6 +177,35 @@ def test_kitchen_pin_login_ticket_lifecycle_and_history():
     waiter_headers = {"Authorization": "Bearer mock-staff-token"}
     other_rest_id = _create_isolated_tenant("owner_other_kds_test")
 
+    public_restaurant = client.get(
+        "/api/v1/restaurants/public/rest_demo_annapurna"
+    )
+    assert public_restaurant.status_code == 200
+    assert public_restaurant.json()["id"] == "rest_demo_annapurna"
+    assert client.get(
+        "/api/v1/restaurants/public/demo_annapurna_restaurant"
+    ).status_code == 404
+
+    table_qr = client.get("/api/v1/tables/qr/qr_anna_tbl_02_secure77k")
+    assert table_qr.status_code == 200
+    assert table_qr.json()["restaurant_id"] == "rest_demo_annapurna"
+    assert table_qr.json()["branch_id"] == "branch_annapurna_main"
+    assert table_qr.json()["table_id"] == "tbl_anna_02"
+    assert table_qr.json()["table_number"] == "2"
+    assert client.get(
+        "/api/v1/tables/qr/vsw_t_anna_02_3m8x1"
+    ).status_code == 404
+
+    menu_items = client.get(
+        "/api/v1/menu/items?restaurant_id=rest_demo_annapurna"
+    )
+    assert menu_items.status_code == 200
+    assert menu_items.json()
+    assert all(
+        item["restaurant_id"] == "rest_demo_annapurna"
+        for item in menu_items.json()
+    )
+
     # 1. Waiter cannot set Kitchen Terminal PIN (403)
     forbidden_pin = client.put(
         "/api/v1/restaurants/rest_demo_annapurna/kitchen-pin",
@@ -239,7 +265,7 @@ def test_kitchen_pin_login_ticket_lifecycle_and_history():
         json={
             "restaurant_id": "rest_demo_annapurna",
             "table_id": "tbl_anna_03",
-            "qr_token": "qr_anna_tbl_03_secure11a",
+            "qr_token": "qr_anna_tbl_03_secure34q",
             "customer_name": "Meera Nair",
             "customer_phone": "+91 98111 22334",
             "items": [
@@ -372,7 +398,7 @@ def test_persistent_service_calls_and_websocket_live_floor_sync():
             json={
                 "restaurant_id": "rest_demo_annapurna",
                 "table_id": "tbl_anna_04",
-                "qr_token": "qr_anna_tbl_04_secure22b",
+                "qr_token": "qr_anna_tbl_04_secure12w",
                 "customer_name": "Karan Malhotra",
                 "items": [
                     {

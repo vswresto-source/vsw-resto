@@ -24,13 +24,23 @@ logger = logging.getLogger(__name__)
 def initialize_firebase():
     """Initialize Firebase Admin and reuse an existing default app."""
 
+    project_id = settings.FIREBASE_PROJECT_ID
+
     try:
-        return firebase_admin.get_app()
+        app = firebase_admin.get_app()
     except ValueError:
-        pass
+        app = None
+
+    if app is not None:
+        app_project_id = getattr(app, "project_id", None)
+        if app_project_id and app_project_id != project_id:
+            logger.warning(
+                "Firebase Admin app project mismatch "
+                "(category=admin_app_project_mismatch)."
+            )
+        return app
 
     cred_path = settings.FIREBASE_CREDENTIALS_PATH
-    project_id = settings.FIREBASE_PROJECT_ID
 
     if not cred_path:
         raise RuntimeError("Firebase credentials path is not configured.")
@@ -42,6 +52,12 @@ def initialize_firebase():
         raise RuntimeError("Firebase project ID is not configured.")
 
     credential = credentials.Certificate(cred_path)
+    credential_project_id = getattr(credential, "project_id", None)
+    if credential_project_id and credential_project_id != project_id:
+        logger.warning(
+            "Firebase Admin credential project mismatch "
+            "(category=credential_project_mismatch)."
+        )
 
     return firebase_admin.initialize_app(
         credential,
@@ -113,6 +129,31 @@ def _normalize_token(id_token: str) -> str:
     return token
 
 
+def _firebase_failure_category(exc: Exception) -> str:
+    """Return a safe diagnostic category without logging token or credential data."""
+
+    if isinstance(exc, firebase_auth.ExpiredIdTokenError):
+        return "expired_token"
+    if isinstance(exc, firebase_auth.RevokedIdTokenError):
+        return "revoked_token"
+    if isinstance(exc, firebase_auth.InvalidIdTokenError):
+        message = str(exc).lower()
+        if "audience" in message or "issuer" in message:
+            return "project_mismatch"
+        return "invalid_token"
+    if isinstance(exc, firebase_auth.UserDisabledError):
+        return "disabled_user"
+    if isinstance(exc, firebase_auth.CertificateFetchError):
+        return "certificate_fetch"
+    if isinstance(exc, firebase_admin.exceptions.PermissionDeniedError):
+        return "admin_permission_denied"
+    if isinstance(exc, firebase_admin.exceptions.UnauthenticatedError):
+        return "admin_credentials_rejected"
+    if isinstance(exc, (RuntimeError, OSError, ValueError)):
+        return "firebase_configuration"
+    return "firebase_verification_error"
+
+
 def verify_firebase_id_token(id_token: str) -> UserContext:
     """
     Verify Firebase identity and return a minimal UserContext.
@@ -121,6 +162,28 @@ def verify_firebase_id_token(id_token: str) -> UserContext:
     """
 
     clean_token = _normalize_token(id_token)
+
+    # Support signed staff HMAC tokens (`vsw_staff.`) issued for waiter/kitchen PIN logins.
+    if clean_token.startswith("vsw_staff."):
+        from app.core.security import verify_staff_token
+
+        payload = verify_staff_token(clean_token)
+        if not payload:
+            raise UnauthorizedException("Invalid or expired staff authentication token.")
+
+        rest_id = str(payload["restaurant_id"])
+        role = str(payload["role"])
+        branch_id = payload.get("branch_id")
+        return UserContext(
+            uid=str(payload["uid"]),
+            email=str(payload.get("email") or f"{payload['uid']}@staff.vswresto.local"),
+            email_verified=True,
+            display_name=payload.get("display_name"),
+            is_super_admin=False,
+            roles=[role, "staff"],
+            tenant_roles={rest_id: role},
+            branch_scopes={rest_id: branch_id} if branch_id else {},
+        )
 
     if clean_token in MOCK_TOKENS:
         if not _mock_auth_allowed():
@@ -137,6 +200,7 @@ def verify_firebase_id_token(id_token: str) -> UserContext:
             is_super_admin=bool(data.get("is_super_admin", False)),
             roles=list(data.get("roles", ["user"])),
             tenant_roles=dict(data.get("tenant_roles", {})),
+            branch_scopes=dict(data.get("branch_scopes", {})),
         )
 
     try:
@@ -150,9 +214,10 @@ def verify_firebase_id_token(id_token: str) -> UserContext:
 
     except Exception as exc:
         logger.warning(
-            "Firebase token verification failed: %s: %s",
+            "Firebase token verification failed "
+            "(category=%s, exception=%s).",
+            _firebase_failure_category(exc),
             type(exc).__name__,
-            str(exc) if isinstance(exc, RuntimeError) else "Details hidden",
         )
         raise UnauthorizedException(
             "Invalid or expired authentication token."

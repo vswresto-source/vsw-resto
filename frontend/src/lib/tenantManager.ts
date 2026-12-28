@@ -24,8 +24,8 @@ import {
 
 export const DELETED_RESTAURANTS_KEY = 'vsw_deleted_restaurants';
 export const KNOWN_DUMMY_IDS = new Set([
-  'demo_annapurna_restaurant',
   'rest_demo_annapurna',
+  'demo_annapurna_restaurant',
   'annapurna_demo',
 ]);
 
