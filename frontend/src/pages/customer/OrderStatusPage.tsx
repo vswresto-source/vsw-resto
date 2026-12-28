@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from '../../lib/router';
 import { Order, OrderStatus } from '../../types';
-import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
 import { formatPaise, formatISTTime } from '../../lib/currency';
 import {
@@ -23,20 +23,20 @@ import {
   Plus,
   ArrowRight,
   Coins,
+  Loader2,
 } from 'lucide-react';
 import { DEMO_RESTAURANT_ID } from '../../lib/demoData';
 import {
   fetchPublicRestaurant,
   mapBackendOrder,
+  createPhonePeCheckoutBackend,
+  checkPhonePePaymentStatusBackend,
   trackCustomerOrderBackend,
-  verifyPhonePePaymentBackend,
 } from '../../lib/api';
 import {
   connectOrderTrackingSocket,
   RealtimeConnectionStatus,
 } from '../../lib/realtime';
-import { PhonePeCheckoutModal } from '../../components/payment/PhonePeCheckoutModal';
-import { executePostPaymentCoinCredit } from '../../lib/rewards';
 import { CustomerWalletModal } from '../../components/rewards/CustomerWalletModal';
 
 export const OrderStatusPage: React.FC = () => {
@@ -54,11 +54,11 @@ export const OrderStatusPage: React.FC = () => {
   const [restaurantName, setRestaurantName] = useState<string>(
     restaurantId === DEMO_RESTAURANT_ID ? 'Annapurna Pure Veg' : 'Restaurant'
   );
-  const [restaurantVpa, setRestaurantVpa] = useState<string>('annapurna.resto@ybl');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [wsStatus, setWsStatus] = useState<RealtimeConnectionStatus>('disconnected');
-  const [isPhonePeModalOpen, setIsPhonePeModalOpen] = useState(false);
+  const [isStartingPhonePeCheckout, setIsStartingPhonePeCheckout] = useState(false);
+  const [phonePeStatusMessage, setPhonePeStatusMessage] = useState('');
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
 
   useEffect(() => {
@@ -67,7 +67,6 @@ export const OrderStatusPage: React.FC = () => {
       .then((info) => {
         if (!active) return;
         setRestaurantName(info.name);
-        if (info.phonePeUpiVpa) setRestaurantVpa(info.phonePeUpiVpa);
       })
       .catch(() => {});
     return () => {
@@ -198,6 +197,87 @@ export const OrderStatusPage: React.FC = () => {
       if (wsCleanup) wsCleanup();
     };
   }, [orderId, token]);
+
+  useEffect(() => {
+    const phonePeReturnState = new URLSearchParams(search).get('phonepe');
+    if (phonePeReturnState === 'unavailable') {
+      setPhonePeStatusMessage(
+        'Your order is booked but unpaid. PhonePe checkout could not start; you can try again below.'
+      );
+      return;
+    }
+    if (phonePeReturnState !== 'return' || !orderId || !token) return;
+
+    let cancelled = false;
+    let timer: number | undefined;
+    let attempts = 0;
+
+    const verifyStatus = async () => {
+      setPhonePeStatusMessage('Confirming payment securely with PhonePe…');
+      try {
+        const result = await checkPhonePePaymentStatusBackend(orderId, token);
+        if (cancelled) return;
+        if (
+          result.payment_status === 'phonepe_upi_paid' ||
+          result.provider_state === 'COMPLETED'
+        ) {
+          const tracked = await trackCustomerOrderBackend(orderId, token);
+          if (cancelled) return;
+          setOrder(tracked);
+          setPhonePeStatusMessage('PhonePe confirmed your payment.');
+          return;
+        }
+        if (result.provider_state === 'FAILED') {
+          setPhonePeStatusMessage(
+            'PhonePe reports this payment failed. The order remains unpaid; you can retry checkout or pay at the counter.'
+          );
+          return;
+        }
+        attempts += 1;
+        if (attempts < 12) {
+          timer = window.setTimeout(() => void verifyStatus(), 5000);
+        } else {
+          setPhonePeStatusMessage(
+            'Payment is still pending. Your order remains unpaid until PhonePe confirms it.'
+          );
+        }
+      } catch (statusError: any) {
+        if (!cancelled) {
+          setPhonePeStatusMessage(
+            statusError?.message || 'Could not verify payment with PhonePe. Your order remains unpaid.'
+          );
+        }
+      }
+    };
+
+    void verifyStatus();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [orderId, search, token]);
+
+  const startPhonePeCheckout = async () => {
+    if (!order || !token || isStartingPhonePeCheckout) return;
+    setPhonePeStatusMessage('');
+    setIsStartingPhonePeCheckout(true);
+    try {
+      const checkout = await createPhonePeCheckoutBackend({
+        order_id: order.id,
+        restaurant_id: order.restaurantId,
+        amount_paise: order.totalPaise,
+        customer_session_token: token,
+        idempotency_key: `phonepe_${crypto.randomUUID()}`,
+        customer_phone: order.customerPhone || undefined,
+      });
+      window.location.assign(checkout.payment_url);
+    } catch (checkoutError: any) {
+      setPhonePeStatusMessage(
+        checkoutError?.message || 'PhonePe checkout could not start. Your order remains unpaid.'
+      );
+      setIsStartingPhonePeCheckout(false);
+    }
+  };
 
   const steps: { status: OrderStatus; label: string; sub: string; icon: any }[] = [
     {
@@ -337,7 +417,11 @@ export const OrderStatusPage: React.FC = () => {
                     {formatPaise(order.totalPaise)}
                   </span>
                   <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-md inline-block mt-0.5">
-                    Pay at counter
+                    {order.paymentStatus === 'phonepe_upi_paid'
+                      ? 'Payment verified'
+                      : order.paymentStatus === 'counter_collected'
+                        ? 'Paid at counter'
+                        : 'Payment pending'}
                   </span>
                 </div>
               </div>
@@ -416,7 +500,7 @@ export const OrderStatusPage: React.FC = () => {
               </div>
             )}
 
-            {/* Payment Status / PhonePe Direct Payment Card */}
+            {/* Payment Status / PhonePe Standard Checkout */}
             {order.paymentStatus === 'phonepe_upi_paid' || order.paymentStatus === 'counter_collected' ? (
               <div className="space-y-3">
                 <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-3xl text-xs space-y-1.5 shadow-xs">
@@ -425,7 +509,7 @@ export const OrderStatusPage: React.FC = () => {
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                       <span>
                         {order.paymentStatus === 'phonepe_upi_paid'
-                          ? 'Paid via PhonePe UPI'
+                          ? 'Paid via PhonePe'
                           : 'Payment Collected at Counter'}
                       </span>
                     </div>
@@ -472,7 +556,7 @@ export const OrderStatusPage: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-3">
-                {/* Instant PhonePe Pay Option */}
+                {/* PhonePe hosted checkout */}
                 <div className="bg-gradient-to-br from-purple-50 via-white to-purple-50/80 border-2 border-[#5f259f]/30 p-4 rounded-3xl text-xs space-y-2.5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -480,7 +564,7 @@ export const OrderStatusPage: React.FC = () => {
                         पे
                       </div>
                       <span className="font-extrabold text-stone-900 text-xs">
-                        PhonePe UPI Quick Pay
+                        PhonePe Checkout
                       </span>
                     </div>
                     <span className="font-black text-[#5f259f] text-sm">
@@ -488,15 +572,30 @@ export const OrderStatusPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-[11px] text-stone-600 leading-relaxed">
-                    Avoid waiting for the cashier bill. Pay directly from your table using PhonePe App or QR code.
+                    Pay securely on PhonePe’s hosted checkout. Your order is marked paid only after the backend verifies the transaction with PhonePe.
                   </p>
                   <button
-                    onClick={() => setIsPhonePeModalOpen(true)}
+                    onClick={() => void startPhonePeCheckout()}
+                    disabled={isStartingPhonePeCheckout || !token}
                     className="w-full bg-[#5f259f] hover:bg-[#521f8a] active:scale-95 text-white font-extrabold text-xs py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5"
                   >
-                    <span>Pay via PhonePe ({formatPaise(order.totalPaise)})</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    {isStartingPhonePeCheckout ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Opening secure checkout…</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Pay via PhonePe ({formatPaise(order.totalPaise)})</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
                   </button>
+                  {phonePeStatusMessage && (
+                    <p role="status" className="rounded-lg bg-white/80 p-2 text-[11px] text-stone-700">
+                      {phonePeStatusMessage}
+                    </p>
+                  )}
                 </div>
 
                 {/* Counter settlement pill */}
@@ -581,60 +680,6 @@ export const OrderStatusPage: React.FC = () => {
               <span>Order More Dishes for {order.tableNumber}</span>
             </button>
           </div>
-        )}
-
-        {/* PhonePe Dynamic Checkout Modal */}
-        {order && (
-          <PhonePeCheckoutModal
-            isOpen={isPhonePeModalOpen}
-            onClose={() => setIsPhonePeModalOpen(false)}
-            orderNumber={order.orderNumber}
-            tableNumber={order.tableNumber}
-            totalPaise={order.totalPaise}
-            merchantName={restaurantName}
-            merchantVpa={restaurantVpa}
-            onPaymentSuccess={async (txnId) => {
-              const updatedOrderData = {
-                ...order,
-                paymentStatus: 'phonepe_upi_paid' as const,
-                paymentMethod: 'phonepe_upi' as const,
-                upiTransactionId: txnId,
-                updatedAt: new Date().toISOString(),
-              };
-
-              try {
-                await verifyPhonePePaymentBackend({
-                  order_id: order.id,
-                  idempotency_key: `pp_${order.id}_${txnId}`,
-                  amount_paise: order.totalPaise,
-                  provider_transaction_id: txnId,
-                  status: 'SUCCESS',
-                });
-              } catch (e) {
-                console.warn('Backend PhonePe verify notice:', e);
-              }
-
-              try {
-                await updateDoc(doc(db, 'orders', order.id), {
-                  paymentStatus: 'phonepe_upi_paid',
-                  paymentMethod: 'phonepe_upi',
-                  upiTransactionId: txnId,
-                  updatedAt: new Date().toISOString(),
-                });
-              } catch (e) {
-                console.warn('Firestore update order notice:', e);
-              }
-
-              // Trigger post-payment coin crediting
-              try {
-                await executePostPaymentCoinCredit(updatedOrderData, 'phonepe');
-              } catch (err) {
-                console.warn('Post-payment coin credit error:', err);
-              }
-
-              setOrder(updatedOrderData);
-            }}
-          />
         )}
 
         {/* Customer Wallet Modal */}

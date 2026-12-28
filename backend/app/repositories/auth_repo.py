@@ -1,9 +1,10 @@
 """
-PostgreSQL Repository for Users, Sessions, Roles, and Audit Logs.
+PostgreSQL Repository for Users, Sessions, Roles, Audit Logs, and Email OTPs.
 """
 
+import hmac
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session
@@ -11,11 +12,11 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.security import digest_token
 from app.database.session import db_session_scope
-from app.models.auth import AuditLog, Role, User, UserSession
+from app.models.auth import AuditLog, AuthOtp, Role, User, UserSession
 
 
 class AuthRepository:
-    """Manages canonical user records, active sessions, RBAC role catalog, and audit logs."""
+    """Manages canonical user records, active sessions, RBAC role catalog, audit logs, and OTPs."""
 
     def _user_to_dict(self, user: User) -> Dict[str, Any]:
         return {
@@ -58,13 +59,21 @@ class AuthRepository:
         def _op(session: Session) -> Dict[str, Any]:
             user = (
                 session.query(User)
-                .filter(or_(User.firebase_uid == clean_uid, User.email == clean_email))
+                .filter(User.firebase_uid == clean_uid)
                 .first()
             )
+            if not user:
+                user = (
+                    session.query(User)
+                    .filter(User.email == clean_email)
+                    .first()
+                )
             if user:
-                user.firebase_uid = clean_uid
+                # Only link a new UID onto an existing email row if the new identity is verified
+                if user.firebase_uid != clean_uid and email_verified:
+                    user.firebase_uid = clean_uid
                 user.email = clean_email
-                user.email_verified = bool(email_verified)
+                user.email_verified = bool(user.email_verified or email_verified)
                 if display_name:
                     user.display_name = display_name.strip()
                 if is_super_admin is not None:
@@ -171,7 +180,6 @@ class AuthRepository:
                 .first()
             )
 
-            # A token without a persisted session is not authenticated.
             if record is None:
                 return True
 
@@ -264,6 +272,152 @@ class AuthRepository:
                 }
                 for row in rows
             ]
+
+        if db is not None:
+            return _op(db)
+        with db_session_scope() as session:
+            return _op(session)
+
+    # ------------------------------------------------------------------
+    # Email OTP persistence helpers
+    # ------------------------------------------------------------------
+
+    def can_issue_otp(
+        self,
+        email: str,
+        cooldown_seconds: int = 60,
+        db: Optional[Session] = None,
+    ) -> bool:
+        clean_email = email.strip().lower()
+        cutoff = datetime.now(timezone.utc) - timedelta(seconds=cooldown_seconds)
+
+        def _op(session: Session) -> bool:
+            latest = (
+                session.query(AuthOtp)
+                .filter(
+                    AuthOtp.email == clean_email,
+                    AuthOtp.is_deleted.is_(False),
+                    AuthOtp.consumed_at.is_(None),
+                )
+                .order_by(desc(AuthOtp.created_at))
+                .first()
+            )
+            if not latest or not latest.created_at:
+                return True
+            created_at = latest.created_at
+            if created_at.tzinfo is None:
+                created_at = created_at.replace(tzinfo=timezone.utc)
+            return created_at <= cutoff
+
+        if db is not None:
+            return _op(db)
+        with db_session_scope() as session:
+            return _op(session)
+
+    def invalidate_otps(self, email: str, db: Optional[Session] = None) -> int:
+        clean_email = email.strip().lower()
+        now = datetime.now(timezone.utc)
+
+        def _op(session: Session) -> int:
+            rows = (
+                session.query(AuthOtp)
+                .filter(
+                    AuthOtp.email == clean_email,
+                    AuthOtp.consumed_at.is_(None),
+                    AuthOtp.is_deleted.is_(False),
+                )
+                .all()
+            )
+            for row in rows:
+                row.consumed_at = now
+            session.flush()
+            return len(rows)
+
+        if db is not None:
+            return _op(db)
+        with db_session_scope() as session:
+            return _op(session)
+
+    def create_otp(
+        self,
+        email: str,
+        code: str,
+        ttl_seconds: int = 600,
+        max_attempts: int = 5,
+        db: Optional[Session] = None,
+    ) -> Dict[str, Any]:
+        clean_email = email.strip().lower()
+        code_hash = digest_token(f"{clean_email}:{code.strip()}")
+        expires_at = datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)
+
+        def _op(session: Session) -> Dict[str, Any]:
+            otp = AuthOtp(
+                email=clean_email,
+                code_hash=code_hash,
+                expires_at=expires_at,
+                attempts=0,
+                max_attempts=max_attempts,
+            )
+            session.add(otp)
+            session.flush()
+            return {
+                "id": otp.id,
+                "email": otp.email,
+                "expires_at": otp.expires_at.isoformat(),
+            }
+
+        if db is not None:
+            return _op(db)
+        with db_session_scope() as session:
+            return _op(session)
+
+    def verify_otp(
+        self,
+        email: str,
+        code: str,
+        db: Optional[Session] = None,
+    ) -> Tuple[bool, str]:
+        clean_email = email.strip().lower()
+        now = datetime.now(timezone.utc)
+        expected_hash = digest_token(f"{clean_email}:{code.strip()}")
+
+        def _op(session: Session) -> Tuple[bool, str]:
+            otp = (
+                session.query(AuthOtp)
+                .filter(
+                    AuthOtp.email == clean_email,
+                    AuthOtp.consumed_at.is_(None),
+                    AuthOtp.is_deleted.is_(False),
+                )
+                .order_by(desc(AuthOtp.created_at))
+                .first()
+            )
+            if not otp:
+                return False, "not_found"
+
+            expires_at = otp.expires_at
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            if expires_at <= now:
+                otp.consumed_at = now
+                session.flush()
+                return False, "expired"
+
+            if otp.attempts >= otp.max_attempts:
+                otp.consumed_at = now
+                session.flush()
+                return False, "max_attempts_exceeded"
+
+            if not hmac.compare_digest(otp.code_hash, expected_hash):
+                otp.attempts = int(otp.attempts) + 1
+                if otp.attempts >= otp.max_attempts:
+                    otp.consumed_at = now
+                session.flush()
+                return False, "mismatch"
+
+            otp.consumed_at = now
+            session.flush()
+            return True, "ok"
 
         if db is not None:
             return _op(db)

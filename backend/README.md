@@ -9,7 +9,7 @@ Production-ready, multi-tenant restaurant management SaaS backend for **VSW Rest
 - **Framework**: Python 3.10+, FastAPI (with zero-dependency fallback HTTP dispatcher)
 - **Database**: PostgreSQL 16 with SQLAlchemy 2 ORM & safe Alembic migrations
 - **Authentication**: Firebase Admin SDK token verification with Tenant Role-Based Access Control (RBAC)
-- **Payments**: PhonePe UPI gateway integration with authenticated webhook verification & idempotency key deduplication
+- **Payments**: Direct UPI intent creation and backend-recorded counter collection; PhonePe Gateway verification is not configured
 - **Accounting & Pricing**: Strict **integer paise arithmetic** (1 INR = 100 paise; e.g. ₹150.00 = 15000 paise)
 - **Containerization**: Multi-stage Docker container with non-root security user & `docker-compose.yml`
 
@@ -121,10 +121,12 @@ backend/
 | **Menu** | `POST` | `/api/v1/menu/items` | Add new dish | Manager / Owner |
 | **Menu** | `PATCH`| `/api/v1/menu/items/{id}/availability` | Toggle dish 86 (in/out of stock) | Kitchen / Staff |
 | **Orders** | `POST` | `/api/v1/orders` | Create customer QR dine-in order | Public Customer / Staff |
+| **Orders** | `GET` | `/api/v1/orders/track/{order_id}?token=...` | Track a customer order using its server-issued session token | Public Customer |
 | **Orders** | `GET` | `/api/v1/orders` | List orders for restaurant | Staff / Kitchen |
 | **Orders** | `PATCH`| `/api/v1/orders/{id}/status` | Transition order status (pending/preparing/ready) | Kitchen / Waiter |
-| **Payments** | `POST` | `/api/v1/payments/phonepe/initiate` | Generate PhonePe UPI intent URL | Customer / POS |
-| **Payments** | `POST` | `/api/v1/payments/phonepe/verify` | Idempotent PhonePe webhook verification | Gateway / Webhook |
+| **Payments** | `POST` | `/api/v1/payments/phonepe/initiate` | Create PhonePe Standard Checkout session for a tracked customer order | Customer |
+| **Payments** | `GET` | `/api/v1/payments/phonepe/status/{order_id}` | Verify order status server-to-server with PhonePe (`X-Order-Session` header) | Customer |
+| **Payments** | `POST` | `/api/v1/payments/phonepe/verify` | Reject client-submitted payment status; only PhonePe status API can confirm payment | Customer / POS |
 | **Payments** | `POST` | `/api/v1/payments/counter-collect` | Collect cash / counter UPI at table | Waiter / Cashier |
 | **Kitchen** | `GET` | `/api/v1/kitchen/tickets` | Live KDS tickets needing cooking | Kitchen Staff |
 | **Kitchen** | `GET` | `/api/v1/kitchen/bulk-prep` | Aggregated bulk cooking quantities for chefs | Head Chef |
@@ -141,6 +143,28 @@ backend/
 | **Subscriptions**| `GET` | `/api/v1/subscriptions/plans` | Catalog of SaaS subscription tiers | Public |
 | **Subscriptions**| `GET` | `/api/v1/subscriptions/current` | Active subscription plan for tenant | Tenant Owner |
 | **Reports** | `GET` | `/api/v1/reports/sales-summary` | Revenue breakdown & top dishes | Tenant Owner |
+
+---
+
+## PhonePe Standard Checkout
+
+The customer checkout redirects to PhonePe's hosted checkout page. The backend obtains an OAuth access token, creates the payment session, and confirms payment only after the PhonePe Order Status API reports `COMPLETED` with the exact expected amount and a completed transaction ID. Redirects, browser responses, UPI intents, and customer-submitted status values never mark an order paid.
+
+Configure these backend environment variables from the PhonePe Business dashboard; do not commit credentials:
+
+```env
+PHONEPE_CLIENT_ID=
+PHONEPE_CLIENT_SECRET=
+PHONEPE_CLIENT_VERSION=
+PHONEPE_ENV=SANDBOX
+PHONEPE_REDIRECT_URL="http://localhost:3000/#/order-status/{restaurant_id}/{order_id}?phonepe=return"
+```
+
+Use `PHONEPE_ENV=PRODUCTION` and an HTTPS frontend URL for live transactions. Keep the `{restaurant_id}` and `{order_id}` placeholders so the customer returns to the order page. The customer tracking token is stored locally before redirect and is deliberately not exposed to PhonePe in the return URL. Use PhonePe sandbox credentials and test payments before enabling production credentials.
+
+The current order and payment repositories are in-memory development repositories. Persist orders, customer session tokens, checkout URLs, and payment attempts in the production database before deploying this flow to multiple workers or relying on data across restarts. A live PhonePe transaction cannot be tested until valid merchant credentials and a reachable configured redirect URL are provisioned.
+
+Official guide: [PhonePe Standard Checkout API integration](https://developer.phonepe.com/payment-gateway/website-integration/standard-checkout/api-integration/api-integration-website).
 
 ---
 

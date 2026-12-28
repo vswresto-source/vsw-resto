@@ -54,6 +54,25 @@ def parse_allowed_origins(value) -> List[str]:
     return list(dict.fromkeys(cleaned))
 
 
+def _parse_database_url(db_url: str):
+    """Parse SQLAlchemy DB URL safely even if password contains special characters."""
+    try:
+        from sqlalchemy.engine.url import make_url
+        parsed = make_url(db_url)
+        return parsed.drivername, parsed.host, parsed.password
+    except Exception:
+        parsed = urlparse(db_url)
+        try:
+            password = parsed.password
+        except Exception:
+            password = None
+        try:
+            hostname = parsed.hostname
+        except Exception:
+            hostname = None
+        return parsed.scheme, hostname, password
+
+
 def validate_production_settings(settings):
     if settings.ENVIRONMENT.lower() not in ("production", "prod"):
         return
@@ -64,19 +83,19 @@ def validate_production_settings(settings):
     if not settings.DATABASE_URL:
         raise ValueError("DATABASE_URL is required")
         
-    parsed = urlparse(settings.DATABASE_URL)
-    if parsed.scheme not in (
+    scheme, hostname, password = _parse_database_url(settings.DATABASE_URL)
+    if scheme not in (
         "postgres", "postgresql",
         "postgresql+psycopg2", "postgresql+psycopg"
     ):
         raise ValueError("Production requires PostgreSQL")
 
-    if not parsed.hostname:
+    if not hostname:
         raise ValueError("Production database host is missing")
         
-    if parsed.hostname.lower() in ("localhost", "127.0.0.1", "0.0.0.0"):
+    if hostname.lower() in ("localhost", "127.0.0.1", "0.0.0.0"):
         weak = {"postgres", "vsw_password", "password", "root", None}
-        if parsed.password in weak or not parsed.password:
+        if password in weak or not password:
             raise ValueError("Production localhost database cannot use weak default password")
 
     if len(settings.JWT_SECRET_KEY) < 32:
@@ -109,13 +128,12 @@ class Settings(BaseSettings):
     SESSION_TTL_HOURS: int = Field(default=24, ge=1, le=720)
     FIREBASE_PROJECT_ID: str = "my-qr--management"
     FIREBASE_CREDENTIALS_PATH: str = ""
-    PHONEPE_MERCHANT_ID: str = ""
-    PHONEPE_SALT_KEY: str = ""
-    PHONEPE_SALT_INDEX: int = 1
-    PHONEPE_ENV: str = "UAT"
-    PHONEPE_CALLBACK_URL: str = (
-        "https://vsw-resto.onrender.com/api/v1/payments/phonepe/callback"
-    )
+    FIREBASE_FIRESTORE_DATABASE_ID: str = ""
+    PHONEPE_CLIENT_ID: str = ""
+    PHONEPE_CLIENT_SECRET: str = ""
+    PHONEPE_CLIENT_VERSION: str = ""
+    PHONEPE_ENV: str = "SANDBOX"
+    PHONEPE_REDIRECT_URL: str = ""
     JWT_SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
     QR_TOKEN_SALT: str = ""
@@ -128,13 +146,66 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    @field_validator("DEBUG", mode="before")
+    @classmethod
+    def coerce_debug_flag(cls, value):
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, (int, float)):
+            return bool(value)
+        if isinstance(value, str):
+            norm = value.strip().lower()
+            if norm in ("true", "1", "yes", "on"):
+                return True
+            if norm in ("false", "0", "no", "off", ""):
+                return False
+            # Host shells/tools sometimes export DEBUG=WARN/INFO/ERROR for log levels.
+            if norm in ("warn", "warning", "info", "error", "critical", "debug"):
+                return False
+        return value
+
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
     def validate_origins(cls, value):
         return parse_allowed_origins(value)
 
+    @field_validator("PHONEPE_ENV", mode="before")
+    @classmethod
+    def validate_phonepe_environment(cls, value):
+        normalized = str(value).strip().upper()
+        if normalized not in ("SANDBOX", "UAT", "PRODUCTION", "PROD"):
+            raise ValueError("PHONEPE_ENV must be SANDBOX or PRODUCTION")
+        return "PRODUCTION" if normalized in ("PRODUCTION", "PROD") else "SANDBOX"
+
     @model_validator(mode='after')
     def check_production_settings(self):
+        phonepe_credentials = (
+            self.PHONEPE_CLIENT_ID,
+            self.PHONEPE_CLIENT_SECRET,
+            self.PHONEPE_CLIENT_VERSION,
+        )
+        if any(phonepe_credentials) and (
+            not all(phonepe_credentials) or not self.PHONEPE_REDIRECT_URL
+        ):
+            raise ValueError(
+                "PHONEPE_CLIENT_ID, PHONEPE_CLIENT_SECRET, "
+                "PHONEPE_CLIENT_VERSION, and PHONEPE_REDIRECT_URL must be set together"
+            )
+
+        if self.PHONEPE_REDIRECT_URL:
+            phonepe_redirect = urlparse(self.PHONEPE_REDIRECT_URL)
+            if phonepe_redirect.scheme not in ("http", "https") or not phonepe_redirect.netloc:
+                raise ValueError("PHONEPE_REDIRECT_URL must be an absolute HTTP(S) URL")
+            if (
+                "{restaurant_id}" not in self.PHONEPE_REDIRECT_URL
+                or "{order_id}" not in self.PHONEPE_REDIRECT_URL
+            ):
+                raise ValueError(
+                    "PHONEPE_REDIRECT_URL must include {restaurant_id} and {order_id}"
+                )
+            if self.PHONEPE_ENV == "PRODUCTION" and phonepe_redirect.scheme != "https":
+                raise ValueError("Production PhonePe redirect URLs must use HTTPS")
+
         validate_production_settings(self)
         return self
 

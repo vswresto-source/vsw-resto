@@ -8,6 +8,8 @@ import secrets
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Any
 
+from app.repositories.restaurant_repo import DEMO_BRANCH_ID, DEMO_RESTAURANT_ID
+
 class TableRepository:
     """Manages physical restaurant tables and unguessable customer QR tokens."""
 
@@ -17,9 +19,6 @@ class TableRepository:
         self._seed_demo_tables()
 
     def _seed_demo_tables(self):
-        demo_rest_id = "rest_demo_annapurna"
-        demo_branch_id = "branch_annapurna_main"
-        
         sample_tables = [
             ("1", 2, "Main Dining", "qr_anna_tbl_01_secure98x"),
             ("2", 4, "Main Dining", "qr_anna_tbl_02_secure77k"),
@@ -36,8 +35,8 @@ class TableRepository:
             tbl_id = f"tbl_anna_{tbl_num.zfill(2)}"
             record = {
                 "id": tbl_id,
-                "restaurant_id": demo_rest_id,
-                "branch_id": demo_branch_id,
+                "restaurant_id": DEMO_RESTAURANT_ID,
+                "branch_id": DEMO_BRANCH_ID,
                 "table_number": tbl_num,
                 "capacity": capacity,
                 "section": section,
@@ -70,6 +69,22 @@ class TableRepository:
             if tbl.get("qr_token") == qr_token:
                 return tbl
         return None
+
+    def cache_verified_firestore_record(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        table_id = str(data["id"])
+        qr_token = str(data["qr_token"])
+        previous = self._tables.get(table_id)
+        if previous:
+            previous_token = previous.get("qr_token")
+            if previous_token and self._token_to_table_id.get(previous_token) == table_id:
+                del self._token_to_table_id[previous_token]
+
+        record = dict(data)
+        record["id"] = table_id
+        record["qr_token"] = qr_token
+        self._tables[table_id] = record
+        self._token_to_table_id[qr_token] = table_id
+        return record
 
     def create(self, data: Dict[str, Any]) -> Dict[str, Any]:
         table_id = data.get("id") or f"tbl_{uuid.uuid4().hex[:10]}"

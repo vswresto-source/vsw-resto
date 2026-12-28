@@ -5,6 +5,7 @@ Provides /api/v1/orders for creation, listing, details, and live kitchen state t
 
 from typing import Dict, Any, List, Optional
 from app.schemas.order import (
+    CustomerOrderCreatedResponse,
     OrderCreate,
     OrderResponse,
     OrderStatusUpdate,
@@ -20,17 +21,25 @@ try:
 
     router = APIRouter(prefix="/orders", tags=["6. Order Management & Kitchen Transmission"])
 
-    @router.post("", response_model=OrderResponse, status_code=201)
+    @router.post("", response_model=CustomerOrderCreatedResponse, status_code=201)
     async def create_order(
         payload: OrderCreate,
-    ) -> OrderResponse:
+    ) -> CustomerOrderCreatedResponse:
         """
         Creates a customer or POS dine-in order.
         Computes integer paise arithmetic and validates table QR token.
         """
         data = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
         created = order_service.create_order(data)
-        return OrderResponse(**created)
+        return CustomerOrderCreatedResponse(**created)
+
+    @router.get("/track/{order_id}", response_model=OrderResponse)
+    async def track_customer_order(
+        order_id: str = Path(...),
+        token: str = Query(..., min_length=20, max_length=64),
+    ) -> OrderResponse:
+        """Return a customer order only when its unguessable tracking token matches."""
+        return OrderResponse(**order_service.track_order(order_id, token))
 
     @router.get("", response_model=List[OrderResponse])
     async def list_orders(
@@ -103,6 +112,16 @@ def handle_orders_dispatch(
             created = order_service.create_order(body)
             return 201, {"success": True, "data": created}
 
+        # GET /api/v1/orders/track/{order_id}
+        if clean_path.startswith("/api/v1/orders/track/") and method == "GET":
+            order_id = clean_path.rsplit("/", 1)[-1]
+            tracked = order_service.track_order(
+                order_id,
+                query_params.get("token", ""),
+            )
+            tracked.pop("customer_session_token", None)
+            return 200, {"success": True, "data": tracked}
+
         # Authenticated endpoints
         auth_header = headers.get("Authorization", headers.get("authorization", "mock-owner-token"))
         user = verify_firebase_id_token(auth_header)
@@ -131,6 +150,7 @@ def handle_orders_dispatch(
         if len(parts) == 5 and parts[3] == "orders" and method == "GET":
             order_id = parts[4]
             order = order_service.get_order(order_id)
+            order.pop("customer_session_token", None)
             return 200, {"success": True, "data": order}
 
     except VSWBaseException as e:

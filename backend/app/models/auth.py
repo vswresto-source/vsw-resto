@@ -1,6 +1,9 @@
 """
-SQLAlchemy 2 models for Stage 1 Authentication, Sessions, RBAC, Audit Logs, and Platform Settings.
+SQLAlchemy 2 models for Stage 1 Authentication, Sessions, RBAC, Audit Logs,
+Platform Settings, and Email OTP verification.
 """
+
+from datetime import datetime, timezone
 
 from sqlalchemy import (
     Boolean,
@@ -8,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -126,3 +130,26 @@ class PlatformSetting(Base, BaseModelMixin):
     setting_value_json = Column(Text, nullable=False)
     description = Column(String(256), nullable=True)
     updated_by = Column(String(128), nullable=True)
+
+
+class AuthOtp(Base, BaseModelMixin):
+    """
+    Short-lived email verification code.
+
+    The raw code is never stored; only its digest (via app.core.security.digest_token)
+    is persisted. Inherits id (UUID string), created_at, updated_at, and is_deleted
+    from BaseModelMixin, consistent with every other model in this module.
+    """
+
+    __tablename__ = "auth_otps"
+
+    email = Column(String(160), nullable=False, index=True)
+    code_hash = Column(String(128), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    max_attempts = Column(Integer, nullable=False, default=5, server_default="5")
+    consumed_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("ix_auth_otps_email_created", "email", "created_at"),
+    )

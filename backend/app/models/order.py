@@ -103,3 +103,28 @@ class OrderItem(Base, BaseModelMixin):
     notes = Column(String(256), nullable=True)
 
     order = relationship("Order", back_populates="items")
+
+
+class OrderStatusHistoryModel(Base, BaseModelMixin):
+    """Immutable audit trail for order workflow status transitions."""
+
+    __tablename__ = "order_status_history"
+
+    order_id = Column(
+        String(36),
+        ForeignKey("orders.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    restaurant_id = Column(
+        String(64),
+        ForeignKey("restaurants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    from_status = Column(String(32), nullable=True)
+    to_status = Column(String(32), nullable=False)
+    actor_uid = Column(String(128), nullable=True)
+    actor_role = Column(String(32), nullable=True)
+    actor_name = Column(String(128), nullable=True)
+    note = Column(String(256), nullable=True)

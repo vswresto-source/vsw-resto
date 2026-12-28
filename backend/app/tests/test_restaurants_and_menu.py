@@ -1,6 +1,7 @@
 import sys
 import os
 import unittest
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
@@ -68,6 +69,169 @@ class TestRestaurantsTablesAndMenu(unittest.TestCase):
         with self.assertRaises(ResourceNotFoundException):
             table_service.resolve_qr_token("qr_non_existent_fake_code_12345")
 
+    @patch("app.services.table_service.get_firestore_client")
+    def test_firestore_qr_resolves_and_caches_active_restaurant_table(
+        self,
+        firestore_client,
+    ):
+        from app.repositories.restaurant_repo import RestaurantRepository
+        from app.repositories.order_repo import OrderRepository
+        from app.repositories.table_repo import TableRepository
+        from app.services.order_service import OrderService
+        from app.services.table_service import TableService
+
+        table_snapshot = Mock()
+        table_snapshot.id = "tbl_firestore_04"
+        table_snapshot.to_dict.return_value = {
+            "restaurantId": "rest_firestore",
+            "tableNumber": "Table 4",
+            "qrToken": "qr_firestore_valid",
+            "isActive": True,
+        }
+        restaurant_snapshot = Mock()
+        restaurant_snapshot.exists = True
+        restaurant_snapshot.to_dict.return_value = {
+            "name": "Firestore Restaurant",
+            "isActive": True,
+            "currency": "INR",
+            "gstPercentage": 5,
+            "paymentPolicy": "hybrid",
+        }
+        tables = Mock()
+        tables.where.return_value.limit.return_value.stream.return_value = [table_snapshot]
+        restaurants = Mock()
+        restaurants.document.return_value.get.return_value = restaurant_snapshot
+        db = Mock()
+        db.collection.side_effect = lambda name: (
+            tables if name == "tables" else restaurants
+        )
+        firestore_client.return_value = db
+
+        service = TableService(TableRepository(), RestaurantRepository())
+        with patch("app.services.table_service.settings.FIREBASE_FIRESTORE_DATABASE_ID", "test-db"):
+            result = service.resolve_qr_token("qr_firestore_valid")
+
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["table_id"], "tbl_firestore_04")
+        self.assertEqual(result["table_number"], "Table 4")
+        self.assertEqual(result["restaurant_id"], "rest_firestore")
+        self.assertEqual(service.table_repo.get_by_id("tbl_firestore_04")["qr_token"], "qr_firestore_valid")
+        self.assertEqual(service.rest_repo.get_by_id("rest_firestore")["name"], "Firestore Restaurant")
+        firestore_client.assert_called_once_with("test-db")
+
+        order_service = OrderService(
+            OrderRepository(),
+            service.table_repo,
+            service.rest_repo,
+        )
+        order = order_service.create_order({
+            "restaurant_id": "rest_firestore",
+            "table_id": "tbl_firestore_04",
+            "qr_token": "qr_firestore_valid",
+            "items": [{
+                "menu_item_id": "item_chutney",
+                "name": "Lal Chatni",
+                "price_paise": 100,
+                "quantity": 1,
+            }],
+        })
+        self.assertEqual(order["table_id"], "tbl_firestore_04")
+        self.assertEqual(order["payment_status"], "counter_unpaid")
+        self.assertEqual(order["total_paise"], 105)
+
+    @patch("app.services.table_service.get_firestore_client")
+    def test_unknown_firestore_qr_is_rejected(self, firestore_client):
+        from app.repositories.restaurant_repo import RestaurantRepository
+        from app.repositories.table_repo import TableRepository
+        from app.services.table_service import TableService
+
+        tables = Mock()
+        tables.where.return_value.limit.return_value.stream.return_value = []
+        db = Mock()
+        db.collection.return_value = tables
+        firestore_client.return_value = db
+        service = TableService(TableRepository(), RestaurantRepository())
+
+        with patch("app.services.table_service.settings.FIREBASE_FIRESTORE_DATABASE_ID", "test-db"):
+            with self.assertRaises(ResourceNotFoundException):
+                service.resolve_qr_token("qr_firestore_unknown")
+        firestore_client.assert_called_once_with("test-db")
+
+    @patch("app.services.menu_service.get_firestore_client")
+    def test_firestore_menu_is_served_when_backend_repository_is_empty(self, firestore_client):
+        from app.repositories.menu_repo import MenuRepository
+        from app.repositories.restaurant_repo import RestaurantRepository
+        from app.services.menu_service import MenuService
+
+        category_snapshot = Mock()
+        category_snapshot.id = "cat_firestore"
+        category_snapshot.to_dict.return_value = {
+            "restaurantId": "rest_firestore",
+            "name": "Breakfast",
+            "description": "Morning dishes",
+            "sortOrder": 1,
+            "isActive": True,
+            "createdAt": "2026-12-13T09:01:43.808785+00:00",
+        }
+        item_snapshot = Mock()
+        item_snapshot.id = "item_firestore"
+        item_snapshot.to_dict.return_value = {
+            "restaurantId": "rest_firestore",
+            "categoryId": "cat_firestore",
+            "name": "Rava Dosa",
+            "pricePaise": 7000,
+            "isVeg": True,
+            "isAvailable": True,
+        }
+        categories = Mock()
+        categories.where.return_value.stream.return_value = [category_snapshot]
+        items = Mock()
+        items.where.return_value.stream.return_value = [item_snapshot]
+        db = Mock()
+        db.collection.side_effect = lambda name: (
+            categories if name == "categories" else items
+        )
+        firestore_client.return_value = db
+
+        service = MenuService(MenuRepository(), RestaurantRepository())
+        category_rows = service.list_categories("rest_firestore")
+        item_rows = service.list_items("rest_firestore", available_only=True)
+
+        self.assertEqual(category_rows[0]["id"], "cat_firestore")
+        self.assertEqual(item_rows[0]["id"], "item_firestore")
+        self.assertEqual(item_rows[0]["price_paise"], 7000)
+        self.assertEqual(item_rows[0]["category_id"], "cat_firestore")
+        self.assertEqual(firestore_client.call_count, 2)
+
+    @patch("app.services.restaurant_service.get_firestore_client")
+    def test_public_restaurant_is_loaded_from_firestore(self, firestore_client):
+        from app.repositories.restaurant_repo import RestaurantRepository
+        from app.services.restaurant_service import RestaurantService
+
+        restaurant_snapshot = Mock()
+        restaurant_snapshot.id = "rest_firestore"
+        restaurant_snapshot.exists = True
+        restaurant_snapshot.to_dict.return_value = {
+            "name": "Firestore Restaurant",
+            "isActive": True,
+            "currency": "INR",
+            "gstPercentage": 5,
+            "paymentPolicy": "hybrid",
+        }
+        restaurants = Mock()
+        restaurants.document.return_value.get.return_value = restaurant_snapshot
+        db = Mock()
+        db.collection.return_value = restaurants
+        firestore_client.return_value = db
+
+        service = RestaurantService(RestaurantRepository())
+        restaurant = service.get_public_restaurant("rest_firestore")
+
+        self.assertEqual(restaurant["id"], "rest_firestore")
+        self.assertEqual(restaurant["name"], "Firestore Restaurant")
+        self.assertTrue(restaurant["is_active"])
+        firestore_client.assert_called_once_with()
+
     def test_menu_item_integer_paise_enforcement(self):
         # Create item with explicit integer paise: ₹140 = 14000 paise
         item_data = {
@@ -98,11 +262,53 @@ class TestRestaurantsTablesAndMenu(unittest.TestCase):
         self.assertTrue(updated2["is_available"])
 
     def test_dispatch_api_endpoints(self):
-        # Test dispatcher for GET /api/v1/tables/qr/qr_anna_tbl_01_secure98x
-        code, res = dispatch_v1_route("GET", "/api/v1/tables/qr/qr_anna_tbl_01_secure98x", {})
+        public_restaurant_code, public_restaurant = dispatch_v1_route(
+            "GET",
+            "/api/v1/restaurants/public/rest_demo_annapurna",
+            {},
+        )
+        self.assertEqual(public_restaurant_code, 200)
+        self.assertEqual(public_restaurant["data"]["id"], "rest_demo_annapurna")
+
+        invalid_restaurant_code, _ = dispatch_v1_route(
+            "GET",
+            "/api/v1/restaurants/public/demo_annapurna_restaurant",
+            {},
+        )
+        self.assertEqual(invalid_restaurant_code, 404)
+
+        code, res = dispatch_v1_route(
+            "GET",
+            "/api/v1/tables/qr/qr_anna_tbl_02_secure77k",
+            {},
+        )
         self.assertEqual(code, 200)
         self.assertTrue(res["success"])
-        self.assertEqual(res["data"]["table_number"], "1")
+        self.assertEqual(res["data"]["restaurant_id"], "rest_demo_annapurna")
+        self.assertEqual(res["data"]["branch_id"], "branch_annapurna_main")
+        self.assertEqual(res["data"]["table_id"], "tbl_anna_02")
+        self.assertEqual(res["data"]["table_number"], "2")
+        self.assertEqual(
+            table_service.table_repo.get_by_id(res["data"]["table_id"])["branch_id"],
+            "branch_annapurna_main",
+        )
+
+        invalid_qr_code, _ = dispatch_v1_route(
+            "GET",
+            "/api/v1/tables/qr/vsw_t_anna_02_3m8x1",
+            {},
+        )
+        self.assertEqual(invalid_qr_code, 404)
+
+        code, res = dispatch_v1_route(
+            "GET",
+            "/api/v1/restaurants/public/rest_demo_annapurna",
+            {},
+        )
+        self.assertEqual(code, 200)
+        self.assertEqual(res["data"]["name"], "Annapurna Pure Veg")
+        self.assertNotIn("owner_email", res["data"])
+        self.assertNotIn("owner_id", res["data"])
 
         # Test dispatcher for GET /api/v1/menu/items
         code, res = dispatch_v1_route(
@@ -115,6 +321,7 @@ class TestRestaurantsTablesAndMenu(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertTrue(res["success"])
         self.assertGreaterEqual(len(res["data"]), 10)
+        self.assertTrue(all(item["restaurant_id"] == "rest_demo_annapurna" for item in res["data"]))
 
     def test_full_restaurant_registration_endpoint(self):
         payload = {

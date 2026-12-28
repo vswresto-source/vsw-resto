@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { DEMO_RESTAURANT_ID } from './demoData';
 
 interface RouterContextType {
   path: string;
@@ -19,7 +20,7 @@ export function parseCurrentLocation(): { path: string; search: string } {
     return { path: '/', search: '' };
   }
 
-  // 1. Check hash first (e.g. #/menu/demo_annapurna_restaurant/Table%202?t=...)
+  // 1. Check hash first (e.g. #/menu/rest_demo_annapurna/Table%202?t=...)
   const hash = window.location.hash;
   if (hash && hash.length > 1) {
     let raw = hash.startsWith('#') ? hash.slice(1) : hash;
@@ -50,7 +51,7 @@ export function parseCurrentLocation(): { path: string; search: string } {
 
   const tableParam = searchParams.get('table');
   if (tableParam) {
-    const restaurantId = searchParams.get('restaurantId') || 'demo_annapurna_restaurant';
+    const restaurantId = searchParams.get('restaurantId') || DEMO_RESTAURANT_ID;
     const token = searchParams.get('t') || searchParams.get('token') || '';
     return {
       path: `/menu/${restaurantId}/${encodeURIComponent(tableParam)}`,

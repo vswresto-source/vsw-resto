@@ -88,6 +88,11 @@ class RestaurantRepository:
     def get_by_id(self, restaurant_id: str) -> Optional[Dict[str, Any]]:
         return self._restaurants.get(restaurant_id)
 
+    def cache_verified_firestore_record(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        record = dict(data)
+        self._restaurants[record["id"]] = record
+        return record
+
     def create(self, data: Dict[str, Any], owner_id: str, owner_email: str) -> Dict[str, Any]:
         restaurant_id = data.get("id") or f"rest_{uuid.uuid4().hex[:12]}"
         now = datetime.now(timezone.utc)

@@ -1,14 +1,5 @@
 
-"""
-Payment service for VSW QR Restaurant OS.
-
-Supports:
-- Restaurant-owned UPI payment intents.
-- Verified payment-provider callbacks.
-- Counter collections.
-
-A UPI intent is not proof of payment.
-"""
+"""PhonePe Standard Checkout verification and counter payment collection."""
 
 import uuid
 import urllib.parse
@@ -16,11 +7,13 @@ from typing import Dict, Any, Optional
 
 from app.repositories.payment_repo import payment_repository
 from app.repositories.order_repo import order_repository
-from app.repositories.restaurant_repo import restaurant_repository
+from app.services.order_service import order_service
+from app.integrations.phonepe_gateway import phonepe_gateway
 
 from app.core.exceptions import (
     ResourceNotFoundException,
     ValidationException,
+    PaymentVerificationException,
 )
 
 
@@ -30,11 +23,13 @@ class PaymentService:
         self,
         payment_repo=payment_repository,
         order_repo=order_repository,
-        rest_repo=restaurant_repository,
+        order_svc=order_service,
+        phonepe_client=phonepe_gateway,
     ):
         self.payment_repo = payment_repo
         self.order_repo = order_repo
-        self.rest_repo = rest_repo
+        self.order_service = order_svc
+        self.phonepe_client = phonepe_client
 
     def _get_order(self, order_id: str):
         order = self.order_repo.get_by_id(order_id)
@@ -43,16 +38,6 @@ class PaymentService:
             raise ResourceNotFoundException("Order", order_id)
 
         return order
-
-    def _get_restaurant(self, restaurant_id: str):
-        restaurant = self.rest_repo.get_by_id(restaurant_id)
-
-        if not restaurant:
-            raise ResourceNotFoundException(
-                "Restaurant", restaurant_id
-            )
-
-        return restaurant
 
     def _validate_order(self, order, restaurant_id):
         if order.get("restaurant_id") != restaurant_id:
@@ -74,27 +59,29 @@ class PaymentService:
         return expected
 
     # -----------------------------------------------------
-    # RESTAURANT UPI PAYMENT INITIATION
+    # PHONEPE STANDARD CHECKOUT
     # -----------------------------------------------------
 
-    def initiate_upi_payment(
+    def initiate_phonepe_checkout(
         self,
         order_id: str,
         restaurant_id: str,
         amount_paise: int,
         idempotency_key: str,
+        customer_session_token: str,
         customer_phone: Optional[str] = None,
     ) -> Dict[str, Any]:
 
-        if not idempotency_key:
+        if not idempotency_key or len(idempotency_key) > 128:
             raise ValidationException("Idempotency key is required.")
 
-        order = self._get_order(order_id)
+        order = self.order_service.track_order(order_id, customer_session_token)
         self._validate_order(order, restaurant_id)
-
-        restaurant = self._get_restaurant(restaurant_id)
-
-        self._validate_amount(order, amount_paise)
+        expected_amount = self._validate_amount(order, amount_paise)
+        if expected_amount < 100:
+            raise ValidationException(
+                "PhonePe Standard Checkout requires a minimum payment of 100 paise."
+            )
 
         if order.get("payment_status") in (
             "phonepe_upi_paid",
@@ -103,81 +90,204 @@ class PaymentService:
         ):
             raise ValidationException("Order is already paid.")
 
-        existing = self.payment_repo.get_by_idempotency_key(
-            idempotency_key
-        )
-
+        existing = self.payment_repo.get_by_idempotency_key(idempotency_key)
         if existing:
             if existing["order_id"] != order_id:
                 raise ValidationException(
                     "Idempotency key belongs to another order."
                 )
-
-            return {
-                "success": True,
-                "order_id": order_id,
-                "payment_id": existing["id"],
-                "payment_status": existing["status"],
-                "amount_paise": existing["amount_paise"],
-                "message": "Existing payment request returned.",
-            }
-
-        # Restaurant-specific UPI ID. Never use a global default.
-        upi_vpa = (
-            restaurant.get("upi_vpa")
-            or restaurant.get("merchant_upi_id")
-            or restaurant.get("phonepe_upi_vpa")
-        )
-
-        if not upi_vpa:
+            if existing.get("checkout_url"):
+                return self._checkout_response(existing, order_id)
             raise ValidationException(
-                "Please configure this restaurant's UPI ID."
+                "This checkout attempt could not be resumed. Start a new checkout attempt."
             )
 
-        restaurant_name = restaurant.get("name")
+        latest_payment = self.payment_repo.get_by_order_id(order_id)
+        if (
+            latest_payment
+            and latest_payment.get("provider") == "phonepe_standard_checkout"
+            and latest_payment.get("status") == "PENDING"
+            and latest_payment.get("checkout_url")
+        ):
+            return self._checkout_response(latest_payment, order_id)
 
-        if not restaurant_name:
-            raise ValidationException("Restaurant name is missing.")
-
-        transaction_id = f"VSW_{uuid.uuid4().hex[:16].upper()}"
-
-        params = {
-            "pa": upi_vpa,
-            "pn": restaurant_name,
-            "am": f"{amount_paise / 100:.2f}",
-            "cu": "INR",
-            "tn": f"Order {order.get('order_number', order_id)}",
-            "tr": transaction_id,
-        }
-
-        upi_intent = (
-            "upi://pay?" + urllib.parse.urlencode(params)
-        )
-
+        merchant_order_id = f"VSW_{order_id}_{uuid.uuid4().hex[:12]}"
         payment = self.payment_repo.record_payment(
             order_id=order_id,
             restaurant_id=restaurant_id,
-            amount_paise=amount_paise,
-            provider="upi_intent",
+            amount_paise=expected_amount,
+            provider="phonepe_standard_checkout",
             idempotency_key=idempotency_key,
             status="PENDING",
-            provider_transaction_id=None,
+        )
+        self.payment_repo.update_checkout_details(
+            idempotency_key=idempotency_key,
+            provider_order_id=merchant_order_id,
+            checkout_url="",
         )
 
+        redirect_url = self.phonepe_client.config.PHONEPE_REDIRECT_URL.format(
+            restaurant_id=urllib.parse.quote(restaurant_id, safe=""),
+            order_id=urllib.parse.quote(order_id, safe=""),
+        )
+        checkout = self.phonepe_client.create_checkout(
+            merchant_order_id=merchant_order_id,
+            amount_paise=expected_amount,
+            redirect_url=redirect_url,
+            customer_phone=customer_phone or order.get("customer_phone"),
+        )
+        self.payment_repo.update_checkout_details(
+            idempotency_key=idempotency_key,
+            provider_order_id=merchant_order_id,
+            checkout_url=checkout["redirectUrl"],
+        )
+        payment = self.payment_repo.get_by_idempotency_key(idempotency_key)
+        return self._checkout_response(payment, order_id)
+
+    @staticmethod
+    def _checkout_response(payment: Dict[str, Any], order_id: str) -> Dict[str, Any]:
         return {
             "success": True,
             "order_id": order_id,
             "payment_id": payment["id"],
-            "transaction_id": transaction_id,
-            "payment_status": "PENDING",
-            "payment_method": "upi",
-            "recipient_name": restaurant_name,
-            "recipient_upi_id": upi_vpa,
-            "upi_intent_string": upi_intent,
-            "payment_url": upi_intent,
-            "amount_paise": amount_paise,
+            "merchant_order_id": payment["provider_order_id"],
+            "payment_status": payment["status"],
+            "payment_url": payment["checkout_url"],
+            "amount_paise": payment["amount_paise"],
             "currency": "INR",
-            "message": "UPI request generated. Awaiting payment verification.",
+            "message": "PhonePe checkout created. Payment remains pending until provider verification.",
+        }
+
+    def check_phonepe_payment(
+        self,
+        order_id: str,
+        customer_session_token: str,
+    ) -> Dict[str, Any]:
+        order = self.order_service.track_order(order_id, customer_session_token)
+        if order.get("payment_status") in ("phonepe_upi_paid", "paid"):
+            return {
+                "success": True,
+                "order_id": order_id,
+                "payment_status": order["payment_status"],
+                "provider_state": "COMPLETED",
+                "amount_paise": int(order["total_paise"]),
+            }
+        if order.get("payment_status") == "counter_collected":
+            raise ValidationException(
+                "This order has already been paid at the counter."
+            )
+
+        attempts = [
+            payment
+            for payment in self.payment_repo.get_payments_by_order_id(order_id)
+            if payment.get("provider") == "phonepe_standard_checkout"
+        ]
+        if not attempts:
+            raise ValidationException("No PhonePe checkout exists for this order.")
+
+        latest_state = "PENDING"
+        for payment in reversed(attempts):
+            if payment.get("status") == "SUCCESS":
+                latest_state = "COMPLETED"
+                continue
+            if (
+                payment.get("status") != "PENDING"
+                or not payment.get("provider_order_id")
+                or not payment.get("checkout_url")
+            ):
+                continue
+
+            provider_result = self.phonepe_client.get_order_status(
+                payment["provider_order_id"]
+            )
+            returned_merchant_id = provider_result.get("merchantOrderId")
+            if returned_merchant_id and returned_merchant_id != payment["provider_order_id"]:
+                raise PaymentVerificationException(
+                    "PhonePe returned a different merchant order reference."
+                )
+
+            state = provider_result.get("state")
+            if state not in ("PENDING", "FAILED", "COMPLETED"):
+                raise PaymentVerificationException(
+                    "PhonePe returned an unsupported order state."
+                )
+            latest_state = state
+
+            if state == "FAILED":
+                self.payment_repo.update_payment_status(
+                    idempotency_key=payment["idempotency_key"],
+                    status="FAILED",
+                )
+                continue
+            if state != "COMPLETED":
+                continue
+
+            try:
+                verified_amount = int(provider_result["amount"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise PaymentVerificationException(
+                    "PhonePe response did not contain a valid amount."
+                ) from exc
+
+            try:
+                expected_amount = self._validate_amount(order, verified_amount)
+            except ValidationException as exc:
+                raise PaymentVerificationException(
+                    "PhonePe amount does not match the order total."
+                ) from exc
+            if expected_amount != int(payment["amount_paise"]):
+                raise PaymentVerificationException(
+                    "PhonePe amount does not match the initiated payment."
+                )
+
+            payment_details = provider_result.get("paymentDetails")
+            completed_detail = next(
+                (
+                    detail
+                    for detail in payment_details or []
+                    if isinstance(detail, dict)
+                    and detail.get("state") == "COMPLETED"
+                    and isinstance(detail.get("transactionId"), str)
+                    and detail.get("transactionId")
+                ),
+                None,
+            )
+            if not completed_detail:
+                raise PaymentVerificationException(
+                    "PhonePe completed response did not include a verified transaction."
+                )
+            try:
+                transaction_amount = int(completed_detail["amount"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise PaymentVerificationException(
+                    "PhonePe transaction did not include a valid amount."
+                ) from exc
+            if transaction_amount != verified_amount:
+                raise PaymentVerificationException(
+                    "PhonePe transaction amount does not match the order amount."
+                )
+
+            result = self.verify_provider_payment(
+                order_id=order_id,
+                restaurant_id=order["restaurant_id"],
+                idempotency_key=payment["idempotency_key"],
+                amount_paise=verified_amount,
+                provider_transaction_id=completed_detail["transactionId"],
+                provider="phonepe_upi",
+                verified=True,
+            )
+            return {
+                **result,
+                "provider_state": "COMPLETED",
+            }
+
+        return {
+            "success": True,
+            "order_id": order_id,
+            "payment_status": order.get("payment_status", "counter_unpaid"),
+            "provider_state": latest_state,
+            "amount_paise": int(order["total_paise"]),
+            "message": "PhonePe payment has not been confirmed.",
         }
 
     # -----------------------------------------------------
@@ -217,6 +327,11 @@ class PaymentService:
         self._validate_order(order, restaurant_id)
         self._validate_amount(order, amount_paise)
 
+        if order.get("payment_status") == "counter_collected":
+            raise ValidationException(
+                "A payment already collected at the counter cannot be replaced."
+            )
+
         existing = self.payment_repo.get_by_idempotency_key(
             idempotency_key
         )
@@ -244,12 +359,17 @@ class PaymentService:
                 "message": "Payment was already verified.",
             }
 
-        payment = self.payment_repo.update_payment_status(
-            idempotency_key=idempotency_key,
-            status="SUCCESS",
-            provider_transaction_id=provider_transaction_id,
-            raw_gateway_payload=raw_gateway_payload,
-        )
+        try:
+            payment = self.payment_repo.update_payment_status(
+                idempotency_key=idempotency_key,
+                status="SUCCESS",
+                provider_transaction_id=provider_transaction_id,
+                raw_gateway_payload=raw_gateway_payload,
+            )
+        except ValueError as exc:
+            raise PaymentVerificationException(
+                "PhonePe transaction ID is already associated with another payment."
+            ) from exc
 
         if not payment:
             raise ValidationException(
@@ -296,9 +416,7 @@ class PaymentService:
             )
 
         if not idempotency_key:
-            raise ValidationException(
-                "Counter payment idempotency key is required."
-            )
+            idempotency_key = f"counter_{order_id}_{payment_method}"
 
         order = self._get_order(order_id)
         self._validate_order(order, restaurant_id)

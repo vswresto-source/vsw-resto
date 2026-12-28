@@ -1,7 +1,4 @@
-"""
-Payment Management API endpoints.
-Provides /api/v1/payments for PhonePe UPI initiation, webhook verification, and counter collection.
-"""
+"""PhonePe Standard Checkout, server-side payment verification, and counter collection."""
 
 from typing import Dict, Any, Optional
 from app.schemas.payment import (
@@ -12,45 +9,52 @@ from app.schemas.payment import (
 )
 from app.services.payment_service import payment_service
 from app.integrations.firebase_auth import verify_firebase_id_token
-from app.core.exceptions import VSWBaseException, UnauthorizedException
+from app.core.exceptions import (
+    VSWBaseException,
+    PaymentVerificationException,
+)
 
 try:
-    from fastapi import APIRouter, Depends, Header, Path, Query
+    from fastapi import APIRouter, Depends, Header, Path
     from app.middleware.auth import get_current_user, require_tenant_access
     from app.schemas.auth import UserContext
 
-    router = APIRouter(prefix="/payments", tags=["7. Payment Management & PhonePe UPI"])
+    router = APIRouter(prefix="/payments", tags=["7. Payment Management & PhonePe Checkout"])
 
     @router.post("/phonepe/initiate", response_model=PhonePeInitiateResponse)
     async def initiate_phonepe(
         payload: PhonePeInitiateRequest,
     ) -> PhonePeInitiateResponse:
-        """Initiates a PhonePe UPI payment session and generates standard UPI intent string."""
-        res = payment_service.initiate_phonepe_payment(
+        """Create a PhonePe-hosted Standard Checkout session for a verified customer order."""
+        res = payment_service.initiate_phonepe_checkout(
             order_id=payload.order_id,
             restaurant_id=payload.restaurant_id,
             amount_paise=payload.amount_paise,
             idempotency_key=payload.idempotency_key,
+            customer_session_token=payload.customer_session_token,
             customer_phone=payload.customer_phone,
         )
         return PhonePeInitiateResponse(**res)
 
+    @router.get("/phonepe/status/{order_id}")
+    async def check_phonepe_status(
+        order_id: str = Path(...),
+        session_token: str = Header(
+            ...,
+            alias="X-Order-Session",
+            min_length=20,
+            max_length=64,
+        ),
+    ) -> Dict[str, Any]:
+        """Verify payment by querying PhonePe server-to-server; browser claims are ignored."""
+        return payment_service.check_phonepe_payment(order_id, session_token)
+
     @router.post("/phonepe/verify", response_model=PaymentVerificationResponse)
-    async def verify_phonepe(
-        payload: Dict[str, Any],
-    ) -> PaymentVerificationResponse:
-        """
-        Idempotent payment verification hook called after PhonePe webhook / callback.
-        Verifies transaction and marks order paid.
-        """
-        res = payment_service.verify_phonepe_callback(
-            order_id=payload["order_id"],
-            idempotency_key=payload["idempotency_key"],
-            amount_paise=int(payload["amount_paise"]),
-            provider_transaction_id=payload.get("provider_transaction_id", "PHONEPE_UPI_VERIFIED"),
-            status=payload.get("status", "SUCCESS"),
+    async def verify_phonepe() -> PaymentVerificationResponse:
+        """Reject client-supplied payment results; they are not proof of payment."""
+        raise PaymentVerificationException(
+            "Client-submitted payment data cannot verify a PhonePe transaction."
         )
-        return PaymentVerificationResponse(**res)
 
     @router.post("/counter-collect", response_model=PaymentVerificationResponse)
     async def collect_counter_payment(
@@ -89,25 +93,30 @@ def handle_payments_dispatch(
     try:
         # POST /api/v1/payments/phonepe/initiate
         if clean_path == "/api/v1/payments/phonepe/initiate" and method == "POST":
-            res = payment_service.initiate_phonepe_payment(
+            res = payment_service.initiate_phonepe_checkout(
                 order_id=body["order_id"],
                 restaurant_id=body["restaurant_id"],
                 amount_paise=int(body["amount_paise"]),
                 idempotency_key=body["idempotency_key"],
+                customer_session_token=body.get("customer_session_token", ""),
                 customer_phone=body.get("customer_phone"),
+            )
+            return 200, {"success": True, "data": res}
+
+        # GET /api/v1/payments/phonepe/status/{order_id}
+        if clean_path.startswith("/api/v1/payments/phonepe/status/") and method == "GET":
+            order_id = clean_path.rsplit("/", 1)[-1]
+            res = payment_service.check_phonepe_payment(
+                order_id,
+                headers.get("X-Order-Session", headers.get("x-order-session", "")),
             )
             return 200, {"success": True, "data": res}
 
         # POST /api/v1/payments/phonepe/verify
         if clean_path == "/api/v1/payments/phonepe/verify" and method == "POST":
-            res = payment_service.verify_phonepe_callback(
-                order_id=body["order_id"],
-                idempotency_key=body["idempotency_key"],
-                amount_paise=int(body["amount_paise"]),
-                provider_transaction_id=body.get("provider_transaction_id", "PHONEPE_UPI_VERIFIED"),
-                status=body.get("status", "SUCCESS"),
+            raise PaymentVerificationException(
+                "Client-submitted payment data cannot verify a PhonePe transaction."
             )
-            return 200, {"success": True, "data": res}
 
         # POST /api/v1/payments/counter-collect
         if clean_path == "/api/v1/payments/counter-collect" and method == "POST":

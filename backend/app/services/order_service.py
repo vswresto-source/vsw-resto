@@ -3,11 +3,16 @@ Business logic service for Order Creation, Status Transitions, and Arithmetic Ve
 Enforces integer paise calculations and table validation.
 """
 
+import hmac
 from typing import List, Dict, Any, Optional
 from app.repositories.order_repo import order_repository
 from app.repositories.table_repo import table_repository
 from app.repositories.restaurant_repo import restaurant_repository
-from app.core.exceptions import ResourceNotFoundException, ValidationException
+from app.core.exceptions import (
+    ResourceNotFoundException,
+    UnauthorizedException,
+    ValidationException,
+)
 
 class OrderService:
     """Manages order lifecycles with strict integer paise math."""
@@ -40,6 +45,17 @@ class OrderService:
         order = self.order_repo.get_by_id(order_id)
         if not order:
             raise ResourceNotFoundException("Order", order_id)
+        return order
+
+    def track_order(self, order_id: str, session_token: str) -> Dict[str, Any]:
+        order = self.get_order(order_id)
+        expected_token = order.get("customer_session_token", "")
+        if (
+            not session_token
+            or not expected_token
+            or not hmac.compare_digest(expected_token, session_token)
+        ):
+            raise UnauthorizedException("Valid order tracking token is required.")
         return order
 
     def create_order(self, payload: Dict[str, Any]) -> Dict[str, Any]:

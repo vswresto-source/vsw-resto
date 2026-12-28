@@ -6,6 +6,7 @@ import { SubscriptionPaymentModal } from '../../components/payment/SubscriptionP
 import { getSubscription, enrollSubscription } from '../../lib/subscriptions';
 import { PricingPlan, SubscriptionInfo } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { DEMO_RESTAURANT_ID, DEMO_RESTAURANT } from '../../lib/demoData';
 import {
   Check,
   Info,
@@ -32,7 +33,7 @@ export const PricingPage: React.FC = () => {
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [restaurantName, setRestaurantName] = useState<string>('Annapurna Bhavan Pure Veg');
 
-  const activeRestaurantId = authRestaurantId || 'rest_demo_annapurna';
+  const activeRestaurantId = authRestaurantId || DEMO_RESTAURANT_ID;
 
   useEffect(() => {
     let isMounted = true;
@@ -42,8 +43,8 @@ export const PricingPage: React.FC = () => {
         const parsed = JSON.parse(cached);
         if (parsed?.name && isMounted) setRestaurantName(parsed.name);
       } catch {}
-    } else if (activeRestaurantId === 'rest_demo_annapurna' || activeRestaurantId === 'demo_annapurna_restaurant') {
-      setRestaurantName('Annapurna Family Restaurant');
+    } else if (activeRestaurantId === DEMO_RESTAURANT_ID) {
+      setRestaurantName(DEMO_RESTAURANT.name);
     } else {
       setRestaurantName(activeRestaurantId);
     }

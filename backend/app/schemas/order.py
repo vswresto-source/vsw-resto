@@ -68,6 +68,9 @@ try:
         created_at: str
         items: List[OrderItemResponse]
 
+    class CustomerOrderCreatedResponse(OrderResponse):
+        customer_session_token: str
+
     class OrderStatusUpdate(BaseModel):
         status: str
         cancellation_reason: Optional[str] = None
@@ -147,6 +150,10 @@ except ImportError:
 
         def dict(self):
             return dataclasses.asdict(self)
+
+    @dataclasses.dataclass
+    class CustomerOrderCreatedResponse(OrderResponse):  # type: ignore
+        customer_session_token: str = ""
 
     @dataclasses.dataclass
     class OrderStatusUpdate:  # type: ignore

@@ -1,7 +1,4 @@
-"""
-Payment management schemas for VSW Restaurant OS.
-Enforces PhonePe UPI verification, idempotency keys, and counter collection.
-"""
+"""Request and response schemas for PhonePe Standard Checkout and counter payments."""
 
 from typing import Optional, Dict, Any
 from datetime import datetime, timezone
@@ -15,14 +12,16 @@ try:
         restaurant_id: str
         amount_paise: int = Field(..., gt=0)
         customer_phone: Optional[str] = None
-        idempotency_key: str
+        customer_session_token: str = Field(..., min_length=20, max_length=64)
+        idempotency_key: str = Field(..., min_length=1, max_length=128)
 
     class PhonePeInitiateResponse(BaseModel):
         success: bool = True
         order_id: str
-        transaction_id: str
+        payment_id: str
+        merchant_order_id: str
+        payment_status: str
         payment_url: str
-        upi_intent_string: str
         amount_paise: int
         currency: str = "INR"
 
@@ -54,6 +53,7 @@ except ImportError:
         restaurant_id: str
         amount_paise: int
         idempotency_key: str
+        customer_session_token: str
         customer_phone: Optional[str] = None
 
         def dict(self):
@@ -62,9 +62,10 @@ except ImportError:
     @dataclasses.dataclass
     class PhonePeInitiateResponse:  # type: ignore
         order_id: str
-        transaction_id: str
+        payment_id: str
+        merchant_order_id: str
+        payment_status: str
         payment_url: str
-        upi_intent_string: str
         amount_paise: int
         success: bool = True
         currency: str = "INR"

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useRouter } from '../../lib/router';
 import { QrCode, Shield, MapPin, Phone, Mail, Sparkles, Smartphone, Download } from 'lucide-react';
-import { DEMO_RESTAURANT_ID } from '../../lib/demoData';
+import { DEMO_RESTAURANT_ID, DEMO_TABLES } from '../../lib/demoData';
 import { InstallAppModal } from '../common/InstallAppModal';
 
 export const Footer: React.FC = () => {
@@ -52,7 +52,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button
-                  onClick={() => navigate(`/menu/${DEMO_RESTAURANT_ID}/Table%201?t=vsw_t_anna_01_7k9a2`)}
+                  onClick={() => navigate(`/menu/${DEMO_RESTAURANT_ID}/Table%201?t=${encodeURIComponent(DEMO_TABLES[0].qrToken)}`)}
                   className="hover:text-white transition flex items-center gap-1.5"
                 >
                   <span>Customer QR Experience</span>

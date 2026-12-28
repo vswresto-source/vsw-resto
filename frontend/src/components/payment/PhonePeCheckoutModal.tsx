@@ -1,10 +1,8 @@
-
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import QRCode from 'qrcode';
 import { formatPaise } from '../../lib/currency';
 import {
   X,
-  Smartphone,
   CheckCircle2,
   Copy,
   ShieldCheck,
@@ -24,14 +22,25 @@ interface PhonePeCheckoutModalProps {
   // Must come from the selected restaurant's configuration.
   merchantVpa: string;
 
-  // Must check payment status using a trusted backend.
-  onCheckPaymentStatus: () => Promise<{
+  // Only provide this when the caller can query payment status from a trusted backend.
+  onCheckPaymentStatus?: () => Promise<{
     status: 'SUCCESS' | 'PENDING' | 'FAILED';
     transactionId?: string;
   }>;
+
+  // Optional: customer submits UTR for staff manual verification
+  onSubmitUtr?: (utr: string) => Promise<{
+    success: boolean;
+    message?: string;
+  }>;
+
+  // Optional: notified once the backend confirms payment
+  onPaymentSuccess?: (transactionId?: string) => void;
 }
 
 type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED';
+
+const AUTO_POLL_INTERVAL_MS = 5000;
 
 export const PhonePeCheckoutModal: React.FC<
   PhonePeCheckoutModalProps
@@ -44,6 +53,8 @@ export const PhonePeCheckoutModal: React.FC<
   merchantName,
   merchantVpa,
   onCheckPaymentStatus,
+  onSubmitUtr,
+  onPaymentSuccess,
 }) => {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [copiedVpa, setCopiedVpa] = useState(false);
@@ -53,18 +64,17 @@ export const PhonePeCheckoutModal: React.FC<
     useState<PaymentStatus>('PENDING');
   const [transactionId, setTransactionId] = useState('');
 
+  // UTR submission state
+  const [utrInput, setUtrInput] = useState('');
+  const [submittingUtr, setSubmittingUtr] = useState(false);
+  const [utrSubmitted, setUtrSubmitted] = useState(false);
+
+  const successNotifiedRef = useRef(false);
+
   const amountRupees = (totalPaise / 100).toFixed(2);
   const note = `Dine-in Order ${orderNumber} - ${tableNumber}`;
 
   const upiUri = `upi://pay?pa=${encodeURIComponent(
-    merchantVpa
-  )}&pn=${encodeURIComponent(
-    merchantName
-  )}&am=${amountRupees}&cu=INR&tn=${encodeURIComponent(
-    note
-  )}&tr=${encodeURIComponent(orderNumber)}`;
-
-  const phonePeIntentUri = `phonepe://pay?pa=${encodeURIComponent(
     merchantVpa
   )}&pn=${encodeURIComponent(
     merchantName
@@ -95,7 +105,6 @@ export const PhonePeCheckoutModal: React.FC<
       })
       .catch((error) => {
         console.error('QR generation failed:', error);
-
         if (!cancelled) {
           setErrorMsg('Unable to generate payment QR code.');
         }
@@ -111,26 +120,14 @@ export const PhonePeCheckoutModal: React.FC<
       setPaymentStatus('PENDING');
       setTransactionId('');
       setErrorMsg('');
+      setUtrInput('');
+      setUtrSubmitted(false);
+      successNotifiedRef.current = false;
     }
   }, [isOpen, orderNumber]);
 
-  if (!isOpen) return null;
-
-  const handleCopyVpa = async () => {
-    try {
-      await navigator.clipboard.writeText(merchantVpa);
-      setCopiedVpa(true);
-
-      window.setTimeout(() => {
-        setCopiedVpa(false);
-      }, 2500);
-    } catch {
-      setErrorMsg('Unable to copy UPI ID. Please copy it manually.');
-    }
-  };
-
   const handleCheckPayment = async () => {
-    if (verifying || paymentStatus === 'SUCCESS') return;
+    if (!onCheckPaymentStatus || verifying || paymentStatus === 'SUCCESS') return;
 
     setVerifying(true);
     setErrorMsg('');
@@ -141,6 +138,11 @@ export const PhonePeCheckoutModal: React.FC<
       if (result.status === 'SUCCESS') {
         setPaymentStatus('SUCCESS');
         setTransactionId(result.transactionId || '');
+
+        if (!successNotifiedRef.current) {
+          successNotifiedRef.current = true;
+          onPaymentSuccess?.(result.transactionId);
+        }
       } else if (result.status === 'FAILED') {
         setPaymentStatus('FAILED');
         setErrorMsg(
@@ -154,12 +156,64 @@ export const PhonePeCheckoutModal: React.FC<
       }
     } catch (error) {
       console.error('Payment status check failed:', error);
-
-      setErrorMsg(
-        'Unable to verify payment right now. Please try again.'
-      );
+      setErrorMsg('Unable to verify payment right now. Please try again.');
     } finally {
       setVerifying(false);
+    }
+  };
+
+  const handleSubmitUtr = async () => {
+    if (!onSubmitUtr || submittingUtr) return;
+
+    const cleaned = utrInput.trim();
+    if (cleaned.length < 6) {
+      setErrorMsg('Please enter a valid UTR / Reference number.');
+      return;
+    }
+
+    setSubmittingUtr(true);
+    setErrorMsg('');
+
+    try {
+      const res = await onSubmitUtr(cleaned);
+
+      if (res.success) {
+        setUtrSubmitted(true);
+        setErrorMsg('');
+      } else {
+        setErrorMsg(res.message || 'Could not submit reference. Please try again.');
+      }
+    } catch (error) {
+      console.error('UTR submission failed:', error);
+      setErrorMsg('Could not submit reference. Please try again.');
+    } finally {
+      setSubmittingUtr(false);
+    }
+  };
+
+  // Auto-poll while PENDING
+  useEffect(() => {
+    if (!isOpen || paymentStatus !== 'PENDING' || !onCheckPaymentStatus) return;
+
+    const timer = window.setInterval(() => {
+      if (!verifying) {
+        handleCheckPayment();
+      }
+    }, AUTO_POLL_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, paymentStatus, verifying, onCheckPaymentStatus]);
+
+  if (!isOpen) return null;
+
+  const handleCopyVpa = async () => {
+    try {
+      await navigator.clipboard.writeText(merchantVpa);
+      setCopiedVpa(true);
+      window.setTimeout(() => setCopiedVpa(false), 2500);
+    } catch {
+      setErrorMsg('Unable to copy UPI ID. Please copy it manually.');
     }
   };
 
@@ -178,7 +232,6 @@ export const PhonePeCheckoutModal: React.FC<
             <div className="w-9 h-9 rounded-xl bg-white text-[#5f259f] font-black text-lg flex items-center justify-center shadow-sm">
               पे
             </div>
-
             <div>
               <div className="flex items-center gap-1.5 font-extrabold text-sm">
                 <span>UPI Payment</span>
@@ -186,7 +239,6 @@ export const PhonePeCheckoutModal: React.FC<
                   Secure
                 </span>
               </div>
-
               <div className="text-[11px] text-purple-200">
                 Direct Merchant Payment
               </div>
@@ -209,17 +261,14 @@ export const PhonePeCheckoutModal: React.FC<
             <span className="text-stone-400 font-semibold">
               {tableNumber} • {orderNumber}
             </span>
-
             <div className="font-extrabold text-stone-900 text-sm mt-0.5 truncate max-w-[180px]">
               {merchantName}
             </div>
           </div>
-
           <div className="text-right">
             <span className="text-[10px] text-stone-400 uppercase font-bold block">
               Amount to Pay
             </span>
-
             <span className="text-xl font-black text-[#5f259f]">
               {formatPaise(totalPaise)}
             </span>
@@ -234,7 +283,7 @@ export const PhonePeCheckoutModal: React.FC<
         )}
 
         {/* Error Message */}
-        {errorMsg && (
+        {errorMsg && paymentStatus !== 'SUCCESS' && (
           <div
             role="alert"
             className="mt-3 p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2"
@@ -244,30 +293,41 @@ export const PhonePeCheckoutModal: React.FC<
           </div>
         )}
 
-        {/* Verified Payment */}
+        {/* SUCCESS STATE */}
         {paymentStatus === 'SUCCESS' ? (
-          <div className="py-10 text-center">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
-              <CheckCircle2 className="w-9 h-9 text-emerald-600" />
+          <div className="py-8 text-center">
+            <div className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4 ring-8 ring-emerald-50">
+              <CheckCircle2 className="w-11 h-11 text-emerald-600" />
             </div>
 
-            <h3 className="text-lg font-black text-emerald-700">
-              Payment Verified
+            <h3 className="text-xl font-black text-emerald-700">
+              Payment Successful
             </h3>
 
-            <p className="text-xs text-stone-500 mt-2">
-              Your payment has been confirmed by the server.
+            <p className="text-sm text-stone-600 mt-2">
+              {formatPaise(totalPaise)} paid successfully
+            </p>
+
+            <p className="text-xs text-stone-400 mt-1">
+              {tableNumber} • {orderNumber}
             </p>
 
             {transactionId && (
-              <p className="text-[10px] text-stone-400 mt-3 break-all">
+              <p className="text-[10px] text-stone-400 mt-3 break-all px-4">
                 Transaction ID: {transactionId}
               </p>
             )}
 
+            <div className="mt-5 p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-xs text-emerald-800 flex items-start gap-2 text-left">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                Your payment is confirmed. Your order is now being prepared in the kitchen.
+              </span>
+            </div>
+
             <button
               onClick={onClose}
-              className="mt-6 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl"
+              className="mt-5 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition"
             >
               Done
             </button>
@@ -301,7 +361,6 @@ export const PhonePeCheckoutModal: React.FC<
                 <span className="text-[10px] uppercase font-bold text-purple-700 block">
                   Merchant UPI ID
                 </span>
-
                 <span className="font-mono text-stone-800 text-[11px] truncate block">
                   {merchantVpa || 'Not configured'}
                 </span>
@@ -326,33 +385,59 @@ export const PhonePeCheckoutModal: React.FC<
               </button>
             </div>
 
-            {/* Open PhonePe */}
-            <div className="space-y-2">
-              <a
-                href={
-                  isValidPaymentRequest
-                    ? phonePeIntentUri
-                    : undefined
-                }
-                aria-disabled={!isValidPaymentRequest}
-                className={`w-full bg-[#5f259f] hover:bg-[#521f8a] text-white font-extrabold text-xs py-3 rounded-2xl shadow-md transition flex items-center justify-center gap-2 ${
-                  !isValidPaymentRequest
-                    ? 'opacity-50 pointer-events-none'
-                    : ''
-                }`}
-              >
-                <Smartphone className="w-4 h-4" />
-                <span>Open UPI App</span>
-              </a>
+            <p className="text-center text-[11px] text-stone-500">
+              Scan this QR code with a UPI app, or copy the merchant UPI ID and pay from your app.
+            </p>
 
-              {/* Check Payment Status */}
+            {/* UTR submission (after customer pays) */}
+            {onSubmitUtr && (
+              <div className="mt-4 p-3 rounded-xl bg-blue-50 border border-blue-100">
+                <label className="text-[10px] uppercase font-bold text-blue-700 block mb-1">
+                  Paid? Enter UTR / Reference Number
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={utrInput}
+                    onChange={(e) => {
+                      setUtrInput(e.target.value);
+                      setUtrSubmitted(false);
+                    }}
+                    disabled={utrSubmitted || submittingUtr}
+                    placeholder="e.g. 412345678901"
+                    className="flex-1 text-xs px-2 py-2 rounded-lg border border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:opacity-60"
+                  />
+                  <button
+                    onClick={handleSubmitUtr}
+                    disabled={
+                      utrSubmitted ||
+                      submittingUtr ||
+                      utrInput.trim().length < 6
+                    }
+                    className="text-xs font-bold px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white whitespace-nowrap"
+                  >
+                    {submittingUtr ? 'Submitting...' : utrSubmitted ? 'Submitted' : 'Submit'}
+                  </button>
+                </div>
+
+                {utrSubmitted && (
+                  <p className="text-[10px] text-emerald-700 mt-1.5 flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Reference submitted — staff will verify your payment.
+                  </p>
+                )}
+                <p className="text-[10px] text-blue-700/70 mt-1.5">
+                  UTR alone is not proof of payment. Staff will confirm against the merchant receipt.
+                </p>
+              </div>
+            )}
+
+            {/* Check Payment Status */}
+            {onCheckPaymentStatus && (
               <button
                 onClick={handleCheckPayment}
-                disabled={
-                  verifying ||
-                  !isValidPaymentRequest
-                }
-                className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-extrabold text-xs py-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-2"
+                disabled={verifying || !isValidPaymentRequest}
+                className="mt-3 w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-extrabold text-xs py-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-2"
               >
                 {verifying ? (
                   <>
@@ -366,17 +451,22 @@ export const PhonePeCheckoutModal: React.FC<
                   </>
                 )}
               </button>
-            </div>
+            )}
 
             {/* Payment Status */}
             <div className="mt-4 p-3 rounded-xl bg-stone-50 border border-stone-100 text-center">
               <div className="flex items-center justify-center gap-2 text-xs font-bold text-amber-600">
-                <Loader2 className="w-3.5 h-3.5" />
+                {onCheckPaymentStatus ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5" />
+                )}
                 Awaiting payment confirmation
               </div>
-
               <p className="text-[10px] text-stone-400 mt-1">
-                Your order will only be marked paid after trusted server verification.
+                {onCheckPaymentStatus
+                  ? 'This window will update automatically once the restaurant confirms your payment.'
+                  : 'Payment confirmation is not connected here. Ask restaurant staff to verify your payment.'}
               </p>
             </div>
           </>
@@ -385,7 +475,7 @@ export const PhonePeCheckoutModal: React.FC<
         {/* Security Notice */}
         <div className="mt-3 text-center text-[10px] text-stone-400 flex items-center justify-center gap-1">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Payment status confirmed by the restaurant server</span>
+          <span>Only trusted backend or staff verification can confirm payment</span>
         </div>
       </div>
     </div>

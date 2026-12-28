@@ -108,7 +108,7 @@ class StandaloneHTTPHandler(BaseHTTPRequestHandler):
         self.send_response(status_code)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-Tenant-Id")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-Tenant-Id, X-Order-Session")
         self.send_header("Content-Type", content_type)
         self.end_headers()
 

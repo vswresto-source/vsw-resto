@@ -1,9 +1,12 @@
+
 """
 Authentication and Identity verification endpoints.
 Provides /api/v1/auth/verify, /api/v1/auth/me, and /api/v1/auth/tenants.
 """
 
 from typing import Dict, Any, List
+import logging
+
 from app.schemas.auth import (
     UserContext,
     TokenVerifyRequest,
@@ -14,16 +17,18 @@ from app.integrations.firebase_auth import verify_firebase_id_token
 from app.core.security import limiter
 from app.repositories.restaurant_repo import restaurant_repository
 from app.core.exceptions import UnauthorizedException
-import logging
 
 logger = logging.getLogger(__name__)
+
 
 def _resolve_memberships_dicts(user: UserContext) -> List[Dict[str, Any]]:
     memberships: List[Dict[str, Any]] = []
     seen_ids = set()
+
     for rest_id, role in user.tenant_roles.items():
         rest = restaurant_repository.get_by_id(rest_id)
         rest_name = rest["name"] if rest else rest_id
+
         memberships.append({
             "restaurant_id": rest_id,
             "restaurant_name": rest_name,
@@ -32,9 +37,12 @@ def _resolve_memberships_dicts(user: UserContext) -> List[Dict[str, Any]]:
         })
         seen_ids.add(rest_id)
 
-    for rest_id, role in restaurant_repository.get_tenant_roles_for_user(user.user_id).items():
+    for rest_id, role in restaurant_repository.get_tenant_roles_for_user(
+        user.user_id
+    ).items():
         if rest_id not in seen_ids:
             rest = restaurant_repository.get_by_id(rest_id)
+
             memberships.append({
                 "restaurant_id": rest_id,
                 "restaurant_name": rest["name"] if rest else rest_id,
@@ -68,7 +76,10 @@ def _create_persistent_login(raw_token: str, user: UserContext):
             db=db,
         )
 
-        canonical_user = auth_repository.get_user_by_uid(user.user_id, db=db)
+        canonical_user = auth_repository.get_user_by_uid(
+            user.user_id,
+            db=db,
+        )
 
         if not canonical_user or not canonical_user.get("is_active", False):
             raise UnauthorizedException("User account is unavailable.")
@@ -88,11 +99,18 @@ def _create_persistent_login(raw_token: str, user: UserContext):
             db=db,
         )
 
-    user_data = user.model_dump() if hasattr(user, "model_dump") else user.dict()
-    user_data["is_super_admin"] = bool(canonical_user.get("is_super_admin", False))
+    user_data = (
+        user.model_dump()
+        if hasattr(user, "model_dump")
+        else user.dict()
+    )
 
+    user_data["is_super_admin"] = bool(
+        canonical_user.get("is_super_admin", False)
+    )
     user_data["roles"] = original_roles
     user_data["tenant_roles"] = original_tenant_roles
+
     return UserContext(**user_data), session
 
 
@@ -100,17 +118,25 @@ try:
     from fastapi import APIRouter, Depends, Header, Request
     from app.middleware.auth import get_current_user
 
-    router = APIRouter(prefix="/auth", tags=["1. Authentication & Tenant Authorization"])
+    router = APIRouter(
+        prefix="/auth",
+        tags=["1. Authentication & Tenant Authorization"],
+    )
 
     @router.post("/verify", response_model=TokenVerifyResponse)
     @limiter.limit("5/minute")
-    async def verify_token_endpoint(request: Request, payload: TokenVerifyRequest) -> TokenVerifyResponse:
+    async def verify_token_endpoint(
+        request: Request,
+        payload: TokenVerifyRequest,
+    ) -> TokenVerifyResponse:
         """Verify Firebase identity and create a persistent application session."""
+
         user = verify_firebase_id_token(payload.id_token)
         user, session = _create_persistent_login(payload.id_token, user)
+
         memberships = [
-            TenantMembership(**m)
-            for m in _resolve_memberships_dicts(user)
+            TenantMembership(**membership)
+            for membership in _resolve_memberships_dicts(user)
         ]
 
         return TokenVerifyResponse(
@@ -127,44 +153,83 @@ try:
         authorization: str = Header(None),
     ) -> Dict[str, Any]:
         """Revoke the current persistent application session."""
+
         from app.repositories.auth_repo import auth_repository
 
         if not authorization:
-            raise UnauthorizedException("Authorization bearer token is required.")
+            raise UnauthorizedException(
+                "Authorization bearer token is required."
+            )
 
         parts = authorization.strip().split(None, 1)
-        if len(parts) != 2 or parts[0].lower() != "bearer":
-            raise UnauthorizedException("A valid Bearer token is required.")
 
-        revoked = auth_repository.revoke_session(raw_token=parts[1].strip())
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            raise UnauthorizedException(
+                "A valid Bearer token is required."
+            )
+
+        revoked = auth_repository.revoke_session(
+            raw_token=parts[1].strip()
+        )
 
         if not revoked:
-            raise UnauthorizedException("No active session was found.")
+            raise UnauthorizedException(
+                "No active session was found."
+            )
 
-        return {"success": True, "message": "Session logged out successfully."}
+        return {
+            "success": True,
+            "message": "Session logged out successfully.",
+        }
 
     @router.get("/me", response_model=UserContext)
-    async def get_current_user_profile(user: UserContext = Depends(get_current_user)) -> UserContext:
+    async def get_current_user_profile(
+        user: UserContext = Depends(get_current_user),
+    ) -> UserContext:
         """Returns the currently authenticated user context and roles."""
         return user
 
     @router.get("/tenants", response_model=List[TenantMembership])
-    async def get_user_tenants(user: UserContext = Depends(get_current_user)) -> List[TenantMembership]:
-        """Returns all restaurant tenants that this user has access to."""
-        return [TenantMembership(**m) for m in _resolve_memberships_dicts(user)]
+    async def get_user_tenants(
+        user: UserContext = Depends(get_current_user),
+    ) -> List[TenantMembership]:
+        """Returns all restaurant tenants accessible to the current user."""
+
+        return [
+            TenantMembership(**membership)
+            for membership in _resolve_memberships_dicts(user)
+        ]
 
     @router.post("/waiter-login")
-    async def waiter_pin_login(payload: Dict[str, Any]) -> Dict[str, Any]:
-        """Dedicated RBAC login endpoint for Waiter staff using Employee Code + PIN."""
+    async def waiter_pin_login(
+        payload: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """Dedicated RBAC login for Waiter staff using Employee Code + PIN."""
+
         from app.repositories.waiter_repo import waiter_repository
+
         rest_id = str(payload.get("restaurant_id") or "").strip()
+
         if not rest_id:
             raise UnauthorizedException("restaurant_id is required.")
-        code = str(payload.get("employee_code") or "").strip().upper()
+
+        code = str(
+            payload.get("employee_code") or ""
+        ).strip().upper()
+
         pin = str(payload.get("pin_code") or "").strip()
-        waiter = waiter_repository.verify_waiter_pin(rest_id, code, pin)
+
+        waiter = waiter_repository.verify_waiter_pin(
+            rest_id,
+            code,
+            pin,
+        )
+
         if not waiter:
-            raise UnauthorizedException("Invalid waiter employee code or staff PIN.")
+            raise UnauthorizedException(
+                "Invalid waiter employee code or staff PIN."
+            )
+
         return {
             "success": True,
             "role": "waiter",
@@ -185,29 +250,144 @@ except ImportError:
 
 
 def _extract_bearer_token(header: str) -> str:
-    parts = (header or "").strip().split(None, 1)
-    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
-        raise UnauthorizedException("A valid Bearer authorization header is required.")
+    from app.core.config import settings
+
+    value = (header or "").strip()
+
+    if not value:
+        raise UnauthorizedException(
+            "Authorization bearer token is required."
+        )
+
+    parts = value.split(None, 1)
+
+    # Support raw mock tokens only in development/testing.
+    environment = str(settings.ENVIRONMENT).strip().lower()
+    mock_allowed = (
+        bool(settings.ALLOW_MOCK_AUTH)
+        and environment in {"development", "dev", "test", "testing"}
+    )
+
+    if value.startswith("mock-") and mock_allowed:
+        return value
+
+    if (
+        len(parts) != 2
+        or parts[0].lower() != "bearer"
+        or not parts[1].strip()
+    ):
+        raise UnauthorizedException(
+            "A valid Bearer authorization header is required."
+        )
+
     return parts[1].strip()
 
+def _get_dispatch_user(token: str) -> UserContext:
+    """
+    Authenticate dispatcher requests using the same safe rules as middleware.
 
-def handle_auth_dispatch(method: str, path: str, body: Dict[str, Any], headers: Dict[str, str]) -> tuple[int, Dict[str, Any]]:
+    Mock tokens are allowed only when explicitly enabled in development
+    or testing. Real Firebase tokens require a valid persistent session.
+    """
+
+    from app.core.config import settings
+    from app.repositories.auth_repo import auth_repository
+
+    user = verify_firebase_id_token(token)
+
+    environment = str(
+        settings.ENVIRONMENT
+    ).strip().lower()
+
+    mock_allowed = (
+        bool(settings.ALLOW_MOCK_AUTH)
+        and environment in {
+            "development",
+            "dev",
+            "test",
+            "testing",
+        }
+    )
+
+    # Development/test mock identities do not require persisted sessions.
+    if token.startswith("mock-") and mock_allowed:
+        return user
+
+    # Real authentication requires an active persistent session.
+    if auth_repository.is_token_revoked(token):
+        raise UnauthorizedException(
+            "Session is missing, expired, or revoked."
+        )
+
+    db_user = auth_repository.get_user_by_uid(user.user_id)
+
+    if not db_user or not db_user.get("is_active", False):
+        raise UnauthorizedException(
+            "User account is unavailable."
+        )
+
+    user_data = (
+        user.model_dump()
+        if hasattr(user, "model_dump")
+        else user.dict()
+    )
+
+    user_data["is_super_admin"] = bool(
+        db_user.get("is_super_admin", False)
+    )
+
+    return UserContext(**user_data)
+
+
+def handle_auth_dispatch(
+    method: str,
+    path: str,
+    body: Dict[str, Any],
+    headers: Dict[str, str],
+) -> tuple[int, Dict[str, Any]]:
     """Standard library dispatcher for authentication routes."""
+
     clean_path = path.rstrip("/")
 
-    if clean_path == "/api/v1/auth/waiter-login" and method == "POST":
+    # Waiter login: Employee Code + PIN.
+    if (
+        clean_path == "/api/v1/auth/waiter-login"
+        and method == "POST"
+    ):
         from app.repositories.waiter_repo import waiter_repository
+
         rest_id = str(body.get("restaurant_id") or "")
+
         if not rest_id:
-            return 400, {"success": False, "error": {"code": "MISSING_RESTAURANT_ID", "message": "restaurant_id is required."}}
-        code = str(body.get("employee_code") or "").strip().upper()
+            return 400, {
+                "success": False,
+                "error": {
+                    "code": "MISSING_RESTAURANT_ID",
+                    "message": "restaurant_id is required.",
+                },
+            }
+
+        code = str(
+            body.get("employee_code") or ""
+        ).strip().upper()
+
         pin = str(body.get("pin_code") or "").strip()
-        waiter = waiter_repository.verify_waiter_pin(rest_id, code, pin)
+
+        waiter = waiter_repository.verify_waiter_pin(
+            rest_id,
+            code,
+            pin,
+        )
+
         if not waiter:
             return 401, {
                 "success": False,
-                "error": {"code": "INVALID_WAITER_CREDENTIALS", "message": "Invalid waiter employee code or staff PIN."},
+                "error": {
+                    "code": "INVALID_WAITER_CREDENTIALS",
+                    "message": "Invalid waiter employee code or staff PIN.",
+                },
             }
+
         return 200, {
             "success": True,
             "role": "waiter",
@@ -223,57 +403,108 @@ def handle_auth_dispatch(method: str, path: str, body: Dict[str, Any], headers: 
             },
         }
 
-    if clean_path == "/api/v1/auth/verify" and method == "POST":
+    # Firebase identity verification.
+    if (
+        clean_path == "/api/v1/auth/verify"
+        and method == "POST"
+    ):
         id_token = body.get("id_token")
+
         if not id_token:
-            return 400, {"success": False, "error": {"code": "MISSING_TOKEN", "message": "id_token is required."}}
+            return 400, {
+                "success": False,
+                "error": {
+                    "code": "MISSING_TOKEN",
+                    "message": "id_token is required.",
+                },
+            }
+
         try:
             user = verify_firebase_id_token(id_token)
-            user, session = _create_persistent_login(id_token, user)
+
+            user, session = _create_persistent_login(
+                id_token,
+                user,
+            )
+
             memberships = _resolve_memberships_dicts(user)
+
             return 200, {
                 "success": True,
-                "user": user.model_dump() if hasattr(user, "model_dump") else user.dict(),
+                "user": (
+                    user.model_dump()
+                    if hasattr(user, "model_dump")
+                    else user.dict()
+                ),
                 "accessible_tenants": memberships,
                 "session_id": session.get("id"),
             }
-        except UnauthorizedException as e:
-            return e.status_code, {"success": False, "error": e.to_dict()}
 
-    if clean_path == "/api/v1/auth/me" and method == "GET":
-        auth_header = headers.get("Authorization", headers.get("authorization", ""))
+        except UnauthorizedException as e:
+            return e.status_code, {
+                "success": False,
+                "error": e.to_dict(),
+            }
+
+    # Current authenticated user.
+    if (
+        clean_path == "/api/v1/auth/me"
+        and method == "GET"
+    ):
+        auth_header = headers.get(
+            "Authorization",
+            headers.get("authorization", ""),
+        )
+
         try:
-            from app.repositories.auth_repo import auth_repository
             token = _extract_bearer_token(auth_header)
-            if auth_repository.is_token_revoked(token):
-                raise UnauthorizedException("Session is missing, expired, or revoked.")
-            user = verify_firebase_id_token(token)
-            db_user = auth_repository.get_user_by_uid(user.user_id)
-            if not db_user or not db_user.get("is_active", False):
-                raise UnauthorizedException("User account is unavailable.")
-            user_data = user.model_dump() if hasattr(user, "model_dump") else user.dict()
-            user_data["is_super_admin"] = bool(db_user.get("is_super_admin", False))
+            user = _get_dispatch_user(token)
+
+            user_data = (
+                user.model_dump()
+                if hasattr(user, "model_dump")
+                else user.dict()
+            )
+
             return 200, user_data
-        except UnauthorizedException as e:
-            return e.status_code, {"success": False, "error": e.to_dict()}
 
-    if clean_path == "/api/v1/auth/tenants" and method == "GET":
-        auth_header = headers.get("Authorization", headers.get("authorization", ""))
+        except UnauthorizedException as e:
+            return e.status_code, {
+                "success": False,
+                "error": e.to_dict(),
+            }
+
+    # Current user's accessible restaurant tenants.
+    if (
+        clean_path == "/api/v1/auth/tenants"
+        and method == "GET"
+    ):
+        auth_header = headers.get(
+            "Authorization",
+            headers.get("authorization", ""),
+        )
+
         try:
-            from app.repositories.auth_repo import auth_repository
             token = _extract_bearer_token(auth_header)
-            if auth_repository.is_token_revoked(token):
-                raise UnauthorizedException("Session is missing, expired, or revoked.")
-            user = verify_firebase_id_token(token)
-            db_user = auth_repository.get_user_by_uid(user.user_id)
-            if not db_user or not db_user.get("is_active", False):
-                raise UnauthorizedException("User account is unavailable.")
-            user_data = user.model_dump() if hasattr(user, "model_dump") else user.dict()
-            user_data["is_super_admin"] = bool(db_user.get("is_super_admin", False))
-            user = UserContext(**user_data)
-            memberships = _resolve_memberships_dicts(user)
-            return 200, {"success": True, "data": memberships}
-        except UnauthorizedException as e:
-            return e.status_code, {"success": False, "error": e.to_dict()}
+            user = _get_dispatch_user(token)
 
-    return 404, {"success": False, "error": {"code": "ENDPOINT_NOT_FOUND", "message": f"Auth route {path} not found."}}
+            memberships = _resolve_memberships_dicts(user)
+
+            return 200, {
+                "success": True,
+                "data": memberships,
+            }
+
+        except UnauthorizedException as e:
+            return e.status_code, {
+                "success": False,
+                "error": e.to_dict(),
+            }
+
+    return 404, {
+        "success": False,
+        "error": {
+            "code": "ENDPOINT_NOT_FOUND",
+            "message": f"Auth route {path} not found.",
+        },
+    }

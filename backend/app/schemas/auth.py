@@ -19,6 +19,7 @@ try:
         is_super_admin: bool = False
         roles: List[str] = Field(default_factory=lambda: ["user"])
         tenant_roles: Dict[str, str] = Field(default_factory=dict)
+        branch_scopes: Dict[str, Optional[str]] = Field(default_factory=dict)
 
         @property
         def user_id(self) -> str:
